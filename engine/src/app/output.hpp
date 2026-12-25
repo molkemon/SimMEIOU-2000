@@ -20,9 +20,11 @@ public:
 
 private:
     void snapshot(int32_t n);
+    Fx at(Ent e, Id v) const;                        // a variable of the script, or AUTONOMY
     Sim& s_;
     std::vector<std::string> keys_, names_;
     std::vector<Id> vars_;
+    int autonomy_ = NONE;                            // the figure local_autonomy, NONE when the engine does not know it
     int32_t every_;
     std::vector<Ent> prov_, ctry_;
     std::vector<int32_t> worldIters_, frames_;

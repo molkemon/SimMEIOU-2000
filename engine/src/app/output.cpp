@@ -40,6 +40,9 @@ struct Columns {
     }
     std::string take() { std::string r = index + "]"; index = "["; n = 0; return r; }
 };
+// The autonomy of a province is a figure of the game, not a variable of the script. It is written under the name scripts call it by
+constexpr const char* AUTONOMY_KEY = "local_autonomy";
+constexpr Id AUTONOMY = NONE - 1;
 std::filesystem::path pathOf(const std::string& s) { return std::filesystem::path(reinterpret_cast<const char8_t*>(s.c_str())); }
 void put(const std::filesystem::path& p, const std::string& s) {
     std::ofstream f(p, std::ios::binary);
@@ -72,14 +75,21 @@ void Recorder::begin() {
     prov_ = s_.exportProvinces();
     ctry_ = s_.exportCountries();
     names_ = s_.program.series;
+    autonomy_ = s_.ops->bind(AUTONOMY_KEY);
     std::vector<std::string> known;
     for (const auto& k : keys_) {
-        const Id v = s_.sym.varOfKey(k);
+        const Id own = s_.sym.varOfKey(k), v = own == NONE && k == AUTONOMY_KEY && autonomy_ != NONE ? AUTONOMY : own;
         if (v == NONE) continue;
         known.push_back(k);
         vars_.push_back(v);
     }
     keys_ = std::move(known);
+}
+
+// what a script would read; provinces nobody owns have none
+Fx Recorder::at(Ent e, Id v) const {
+    if (v != AUTONOMY) return s_.machine->var(e, v);
+    return s_.world.isProvince(e) && s_.world.p(e).owner != NONE ? s_.ops->value(autonomy_, e) : 0;
 }
 
 void Recorder::iteration(int32_t n) {
@@ -91,8 +101,8 @@ void Recorder::iteration(int32_t n) {
 void Recorder::snapshot(int32_t n) {
     frames_.push_back(n);
     for (const Id v : vars_) {
-        for (const Ent e : prov_) provSeries_.push_back(static_cast<float>(s_.machine->var(e, v)) / 1000.0f);
-        for (const Ent e : ctry_) ctrySeries_.push_back(static_cast<float>(s_.machine->var(e, v)) / 1000.0f);
+        for (const Ent e : prov_) provSeries_.push_back(static_cast<float>(at(e, v)) / 1000.0f);
+        for (const Ent e : ctry_) ctrySeries_.push_back(static_cast<float>(at(e, v)) / 1000.0f);
     }
 }
 
@@ -112,6 +122,11 @@ void Recorder::write(const std::string& folder, const std::string& engine) {
             for (size_t i = 0; i < rows.size(); ++i) any = (col[i] = m.var(rows[i], v)) != 0 || any;
             if (!any) continue;
             keys.push_back(s_.sym.varName(v));
+            c.add(raw(col), "i32");
+        }
+        if (prov && autonomy_ != NONE && s_.sym.varOfKey(AUTONOMY_KEY) == NONE) {
+            for (size_t i = 0; i < rows.size(); ++i) col[i] = at(rows[i], AUTONOMY);
+            keys.push_back(AUTONOMY_KEY);
             c.add(raw(col), "i32");
         }
         j += std::string(prov ? "" : ",") + (prov ? "\"province\"" : "\"country\"") + ":{\"keys\":" + names(keys) + ",\"cols\":" + c.take() + "}";

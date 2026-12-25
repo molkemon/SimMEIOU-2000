@@ -6,7 +6,7 @@ tools/popinit_export.py  export(run_dir: str, src: str) -> {file name: bytes}   
 tools/simcheck.py        graph(g, series), checks(series, world)                  MEIOU's sim graphs and sanity checks
 knobs/graphs.json, checks.json, reference.json, keys.json                        catalogues for them; key descriptions
 """
-import hashlib, importlib.util, json, os, re, sys
+import functools, hashlib, importlib.util, json, os, re, sys
 from pathlib import Path
 
 from .aggregate import rule
@@ -144,5 +144,24 @@ def keys(src):
         if isinstance(extra, dict):
             rec.update({k: v for k, v in extra.items() if k in ('label', 'description', 'group', 'unit', 'scopes')})
         out.append(rec)
+    return figures(out)
+
+
+def figures(out):
+    """the list of keys with the numbers of the game itself that the engine adds to a result, and how each one combines"""
     names = {r['key'] for r in out}
+    if 'local_autonomy' not in names:
+        out = [*out, {'key': 'local_autonomy', 'code': 'local_autonomy', 'group': 'Autonomy', 'scopes': ['province'], 'label': 'Local autonomy', 'unit': '%',
+                      'description': 'Autonomy of the province as scripts read it, in percent. MEIOU works it out from everything that raises or lowers it, communication efficiency among it. '
+                                     'Not in runs of older engines and not in sims made in the game.'}]
     return [{**r, **rule(r['key'], names).fields()} for r in out]
+
+
+@functools.lru_cache(maxsize=8)
+def _read(path, _stamp):
+    return figures(json.loads(Path(path).read_text(encoding='utf-8')))
+
+
+def read_keys(path):
+    """keys.json of a version. Lists written before the engine had figures of its own get them here"""
+    return _read(str(path), path.stat().st_mtime_ns)

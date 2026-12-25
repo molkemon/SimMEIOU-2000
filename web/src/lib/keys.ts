@@ -20,8 +20,11 @@ const FIELD_HELP: Record<string, string> = {
 }
 export const FIELDS: KeyInfo[] = [...TEXT_FIELDS, ...NUM_FIELDS].map(key => ({ key, scopes: ['province'], group: 'Province fields', description: FIELD_HELP[key] }))
 
+/** The keys of MEIOU a formula asks for. Two of them are written small. */
+export const needs = (expr: string) => expr.match(/\b(?:[A-Z][A-Za-z]*_\w+|pv_\w+|local_autonomy)\b/g) ?? []
+
 export interface Preset { id: string; label: string; expr: string; unit?: string; needs: string[]; scale?: 'log' | 'linear'; per?: boolean }
-const P = (id: string, label: string, expr: string, unit = '', extra: Partial<Preset> = {}): Preset => ({ id, label, expr, unit, needs: [...new Set(expr.match(/[A-Z][A-Za-z]*_\w+/g) ?? [])], ...extra })
+const P = (id: string, label: string, expr: string, unit = '', extra: Partial<Preset> = {}): Preset => ({ id, label, expr, unit, needs: [...new Set(needs(expr))], ...extra })
 /** What the six classes own and earn. Literati are counted among the residents, the state is left out. Class_Wealth holds the fund for infrastructure too, and nothing sets Prov_Income. */
 export const SAVINGS = '(SF_Wealth + NM_Wealth + RE_Wealth + NO_Wealth + BG_Wealth + CL_Wealth)', INCOME = '(SF_Income + NM_Income + RE_Income + NO_Income + BG_Income + CL_Income)'
 /** Ready made measures. Only those whose keys exist in the source are offered. */
@@ -35,6 +38,8 @@ export const PRESETS: Preset[] = [
   P('foodbal', 'Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1', '', { scale: 'log' }),
   P('size', 'Industry size', 'ProdT_Size', '', { scale: 'log' }),
   P('profit', 'Industry profit', 'ProdT_ProfitPerc', '%'),
+  P('ce', 'Communication efficiency', 'pv_ce', '%'),
+  P('autonomy', 'Autonomy', 'local_autonomy', '%'),
   P('tax', 'Tax revenue per 1000 people', 'TaxD_Total / Class_Total', '¤', { scale: 'log' }),
   P('soil', 'Soil', 'Land_Soil'),
   P('land', 'Land size', 'Land_Size'),
@@ -42,7 +47,6 @@ export const PRESETS: Preset[] = [
   P('rain', 'Rain', 'Land_Rain'),
   P('nobles', 'Noble loyalty', 'Prov_NOLoy'),
 ]
-export const needs = (expr: string) => expr.match(/[A-Z][A-Za-z]*_\w+/g) ?? []
 export const GOODS: [string, string][] = [['1', 'Food'], ['2', 'Salt'], ['4', 'Fibre'], ['5', 'Fuel'], ['6', 'Raw materials'], ['9', 'Exotics'], ['10', 'Timber'], ['21', 'Consumer products'], ['22', 'Military products'],
   ['23', 'Naval products'], ['24', 'Industrial products'], ['25', 'Luxury products'], ['41', 'Knowledge'], ['51', 'Commerce capacity']]
 export const SLOTS = 16

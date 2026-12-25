@@ -1,5 +1,5 @@
 """The rules for groups of provinces: the names, the arithmetic, and against a committed sim when one is there."""
-import math, re
+import json, math, re
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +20,7 @@ TRUTH = Path(__file__).resolve().parents[2] / 'data' / 'truth'
     ('Prov_NOLoy', 'mean', 'Dev_Total', 'Prov_NOPow'), ('Prov_TRLoyChange', 'mean', 'Dev_Total', 'Prov_TRPow'), ('Prov_CLPow', 'mean', 'Dev_Total', None),
     ('Land_AvgTemp', 'mean', 'Land_Size', None), ('Modi_ProdOutput', 'mean', 'Class_Total', None), ('Infra_Pathing', 'mean', 'Class_Total', None), ('Infra_PathingSize', 'sum', None, None),
     ('Census_S0.SF_FillLife', 'mean', 'Census_S0.SF_Total', None), ('Census_S1.SF_Total', 'sum', None, None), ('pan_prov_deaths_1', 'sum', None, None),
+    ('pv_ce', 'mean', 'Class_Total', 'Modi_AutonomyNO'), ('local_autonomy', 'mean', 'Class_Total', 'Modi_AutonomyNO'),
     ('ID_Region', 'none', None, None), ('Prod_S1', 'none', None, None), ('Coord_X', 'none', None, None), ('Tmp_1', 'none', None, None)])
 def test_rules(key, agg, weight, only):
     assert rule(key) == Rule(agg, weight, only)
@@ -34,7 +35,7 @@ def test_a_missing_weight_falls_back_to_people():
 
 def test_every_rule_is_reached():
     """a pattern that an earlier one swallows would be a silent mistake"""
-    names = 'ID_Tag Tmp_1 TN_River Prov_NOLoy Prov_NOPow TN_ProvPrc1 TN_ProvFill1 TN_SectorSpend1 TN_SectorEarn1 pan_inf_pop_1 pan_x Tariff_Rate1 Class_RuralWealthPC Class_RuralR Class_PR SF_Ratio SF_Lit SF_DirectFill1 SF_SpendTaxR '
+    names = 'ID_Tag Tmp_1 TN_River pv_ce Prov_NOLoy Prov_NOPow TN_ProvPrc1 TN_ProvFill1 TN_SectorSpend1 TN_SectorEarn1 pan_inf_pop_1 pan_x Tariff_Rate1 Class_RuralWealthPC Class_RuralR Class_PR SF_Ratio SF_Lit SF_DirectFill1 SF_SpendTaxR '
     names += 'SF_MPTaxR TR_MPSFSkill Growth_Birth MN_S1RurP MN_S1INF Prod_S1Soph Prod_S1ProfitPerc ProdT_Soph ProdT_ProfitPerc Prod_FillAgriculture Prod_FillR SF_PrpForestry Building_ForestryFill Building_ForestryWage '
     names += 'SkillCapIndu1 Admin_EfficUni Tax_CostPropForestry Tax_CostAdm Tax_EfficDir Admin_Wage Mil_Fill Infra_Pathing Infra_Fill Land_Size Land_PSea Land_Soil Modi_MerchantBase Modi_X State_Skill'
     first = {next(n for n, r in enumerate(RULES) if r[0].match(k)) for k in names.split()}
@@ -217,3 +218,13 @@ def test_every_seed_by_itself_and_the_median_last(make_lab, tmp_path):
     f = c.run(ref, iters=10, seeds=3, patches=[])
     assert 'patches' not in c.read('/compare/query', a=a['id'], b=e['id'])['differs']
     assert ('patches' in c.read('/compare/query', a=a['id'], b=f['id'])['differs']) == bool(e['patches'])
+
+
+def test_the_figures_of_the_engine_are_in_every_list_of_keys(tmp_path):
+    """also in lists written before the engine had them"""
+    from simlab.plugins import read_keys
+    old = tmp_path / 'keys.json'
+    old.write_text(json.dumps([{'key': 'Class_Total', 'agg': 'sum'}, {'key': 'Modi_AutonomyNO'}, {'key': 'pv_ce'}]))
+    rows = {k['key']: k for k in read_keys(old)}
+    assert set(rows) == {'Class_Total', 'Modi_AutonomyNO', 'pv_ce', 'local_autonomy'} and rows['Class_Total']['agg'] == 'sum'
+    assert (rows['local_autonomy']['weight'], rows['local_autonomy']['only'], rows['pv_ce']['only']) == ('Class_Total', 'Modi_AutonomyNO', 'Modi_AutonomyNO')

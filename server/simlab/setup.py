@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import ROOT, config_path
 
-GAME = 'Europa Universalis IV'
+GAME, STEAM_ID = 'Europa Universalis IV', 236850
 SRC = Path('MEIOUandTaxes1/src')
 SKIP = {'node_modules', '__pycache__', 'AppData', 'Library', '$RECYCLE.BIN', 'Windows', 'steamapps'}
 GIT_HELP = 'install it from https://git-scm.com (Windows) or with the package manager (Linux) and start again'

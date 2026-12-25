@@ -58,7 +58,7 @@ For runs from GitHub, and for visitors: *Check & export*, then *Look at the chan
 You can also send the patch to a dev on Discord. It is readable without any tool.
 
 ## Other downloads
-- **Sim files for the game** (`POP_Init`): the state of the whole world after the run, in the format of MEIOU's own sim. For testing. For a MEIOU release run the sim in the game: [How exact is it](How-exact-is-it.md).
+- **Sim files for the game** (`POP_Init`): the state of the whole world after the run, in the format of MEIOU's own sim. *Download the zip* works everywhere. On your own PC, *Write into src* puts the files straight into the MEIOU folder or branch the run came from: it shows you the folder first, keeps a backup and can be undone. For testing. For a MEIOU release run the sim in the game: [How exact is it](How-exact-is-it.md).
   A run with several dice gives the files of its most typical member, because a middle value of everything would be a world that never existed. If you changed numbers, the script needs them too.
 - **Values as CSV**: any values for a spreadsheet.
 - **Image** on the map.

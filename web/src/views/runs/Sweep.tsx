@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api } from '../../api'
 import { axis, fmt, lit, steady } from '../../lib/format'
-import { SAVINGS, PRESETS } from '../../lib/keys'
+import { SAVINGS, needs, PRESETS } from '../../lib/keys'
 import { targetName } from '../../lib/number'
 import { critical } from '../../lib/signal'
 import { linearTicks } from '../../lib/scales'
@@ -54,7 +54,7 @@ export function SweepView({ id }: { id: string }) {
   const sweep = useQuery({ queryKey: ['sweep', id], queryFn: () => api.sweep(id), refetchInterval: q => (q.state.data?.runs.some(busy) ? 3000 : false) }), all = useRuns().data, s = sweep.data, dark = isDark()
   const runs = useMemo(() => (s ? s.runs.map((r, i) => ({ r: all?.find(x => x.id === r.id) ?? r, v: s.values[i] })).sort((a, b) => a.v - b.v) : []), [s, all]), ref = runs[0]?.r.ref ?? '', done = runs.filter(x => x.r.state === 'done')
   const list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list]), world = useWorld(ref).data, geo = useGeo(ref).data, knob = useKnobs(ref).data?.knobs.find(k => k.id === s?.knob), [expr, setExpr] = useText('sw', METRICS[0][1])
-  const metrics = METRICS.filter(([, e]) => (e.match(/[A-Z][A-Za-z]*_\w+/g) ?? []).every(k => keys.has(k))), exprs = [...new Set([expr, ...metrics.map(m => m[1])])], ver = useColumnVersion()
+  const metrics = METRICS.filter(([, e]) => needs(e).every(k => keys.has(k))), exprs = [...new Set([expr, ...metrics.map(m => m[1])])], ver = useColumnVersion()
   const sideL = useSideList(done.map(d => d.r)), out = useSeries(done.map((_, k) => ({ side: sideL[k], scope: 'world' as const, ids: [], expr })), keys, world)
   // the answers come from the final states, where every key is known
   const ends = useMemo(() => new Map(exprs.map(e => [e, sideL.map(a => { const n = tryParse(e).node; return a && world && n && keys.size > 30 ? outcome(n, 'A', { world, rows: world.whole, agg: null, sides: { a }, iter: null, keys }).values?.[0] ?? NaN : NaN })])), [exprs.join('|'), sideL, world, keys, ver]) // eslint-disable-line react-hooks/exhaustive-deps

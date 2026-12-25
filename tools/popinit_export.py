@@ -22,9 +22,12 @@ def index(folder):
         return json.load(f)
 
 
+FIGURES = {'local_autonomy'}      # the game's own numbers the engine adds to a result: no variables, so nothing for a POP_Init file
+
+
 def plain(folder, code):
     """variables of the result that are no keys, like `export`"""
-    return {k for s in index(folder)['final'].values() for k in s['keys'] if k not in code}
+    return {k for s in index(folder)['final'].values() for k in s['keys'] if k not in code and k not in FIGURES}
 
 
 def column(data, spec):
@@ -45,7 +48,7 @@ def load(folder, code=None):
         state = json.loads(zlib.decompress(f.read()))
     for scope, s in (('province', p.prov), ('country', p.ctry)):
         f = ix['final'][scope]
-        order = sorted(((code or {}).get(k, k), n) for n, k in enumerate(f['keys']))
+        order = sorted(((code or {}).get(k, k), n) for n, k in enumerate(f['keys']) if k not in FIGURES)
         s.ids = np.array(ix['ids'][scope], dtype=np.int32 if scope == 'province' else 'U3')
         s.codes = np.array([c for c, _ in order], dtype=str)
         s.keys = np.array([f['keys'][n] for _, n in order], dtype=str)

@@ -1,3 +1,4 @@
+import { dateWords } from '../../lib/politics'
 import { ImageDown } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../api'
@@ -83,10 +84,10 @@ async function build({ a, b, v, iter, world, geo, ctx, refId }: Props): Promise<
   ])
   const line = (s: Awaited<ReturnType<typeof ask>>, ks: string[]) => { const l = ks.map(k => s?.series.find(x => x.key === k)?.values); return l.every(x => !!x) ? l[0]!.map((_, i) => l.reduce((n, x) => n + (x![i] ?? NaN), 0)) : undefined }, side = (r: Run) => ({ name: r.name, source: refName(r) === r.name ? '' : refName(r), sha: refName(r).includes(short(r.sha)) ? '' : short(r.sha) }), n = [seedCount(a), seedCount(b)]
   return {
-    a: side(a), b: side(b), meta: `${iter ?? b.iters} iterations  ·  ${n[0] === n[1] ? n[0] : n.join(' and ')} ${Math.max(...n) > 1 ? 'throws of the dice each' : 'throw of the dice'}  ·  ${day(b.finished ?? b.created)}`,
+    a: side(a), b: side(b), meta: a.save || b.save ? [a, b].map(r => (r.save ? dateWords(r.save.date) : 'start')).join(' → ') : `${iter ?? b.iters} iterations  ·  ${n[0] === n[1] ? n[0] : n.join(' and ')} ${Math.max(...n) > 1 ? 'throws of the dice each' : 'throw of the dice'}  ·  ${day(b.finished ?? b.created)}`,
     cards: heads.flatMap((f, i) => (f ? [{ ...f, ca: line(ca, LOGS[i]), cb: line(cb, LOGS[i]) }] : [])), wealth: classes('wealth'), income: classes('income'), needs: classes('needs'), people: classes('pop'),
     prices: some(['1', '5', '2', '4', '6', '10', '9', '21', '22', '23', '24', '25'].map(g => fact(`price.${g}`))),
-    state: some([fact('state'), fact('military', 'State: military'), fact('corruption'), fact('size', 'Industries'), fact('profit', 'Industry profit'), fact('trade'), fact('infra', 'Infrastructure fund'), fact('urban')]),
+    state: some([fact('ce'), fact('autonomy'), fact('state'), fact('military', 'State: military'), fact('corruption'), fact('size', 'Industries'), fact('profit', 'Industry profit'), fact('trade'), fact('infra', 'Infrastructure fund'), fact('urban')]),
     others: v.others.slice(0, 8).map(o => ({ label: `${logName(o.key)}`, a: o.a!, b: o.b!, p: o.rel, s: SIGNAL_WORD.indexOf(o.signal) })), maps: maps.filter((m): m is MapPart => !!m), changes,
   }
 }

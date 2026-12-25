@@ -9,7 +9,7 @@ RECORD_KEYS = ['Class_Total', 'SF_Total', 'NM_Total', 'RE_Total', 'NO_Total', 'B
                'SF_Wealth', 'NM_Wealth', 'RE_Wealth', 'NO_Wealth', 'BG_Wealth', 'CL_Wealth', 'BU_Wealth', 'SF_Income', 'NM_Income',
                'RE_Income', 'NO_Income', 'BG_Income', 'CL_Income', 'BU_Income', 'Building_Agriculture', 'Building_Forestry',
                'Building_Extraction', 'Building_Commercial', 'Building_Industrial', 'Building_Academic', 'Building_Fishery',
-               'Infra_Wealth', 'Infra_Spend', 'Dev_Total', *(f'TN_ProvPrc{g}' for g in (1, 2, 4, 5, 6, 9, 10, 21, 22, 23, 24, 25, 41))]
+               'Infra_Wealth', 'Infra_Spend', 'Dev_Total', 'pv_ce', 'local_autonomy', 'Modi_AutonomyNO', *(f'TN_ProvPrc{g}' for g in (1, 2, 4, 5, 6, 9, 10, 21, 22, 23, 24, 25, 41))]
 SEED = 2 ** 30 - 1                                # the game's generator ignores the higher bits
 RUN_ID = re.compile(r'[a-z0-9]{8,40}\Z')
 KEY = re.compile(r'[^\x00-\x1f"\\]{1,120}\Z')

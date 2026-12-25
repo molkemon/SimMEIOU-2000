@@ -83,6 +83,7 @@ how often in the run. The same goes to stdout as `log` lines of level `warn`, at
   Little endian. With a `z` behind it: one zlib stream (level 1 is enough). Use `i32` wherever a column fits.
 - `final`: one number per row of `ids`. ALL variables of the scope that are set anywhere, by key name (keys.txt); a plain script
   variable that is no key (e.g. `export`) by its own name. Leave out columns that are 0 or unset everywhere.
+  Provinces also have `local_autonomy` in percent, 0 where nobody owns the land: no variable but the figure of the game, as a script reads it. It can be recorded like a key.
 - `series` of province and country: `[frame][row]`, frame n = `iters[n]`; of world: `[frame]`. So one key over time is one read.
 - World keys: the names MEIOU's own script logs each iteration in `POP_Census.109` (`knobs/logged.json`), spelled the same; the graphs
   and checks are built on them. Further names are welcome.

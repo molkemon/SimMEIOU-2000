@@ -11,7 +11,9 @@ import { number, oneOf } from '../lib/url'
 import { useGeo } from '../map/geo'
 import { MiniMap } from '../map/MiniMap'
 import { FAINT, fillOf, usePaint, useView } from '../map/values'
-import { busy, type Ctx, type Sides, SCOPES, seedCount, useAllKeys, useClimateName, useKnobs, useNumbers, usePatches, useRun, useSide, useWorld } from '../state/data'
+import { busy, type Ctx, type Sides, SCOPES, seedCount, useAllKeys, useClimateName, useKnobs, useNumbers, usePatches, useRun, useSide } from '../state/data'
+import { useRunWorld } from '../state/saves'
+import { dateWords } from '../lib/politics'
 import { cloneRun, draft, specOfRun } from '../state/draft'
 import { type Judged, useCourses, useSignals } from '../state/ensemble'
 import { go, setParams, useParam, useText } from '../state/router'
@@ -48,9 +50,10 @@ function Settings({ a, b }: { a: Run; b: Run }) {
   const std = patches?.filter(p => p.default).map(p => p.id) ?? [], pa = a.patches ?? std, pb = b.patches ?? std
   for (const p of new Set([...pa, ...pb])) if (pa.includes(p) !== pb.includes(p)) rows.push([`Fix: ${patches?.find(x => x.id === p)?.title ?? p}`, pa.includes(p) ? 'on' : 'off', pb.includes(p) ? 'on' : 'off'])
   for (const t of new Set([...oa.keys(), ...ob.keys()])) if (show(t, oa.get(t)) !== show(t, ob.get(t))) { const n = targetName(t, knobs, numbers); rows.push([n.label, show(t, oa.get(t)), show(t, ob.get(t)), n.place]) }
-  if (a.ingame !== b.ingame) rows.push(['Simulated by', a.ingame ? 'the game' : 'SimMEIOU', b.ingame ? 'the game' : 'SimMEIOU'])
+  if (a.save || b.save) rows.push(['Date', ...[a, b].map(r => (r.save ? dateWords(r.save.date) : 'start of the campaign')) as [string, string]])
+  if (a.ingame !== b.ingame && !a.save && !b.save) rows.push(['Simulated by', a.ingame ? 'the game' : 'SimMEIOU', b.ingame ? 'the game' : 'SimMEIOU'])
   else if (a.engine && b.engine && a.engine.split('+').at(-1) !== b.engine.split('+').at(-1)) rows.push([`SimMEIOU`, ...[a, b].map(r => r.engine!.replace(/^\S+ /, '')) as [string, string], 'made with different versions of the program: run the older one again for a fair comparison'])
-  if (a.iters !== b.iters) rows.push(['Iterations', a.iters, b.iters])
+  if (a.iters !== b.iters && !a.save && !b.save) rows.push(['Iterations', a.iters, b.iters])
   if (seeds(a) !== seeds(b) && !a.ingame && !b.ingame) rows.push(['Seeds', seeds(a), seeds(b)])
   if ((a.rulers ?? 0) !== (b.rulers ?? 0) && !a.ingame && !b.ingame) rows.push(['First rulers', a.rulers || 'fixed set', b.rulers || 'fixed set'])
   if ((a.climate ?? '') !== (b.climate ?? '')) rows.push(['Climate', climate(a.climate), climate(b.climate)])
@@ -115,7 +118,7 @@ function Waiting({ ids }: { ids: string[] }) {
 
 export default function CompareView() {
   const [look, { w }] = useSize<HTMLElement>(), own = ui.use(s => s.presets)
-  const ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), ref = A?.run.ref ?? '', dark = isDark(), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list]), world = useWorld(ref).data, geo = useGeo(ref).data, sides = useMemo<Sides>(() => ({ a: A, b: B }), [A, B])
+  const ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), ref = A?.run.ref ?? '', dark = isDark(), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list]), world = useRunWorld(A?.run).data, geo = useGeo(ref).data, sides = useMemo<Sides>(() => ({ a: A, b: B }), [A, B])
   const [expr, setExpr] = useText('v', START), [scope, setScope] = useParam('g', scopeC, 'province'), [by, setBy] = useParam('mb', byC, 'diff'), [iter, setIter] = useParam<number | null>('it', number as never, null), [noise] = useNoiseMode()
   const base = useMemo(() => (world && A && keys.size > 30 ? { world, agg: null, sides, iter, keys } : null), [world, A, sides, iter, keys]), wctx = useMemo<Ctx | null>(() => (base ? { ...base, rows: base.world.whole } : null), [base]), ctx = useMemo<Ctx | null>(() => (base ? { ...base, rows: base.world.rows(scope) } : null), [base, scope])
   const values = useWorldValues(A, B, iter, wctx, keys, own), view = useView(world, expr, scope, null, sides, iter, by, keys), judged = useSignals(B && !view?.error ? [expr] : [], B ? ctx : null), sig = judged.of[0] ?? null
@@ -125,7 +128,7 @@ export default function CompareView() {
   if (!A || !B) return <Waiting ids={[ids.a, ids.b]} />
   const lines: Line[] = [{ id: 'a', name: 'A', color: 'var(--a)', values: ca.values, x: ca.x, band: ca.band }, { id: 'b', name: 'B', color: 'var(--b)', values: cb.values, x: cb.x, band: cb.band }].filter(l => l.values.length)
   // what exists only at the end of a run is no mistake while it runs, only early
-  const going = [A.run, B.run].filter(busy), common = Math.min(A.run.iter, B.run.iter), uneven = !going.length && A.run.iter !== B.run.iter, short = !going.length && Math.max(A.run.iter, B.run.iter) < 150
+  const going = [A.run, B.run].filter(busy), common = Math.min(A.run.iter, B.run.iter), uneven = !going.length && !A.run.save && !B.run.save && A.run.iter !== B.run.iter, short = !going.length && Math.max(A.run.iter, B.run.iter) < 150
   const early = going.length > 0 && !!view?.error && / is only kept for the end /.test(view.error), empty = going.length > 0 && !values.loading && ![...values.of.values()].some(x => !x.error && Number.isFinite(x.a))
   return (
     <main className="compare scroll">

@@ -2,7 +2,7 @@ import { type Api, ApiError, type ChangedFile, type Changes, type Conflict, type
 
 /** The mock's version of "save the numbers": invented script lines around the changed numbers, with one conflict of each usual kind. */
 export function mockSave(spec: (w: Wanted) => RunSpec & { id?: string }, nameOf: (target: string) => { label: string; value: number }, local: boolean, patches: { id: string; title: string }[]):
-  Pick<Api, 'changes' | 'changesFile' | 'saves' | 'savePreview' | 'save' | 'undoSave'> {
+  Pick<Api, 'changes' | 'changesFile' | 'saves' | 'savePreview' | 'save' | 'undoSave' | 'startState'> {
   const wait = (ms: number) => new Promise(r => setTimeout(r, ms)), saves: SaveRecord[] = [], open = new Map<string, { w: Wanted; p: SavePreview }>()
   const folder: SaveTarget = { id: 'folder:work', label: 'Working copy', path: '/work/MEIOUandTaxes', branch: 'v3.0-prices', sha: '4fb336787', dirty: true }
   const file = (path: string, rows: [string, string, string][], more: Partial<ChangedFile> = {}): ChangedFile => ({
@@ -33,6 +33,14 @@ export function mockSave(spec: (w: Wanted) => RunSpec & { id?: string }, nameOf:
       const { w, p } = open.get(token)!, s = spec(w), id = `save${saves.length}`, files = p.files.map(({ path, numbers, lines }) => ({ path, numbers, lines }))
       saves.unshift({ id, folder: p.folder.path, run: w.run, name: s.name, state: 'saved', numbers: p.numbers, created: new Date().toISOString(), files, can_undo: true })
       return { id, folder: p.folder, files, numbers: p.numbers, summary: `${files.length} files changed, ${p.numbers} numbers in ${p.numbers} lines`, warnings: p.warnings, next: ['Look at the change with git diff and commit it yourself: SimMEIOU never does.', 'Build the mod again (apply_scripts), so that the game sees the new numbers.', 'The start state (events/00-POP_Init-*.txt) still belongs to the old numbers: it needs a new sim.'], simulate: { ...s, name: `${s.name} (saved in src)`, ref: p.folder.id, overrides: [], patches: [], climate: undefined, base_run: w.run } }
+    },
+    async startState(w) {
+      mine(); await wait(300)
+      const files = [0, 1, 2].map(n => `events/00-POP_Init-${n}.txt`)
+      if ('run' in w) return { token: `start${w.run}`, folder, files, warnings: [] }
+      const id = `save${saves.length}`
+      saves.unshift({ id, start: true, folder: folder.path, name: 'Start state', state: 'saved', numbers: 0, created: new Date().toISOString(), files: files.map(path => ({ path, numbers: 0 })), can_undo: true })
+      return { id, seed: 1, folder, files, summary: '3 files written', next: ['Build the mod again.'] }
     },
     async undoSave(id) { mine(); await wait(300); const s = saves.find(x => x.id === id)!; Object.assign(s, { state: 'undone', can_undo: false }); return s },
   }

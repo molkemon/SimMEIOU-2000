@@ -13,7 +13,7 @@ import { markBeside, markOf, newlyWrong } from '../lib/checks'
 import { Early, MARK, tally, Tally, useChecks } from '../ui/Checks'
 import { HelpLink } from '../ui/HelpLink'
 import { KeyInput } from '../ui/KeyInput'
-import { hasChanges, ownChanges, SaveButton, useSavable } from '../ui/Save'
+import { hasChanges, ownChanges, SaveButton, StartButton, useSavable } from '../ui/Save'
 import { useSides } from '../ui/Slots'
 import { refName } from '../ui/SourcePicker'
 import { useAgainst, VersionHead, VersionList, VersionPatch } from '../ui/Versions'
@@ -42,6 +42,7 @@ function Causes({ c, r, b }: { c: Check; r: Run; b: string }) {
 
 function Checks({ a, b }: { a: Run; b?: Run }) {
   const { data, error } = useChecks(a), other = useChecks(b).data, [open, setOpen] = useState('')
+  if (a.save) return <Empty title="No checks for a saved game">They look at how the start simulation settles, and a save is one moment of a campaign.</Empty>
   if (a.ingame) return <Empty title="No checks for a sim of the game">They need the log that MEIOU writes in every iteration, and the committed files hold only the end state. Compare it with a run of SimMEIOU instead.</Empty>
   if (a.state !== 'done') return <Empty title="This run is not finished">Its checks come with its last iteration.</Empty>
   if (error) return <Empty title="The checks could not be run">{error.message}</Empty>
@@ -100,14 +101,15 @@ export default function OutputView() {
         <section>
           <h3><FileArchive size={16} />Sim files for the game</h3>
           <p>The files 00-POP_Init-0 to 2, ready for <code>src/events</code> of {refName(r)}. They hold the state of every province and country after the last iteration.</p>
-          {r.ingame && <p className="note">This sim was made in the game: its files are in its commit already, {refName(r)}.</p>}
+          {r.save ? <p className="note">This is a saved game, not a start of a campaign.</p> : r.ingame && <p className="note">This sim was made in the game: its files are in its commit already, {refName(r)}.</p>}
           {!done && <p className="note warn"><TriangleAlert size={14} />Only a finished run can be exported.</p>}
           {many && <p className="note warn"><TriangleAlert size={14} />A median is no state of the world, so the files are those of the most typical seed of this ensemble.</p>}
           {done && !r.finalise && <p className="note warn"><TriangleAlert size={14} />This run was not finalised. The game expects the finalised state.</p>}
           {done && tally(checks, 'early') > 0 && <p className="note warn"><TriangleAlert size={14} />Only {r.iters} iterations: prices still move in it. Good for a test, not as a start of a campaign.</p>}
           {fixes.length > 0 && <p className="note"><TriangleAlert size={14} />The run used a fix that is not in MEIOU yet: {fixes.join(', ')}.</p>}
           {r.overrides.length > 0 && <p className="note"><TriangleAlert size={14} />The run changed {r.overrides.length} number{r.overrides.length > 1 ? 's' : ''}. Save them too (below), or the game goes on with other numbers than the sim.</p>}
-          <Btn kind="primary" disabled={!done || !!busy || r.ingame} onClick={() => void get('popinit', `${base}-POP_Init.zip`)}>{busy === 'popinit' ? 'Preparing' : 'Download the zip'}</Btn>
+          <div className="row"><Btn kind="primary" disabled={!done || !!busy || r.ingame} onClick={() => void get('popinit', `${base}-POP_Init.zip`)}>{busy === 'popinit' ? 'Preparing' : 'Download the zip'}</Btn>
+          <StartButton r={r} disabled={!done || !!busy || r.ingame} /></div>
         </section>
         <section>
           <h3><FileDiff size={16} />Numbers you changed in SimMEIOU</h3>

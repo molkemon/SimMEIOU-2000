@@ -4,7 +4,8 @@ import type { Confidence, HistoryPlace, HistoryRow, HistorySummary, Verdict } fr
 import { fmt, pct, scaled } from '../lib/format'
 import { begins, fold } from '../lib/search'
 import { oneOf } from '../lib/url'
-import { useSide, useWorld, type World } from '../state/data'
+import { useSide, type World } from '../state/data'
+import { useRunWorld } from '../state/saves'
 import { CONFIDENCE, placeMap, placeOf, sameAxis, useHistoryMetrics, useHistoryPlaces, useHistorySources, useRunHistory, VERDICT, wordsOf, years } from '../state/history'
 import { go, useParam, useText } from '../state/router'
 import { Badge, Btn, Busy, cx, Empty, SearchBox, Seg, Sel } from '../ui/base'
@@ -50,7 +51,7 @@ function Details({ r, rows, world, sources, places }: { r: HistoryRow; rows: His
 }
 
 export default function HistoryView() {
-  const ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), ref = A?.run.ref ?? '', world = useWorld(ref).data, metrics = useHistoryMetrics(), sources = useHistorySources(), known = useHistoryPlaces(ref), places = useMemo(() => placeMap(known), [known])
+  const ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), ref = A?.run.ref ?? '', world = useRunWorld(A?.run).data, metrics = useHistoryMetrics(), sources = useHistorySources(), known = useHistoryPlaces(ref), places = useMemo(() => placeMap(known), [known])
   const [mid, setMid] = useText('hm'), [tabP, setTab] = useParam('hv', tabC, 'map'), [conf, setConf] = useParam('hc', confC, 'D'), [q, setQ] = useText('hq'), [selId, setSel] = useText('hs'), [sort, setSort] = useParam<Sort>('hsort', sortCodec, [])
   const every = mid === 'all', tab = every ? 'table' : tabP, m = every ? undefined : metrics?.find(x => x.id === mid) ?? metrics?.[0], { data, error, isPlaceholderData } = useRunHistory(m || every ? A?.run : undefined, m?.id), other = useRunHistory((m || every) && B ? B.run : undefined, m?.id).data
   // a search knows where a place lies: “Italy” finds Venice, and not every book about Italy

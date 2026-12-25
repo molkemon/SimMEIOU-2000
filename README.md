@@ -24,6 +24,7 @@ Pick any version of the mod, change any number, and see on a map what it does to
 - **Any number**: 149 explained knobs with sliders and their history, and all other numbers of the script. [More](../../wiki/Changing-numbers)
 - **Honest comparisons**: several runs with different dice tell you if a difference is real or luck. [More](../../wiki/Dice-and-noise)
 - **Map, charts, tables**: every province, every year, your own formulas, and MEIOU's own 102 sim graphs. [More](../../wiki/Reading-the-map)
+- **Your own campaign**: open a saved game, or the newest autosave with one click, and see everything MEIOU knows about every province. Watch the borders of the world change year by year. [More](../../wiki/Reading-the-map)
 - **Health checks** and a comparison with **real history**, with a source for every number. [More](../../wiki/Real-history)
 - **Little Ice Age**: how does the world look when it is colder? [More](../../wiki/Climate-and-the-Little-Ice-Age)
 - **Save to src**: numbers you tried in your own MEIOU folder go back into its files with one click. Everything from GitHub is a download, so nobody else can touch your files. [More](../../wiki/Export-and-Save-to-src)

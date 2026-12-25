@@ -7,7 +7,8 @@ import { signedPct } from '../lib/format'
 import { SAVINGS, PRESETS, TEXT_FIELDS } from '../lib/keys'
 import { change } from '../lib/movers'
 import { list as listC, number, oneOf } from '../lib/url'
-import { type Ctx, isEnsemble, type Pair, SCOPES, seedsOf, type Side, snap, useAllKeys, useColumnVersion, usePairs, useRuns, useSide, useSideOf, useWorld } from '../state/data'
+import { type Ctx, isEnsemble, type Pair, SCOPES, seedsOf, type Side, snap, useAllKeys, useColumnVersion, usePairs, useRuns, useSide, useSideOf } from '../state/data'
+import { useRunWorld } from '../state/saves'
 import { useFilter } from '../state/filter'
 import { getLoc, go, setParams, useParam, useText } from '../state/router'
 import { toast } from '../state/store'
@@ -64,7 +65,7 @@ function ColumnPicker({ exprs, onExprs, texts, onTexts, list }: { exprs: string[
 }
 
 export default function TablesView() {
-  const ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), ref = A?.run.ref ?? '', { data: world, error } = useWorld(ref), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list])
+  const ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), ref = A?.run.ref ?? '', { data: world, error } = useRunWorld(A?.run), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list])
   const [what] = useParam('ts', whatC, 'province'), entity = what === 'good' || what === 'industry', scope: GeoScope = entity ? 'province' : what
   const [exprs, setExprs] = useParam('cols', exprsC, DEFAULT), [showP, setShow] = useParam('cm', showC, 'all'), [filter, setFilter] = useText('f'), [sort, setSort] = useParam<Sort>('sort', sortCodec, []), [iter, setIter] = useParam<number | null>('it', number as never, null), [texts, setTexts] = useParam('tx', listC, TEXTS[what] ?? [])
   const show: Show = B ? showP : 'a', sides = useMemo(() => ({ a: A, b: B }), [A, B]), rows = world?.rows(scope), [pick, setPick] = useState(false), pickRef = useRef<HTMLButtonElement>(null), ver = useColumnVersion()
@@ -127,7 +128,7 @@ export default function TablesView() {
         {!entity && <Btn small ref={pickRef} icon={<Columns3 size={14} />} onClick={() => setPick(o => !o)}>Columns</Btn>}
         {pick && !entity && <Pop anchor={pickRef} onClose={() => setPick(false)} width={370}><ColumnPicker exprs={exprs} onExprs={v => setExprs(v)} texts={texts} onTexts={v => setTexts(v)} list={list} /></Pop>}
         {show === 'all' && <NoiseBar compact judged={judged} sig={judged.of[0]} />}
-        <label className="rng2">At iteration<Num label="Iteration" value={iter ?? end} min={0} max={end} step={10} width={60} onChange={v => setIter(v >= end ? null : v)} /></label>
+        {!A.run.save && <label className="rng2">At iteration<Num label="Iteration" value={iter ?? end} min={0} max={end} step={10} width={60} onChange={v => setIter(v >= end ? null : v)} /></label>}
         <span className="cnt">{loading ? <Busy>Loading</Busy> : entity ? `${prov.length === 1 ? `Only ${world?.byId.get(prov[0])?.name}` : `${prov.length.toLocaleString('en-US')} provinces counted`}${used && ix.length < n ? `, ${n - ix.length} industries without a place left out` : ''}` : `${ix.length.toLocaleString('en-US')} of ${n.toLocaleString('en-US')}`}</span>
         <Btn small icon={<Copy size={14} />} title="Copy for a spreadsheet" onClick={() => void copy(toText(cols, ix, '\t')).then(() => toast(`${ix.length} rows copied`, 'ok'))}>Copy</Btn>
         <Btn small icon={<Download size={14} />} onClick={() => download(`simmeiou-${what}-${iter ?? end}.csv`, toText(cols, ix, ','))}>CSV</Btn>

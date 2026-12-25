@@ -232,6 +232,25 @@ def runs(lab, a):
     return listed(rows, a.limit, 'more with --limit, or name words to look for')
 
 
+def saves(lab, a):
+    """the saved games of this machine, or one of them opened as a run"""
+    if a.open is None:
+        rows = [{'name': f"{s['folder']}/{s['name']}" if s['folder'] else s['name'], 'date': s.get('date'), 'country': s.get('country'), 'time': s['time'], 'run': s.get('run'),
+                 **({'error': s['error']} if s.get('error') else {})} for s in lab.api.get('/saves')['items'] if s.get('meiou') or s.get('error')]
+        return listed(rows[:a.limit + 1], a.limit, 'more with --limit')
+    if a.open in ('', 'newest'):
+        r = lab.api.post('/saves', {'newest': 'auto'})
+    else:
+        hits = [s for s in lab.api.get('/saves')['items'] if a.open.lower() in f"{s['folder']}/{s['name']}".lower()]
+        if not hits:
+            raise ApiError(404, f'no save has “{a.open}” in its name', '`saves` lists them')
+        r = lab.api.post('/saves', {'path': hits[0]['path']})
+    r = lab.wait(r['id'])
+    if r['state'] != 'done':
+        raise ApiError(422, r.get('error') or 'this save cannot be read')
+    return {'run': r['id'], 'name': r['name'], 'save': r['save'], 'next': f"query {r['id']} Class_Total pv_ce --scope country"}
+
+
 def query(lab, a):
     id = lab.find(a.run)
     if a.metric:
@@ -405,7 +424,12 @@ def apply(lab, a):
         if a.set or a.scale:
             raise ApiError(422, 'a run or --set, not both', 'simulate the changed run first: run --like RUN --set ...')
         what = {'run': lab.find(a.run)}
+        if a.start:                                                 # the end state of the run, not its numbers
+            p = lab.api.post('/apply/start', what)
+            return {k: v for k, v in p.items() if k != 'token'} if a.dry_run else {**lab.api.post('/apply/start', {'token': p['token']}), 'warnings': p['warnings']}
     else:
+        if a.start:
+            raise ApiError(422, '--start needs a run', 'apply RUN --start')
         if not a.source and not to:
             raise ApiError(422, 'into which folder?', '--to FOLDER, a MEIOU folder of this machine')
         if not a.source:                                            # as the folder is now, not as it was when it was read last
@@ -573,6 +597,9 @@ def parser():
     p.add_argument('query', nargs='*')
     p.add_argument('--mine', action='store_true')
     limit(p)
+    p = add('saves', saves, 'saved games of EU4 on this machine: the list, or --open one as a run with the values at its date', 'saves\nsaves --open              the newest autosave\nsaves --open Lubeck1454')
+    p.add_argument('--open', nargs='?', const='', metavar='NAME', help='part of its name; without one the newest autosave')
+    limit(p)
     add('show', show, 'everything about one run', 'show base\nshow last', view=text.view_run).add_argument('run')
     p = add('query', query, 'values of a run: by province, region ... or for the world', 'query base                                       world values\nquery base --search price\nquery base Class_Total TN_ProvPrc1 --scope region --top 10\nquery base NM_Total --in Tibet --where "NM_Total>1"\n'
             'query base TN_ProvPrc1 --scope region --points 8     course over time\nquery base --metric "mean(\\"NM_FillLifeC\\")"')
@@ -638,8 +665,9 @@ def parser():
     p.add_argument('--force', action='store_true', help='overwrite')
     p.add_argument('--mock-too', action='store_true', help=argparse.SUPPRESS)
     p = add('apply', apply, "save the changed numbers of your own work back into the MEIOU folder of this machine they came from: exactly the numbers, constants.txt included. Never commits. Versions from GitHub are refused: `export RUN patch`. Without arguments: earlier saves",
-            'apply more --dry-run\napply more\napply --set needs.direct_food_SF=0.95 --to ~/Projects/MEIOUandTaxes\napply --undo 1f2e3d4c5b6a7988')
+            'apply more --dry-run\napply more\napply more --start\napply --set needs.direct_food_SF=0.95 --to ~/Projects/MEIOUandTaxes\napply --undo 1f2e3d4c5b6a7988')
     p.add_argument('run', nargs='?', help='the numbers of this run (its fixes and climate scenario too)')
+    p.add_argument('--start', action='store_true', help='write the start state of the run (events/00-POP_Init-*.txt) instead of its numbers')
     p.add_argument('--to', metavar='FOLDER', help='with --set: the MEIOU folder. A run goes back into the folder or checkout it came from; naming another one is refused')
     p.add_argument('--set', '-S', type=pair, action='append', default=[], metavar='ID=VALUE', help='without a run: this knob or number')
     p.add_argument('--scale', type=pair, action='append', default=[], metavar='ID=FACTOR')

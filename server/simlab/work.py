@@ -54,5 +54,10 @@ def ingame(src, out, tools):
     import_files(src, out, tools)
 
 
+def save(src, out, tools):
+    from .savegame import import_save
+    import_save(src, out, tools)
+
+
 if __name__ == '__main__':
-    {'index': index, 'static': static, 'climate': climate, 'ingame': ingame}[sys.argv[1]](*sys.argv[2:])
+    {'index': index, 'static': static, 'climate': climate, 'ingame': ingame, 'save': save}[sys.argv[1]](*sys.argv[2:])

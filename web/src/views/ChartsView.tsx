@@ -15,6 +15,7 @@ export default function ChartsView() {
   const onRange = (r: [number, number] | null) => { setFrom(r ? r[0] : null); setTo(r ? r[1] : null) }, own = arg === 'own', still = own && ['scatter', 'dist', 'rank'].includes(params.ct)
   if (!ids.a) return <NoRun>The graphs show how the world of a run came about.</NoRun>
   if (!a) return <main className="center"><Empty title="A moment"><Busy>The graphs appear as soon as the run has a few iterations</Busy></Empty></main>
+  if (a.run.save) return <main className="center"><Empty title="No curves for a saved game">A save knows its numbers only for its own date. Its past borders are on the map, under the years at the bottom.</Empty></main>
   if (a.run.ingame) return <main className="center"><Empty title="No curves for a sim of the game">The committed files hold only the end state of the world. Compare it on the map, in Tables or in Compare.</Empty></main>
   return (
     <main className="charts">

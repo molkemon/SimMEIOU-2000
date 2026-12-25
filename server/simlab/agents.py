@@ -12,7 +12,7 @@ import asyncio, json, math, re, time
 import numpy as np
 from starlette.responses import Response
 
-from . import history, metric, openapi
+from . import history, metric, openapi, plugins
 from .aggregate import HOWS, Chooser
 from .ensembles import SIGNALS, EnsembleData, compare, lists, members_of, middle, numbers
 from .errors import Fail
@@ -137,7 +137,8 @@ async def search(request, c):
     group = request.query_params.get('group', '')
 
     def load(name):
-        return json.loads(c.meta(tree, name).read_text(encoding='utf-8'))
+        path = c.meta(tree, name)
+        return plugins.read_keys(path) if name == 'keys.json' else json.loads(path.read_text(encoding='utf-8'))
 
     def part(hits, words, of, view):
         out = {'total': len(hits), 'items': [view(r) for _, r in hits[:limit]]}

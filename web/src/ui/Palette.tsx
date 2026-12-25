@@ -3,7 +3,8 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { Me, Run } from '../api/types'
 import { PRESETS } from '../lib/keys'
 import { best, rankOf } from '../lib/search'
-import { client, SCOPES, useAllKeys, useKnobs, useMe, useRun, useRuns, useWorld } from '../state/data'
+import { client, SCOPES, useAllKeys, useKnobs, useMe, useRun, useRuns } from '../state/data'
+import { useRunWorld } from '../state/saves'
 import { useHistoryPlaces } from '../state/history'
 import { getLoc, go, setParams, shareUrl } from '../state/router'
 import { toast, ui } from '../state/store'
@@ -30,7 +31,7 @@ export const share = async () => {
 
 export function Palette() {
   const close = () => ui.set({ panel: 'none' }), [q, setQ] = useState(''), [at, setAt] = useState(0), list = useRef<HTMLDivElement>(null)
-  const sides = useSides(), runs = useRuns().data, first = useRun(sides.a), a = first ?? defaultRun(runs), local = useMe().data?.features.local_sources, known = useHistoryPlaces(a?.ref ?? ''), world = useWorld(a?.ref ?? '').data, keys = useAllKeys(a?.ref ?? ''), knobs = useKnobs(a?.ref ?? '').data
+  const sides = useSides(), runs = useRuns().data, first = useRun(sides.a), a = first ?? defaultRun(runs), local = useMe().data?.features.local_sources, known = useHistoryPlaces(a?.ref ?? ''), world = useRunWorld(a).data, keys = useAllKeys(a?.ref ?? ''), knobs = useKnobs(a?.ref ?? '').data
   const fixed = useMemo<Item[]>(() => [
     ...VIEWS.map((v, i) => ({ id: `v${v.id}`, label: v.label, hint: String(i + 1), kind: 'Go to', icon: <v.icon size={15} />, run: () => go(v.id) })),
     { id: 'new', label: 'Build a new run', kind: 'Action', icon: <FlaskConical size={15} />, run: () => go('build') }, { id: 'queue', label: 'Open the queue', hint: 'Q', kind: 'Action', icon: <Hourglass size={15} />, run: () => ui.set({ panel: 'queue' }) },

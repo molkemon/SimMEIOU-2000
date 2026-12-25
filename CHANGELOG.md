@@ -2,6 +2,11 @@
 
 What changes for users. The newest version is on top.
 
+## 0.1.3 (25 December 2026, at night)
+- **Saved games**: *Open save* at the top shows your own campaigns on the map, in Tables and in Compare: the newest autosave with one click, any save of the list, or a file. The borders are those of the save, and the bar below plays the history of the world year by year. Only on your own PC; nobody you invite can see your saves.
+- **Communication efficiency and autonomy** are on the map, in Compare, in the infographic and in the facts of a place. Means count only land that belongs to a country. Autonomy needs a new run: older runs do not have it.
+- **Write into src**: on your own PC, Check & export writes the start state (`00-POP_Init`) of a run straight into the MEIOU folder of that run, with a backup and undo. On the command line: `apply RUN --start`.
+
 ## 0.1.2 (25 December 2026, in the evening)
 - **In-game sims**: every sim that somebody ran in EU4 and committed to MEIOU, about 150 since 2023, can be chosen as A or B. One click compares it with SimMEIOU's own sim of the same version.
 - Error messages could name a folder of a Windows PC. They no longer do.

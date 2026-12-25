@@ -36,6 +36,7 @@ MOST_LINE, MOST_ITEMS, MOST_TAGS = 2000, 20, 5000                # characters an
 MOST_SCRIPT, MOST_TOGETHER = 40 << 20, 100 << 20                # bytes of a script file that is taken apart, and of all files of a request
 MOST_TARGET = 200 << 20                                         # bytes of one file that is read
 KEEP, TOKEN_LIFE, MOST_TOKENS = 100, 3600, 40                   # backups, seconds and number of previews that can still be saved
+KEEP_STARTS = 2                                                  # backups of start states: 130 MB each
 # files that a script of MEIOU writes: (file, script, what it is made of)
 GENERATED = [(re.compile(p), by, src) for p, by, src in (
     (r'events/00-Province_Setup\.txt', 'provsize.py', 'the map and the climate and soil images'),
@@ -521,7 +522,7 @@ class Saves:
     def view(self, info):
         """what the web app shows; can_undo: the files are still as they were left"""
         same = info['state'] in ('saved', 'interrupted') and not self.others(info)
-        return {**{k: info[k] for k in ('id', 'folder', 'run', 'name', 'state', 'numbers')}, 'created': when(info['time']), 'files': [{k: f[k] for k in ('path', 'numbers')} for f in info['files']], 'can_undo': same}
+        return {**{k: info[k] for k in ('id', 'folder', 'run', 'name', 'state', 'numbers')}, 'start': bool(info.get('start')), 'created': when(info['time']), 'files': [{k: f[k] for k in ('path', 'numbers')} for f in info['files']], 'can_undo': same}
 
     def others(self, info):
         """files that are not as this save left them. Of an interrupted one some files may have their old content already"""
@@ -570,7 +571,8 @@ class Saves:
                     self.note(info, state='interrupted')
                 raise Fail(500, 'only some of the files were written, and they could not be taken back: ' + ', '.join(f for f, *_ in self.back(info))[:400],
                            f'undo save {id} when the disk has room and no other program holds the files, or use git. The old files are in {d}') from e
-            for old in self.list()[KEEP:]:
+            starts = [x for x in self.list() if x.get('start')]
+            for old in self.list()[KEEP:] + starts[KEEP_STARTS:]:
                 self.drop(old['id'])
             return info
 
@@ -934,6 +936,8 @@ async def save(request, c):
     if not isinstance(b, dict) or set(b) - {'token', 'choices'} or not isinstance(b.get('choices') or {}, dict):
         raise Fail(422, 'send {token, choices}')
     hit = c.core.saves.take(b.get('token'))
+    if 'wanted' not in hit:
+        raise Fail(422, 'this preview is one of a start state', 'send it to /apply/start')
     w = hit['wanted']
     choices = {**w.choices, **(b.get('choices') or {})}
     if not c.trees.has(w.tree):
@@ -971,6 +975,69 @@ async def save(request, c):
 NEXT = ['Look at the change with git diff and commit it yourself: SimMEIOU never does.',
         'Build the mod again (apply_scripts), so that the game sees the new numbers.',
         'The start state (events/00-POP_Init-*.txt) still belongs to the old numbers: it needs a new sim.']
+
+
+# ---- the start state of a run, written over events/00-POP_Init-*.txt of its folder
+START_NEXT = ['Look at it with git and commit it yourself: SimMEIOU never does.', 'Build the mod again (apply_scripts), so that the game starts with it. A game that is already going on keeps its own state.']
+
+
+async def start(request, c):
+    """{run}: what would be written and where, with a token. {token}: write it, with a backup. The same folder rule as for numbers"""
+    from . import app
+    b = await body(request)
+    if not isinstance(b, dict) or len(b) != 1 or not {'run', 'token'} & set(b):
+        raise Fail(422, 'send {run} to look or {token} to write')
+    hit = c.core.saves.take(b['token']) if 'token' in b else None
+    if hit and 'start' not in hit:
+        raise Fail(422, 'this preview is one of changed numbers', 'send it to /apply')
+    w = await Wanted.of(c, {'run': hit['start'] if hit else b['run']})
+    if not w.run:
+        raise Fail(422, 'only a run has a start state')
+    r = c.jobs.see(w.run, c.side)
+    make = app.start_state(c, r, c.seen(await in_thread(c.jobs.data, r)))
+
+    def work():
+        id, path, label = home(c, w.source, w.author)
+        if hit and path != hit['path']:
+            raise refused('the folder of this run is another one now')
+        c.core.saves.list()                                         # repairs what an interrupted save left behind
+        target = Folder(path, c.cfg.data)
+        if names(target.read('keys.txt')) != names(Tree(c.trees, w.tree).read('keys.txt')):
+            raise Fail(409, 'keys.txt of the folder is not that of the run any more: the start state would set other variables', 'simulate the folder as it is now')
+        g = folder_git(path)
+        folder = {'id': id, 'label': label, 'path': path, 'branch': (g.get('subject') or '').partition(': ')[0] or None, 'sha': g.get('sha'), 'dirty': g.get('dirty')}
+        if not hit:
+            out = w.plan(c, target)
+            differ, warnings = same_as_run(c, w, target, out), []
+            if out.new or out.open:
+                warnings.append('the run was made with changed numbers that the folder does not have. Save them too, or the game goes on with other numbers than the sim')
+            if differ:
+                warnings.append(f"{len(differ)} file{'s' * (len(differ) != 1)} of the folder {'differ' if len(differ) != 1 else 'differs'} from the version of the run, for example {differ[0]}")
+            if not w.all.get('finalise', True):
+                warnings.append('this run was not finalised. The game expects the finalised state')
+            here = sorted(p.name for p in (target.root / 'events').glob('00-POP_Init-*.txt'))
+            return {'token': c.core.saves.offer({'start': w.run, 'path': path}), 'folder': folder, 'files': [f'events/{x}' for x in here], 'warnings': warnings}
+        seed, files = make()
+        new = {}
+        for file, data in sorted((f'events/{k}', v) for k, v in files.items()):
+            old = target.read(file)
+            if not file.startswith(START_STATE) or old is None:
+                raise Fail(409, f'the folder has no {file}', 'nothing was written. Download the files instead')
+            if old != data:
+                new[file] = (old, data)
+        info = c.core.saves.write(target, new, dict.fromkeys(new, 0), run=w.run, name=w.name, start=True) if new else None
+        n = len(new)
+        return {'id': info['id'] if info else None, 'folder': folder, 'files': list(new), 'seed': seed, 'next': START_NEXT if n else [],
+                'summary': f"{n} file{'s' * (n != 1)} written" if n else 'nothing to write: the folder has this start state already'}
+    done = await held(c, w.tree, work)
+    if hit:
+        c.sources.forget()
+    return done
+
+
+def names(data):
+    """the lines of keys.txt, whatever their ends"""
+    return [x.strip() for x in (data or b'').splitlines() if x.strip()]
 
 
 async def undo(request, c):
@@ -1036,13 +1103,13 @@ async def body(request):
 
 
 def costs():
-    return {**dict.fromkeys((changes, hidden_preview, hidden_save), 'heavy'), **dict.fromkeys((changes_patch, changes_files, export_patch, export_files), 'export')}
+    return {**dict.fromkeys((changes, hidden_preview, hidden_save, hidden_start), 'heavy'), **dict.fromkeys((changes_patch, changes_files, export_patch, export_files), 'export')}
 
 
 def routes(api):
     return [api('/changes', changes, 'POST'), api('/changes/patch', changes_patch, 'POST'), api('/changes/files', changes_files, 'POST'),
             api('/runs/{id}/export/patch', export_patch), api('/runs/{id}/export/files', export_files),
-            api('/apply', hidden_targets, 'GET'), api('/apply', hidden_save, 'POST'), api('/apply/preview', hidden_preview, 'POST'), api('/apply/undo', hidden_undo, 'POST')]
+            api('/apply', hidden_targets, 'GET'), api('/apply', hidden_save, 'POST'), api('/apply/preview', hidden_preview, 'POST'), api('/apply/undo', hidden_undo, 'POST'), api('/apply/start', hidden_start, 'POST')]
 
 
-hidden_targets, hidden_preview, hidden_save, hidden_undo = (hidden(f) for f in (targets, preview, save, undo))
+hidden_targets, hidden_preview, hidden_save, hidden_undo, hidden_start = (hidden(f) for f in (targets, preview, save, undo, start))

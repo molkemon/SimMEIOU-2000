@@ -16,7 +16,7 @@ from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
-from . import ensembles, history, ingame, plugins, queueing, specs, winjob
+from . import ensembles, history, ingame, plugins, queueing, savegame, specs, winjob
 from .config import ROOT
 from .auth import Side
 from .errors import Fail
@@ -31,7 +31,9 @@ ROWS = 'select runs.*, users.name as author_name from runs join users on users.i
 QUEUE_ROWS = ROWS.replace('runs.*', ', '.join('runs.' + x for x in (                # without the long texts: read every second
     'id', 'author', 'name', 'source', 'tree', 'result', 'state', 'phase', 'iter', 'created', 'sweep', 'visibility', 'ensemble')))
 NOTABLE = ('Total Wealth', 'Global Food Price', 'Expected Wealth Change', 'Industry Sales', 'Pop Consumption', 'Total Wage', 'Trade Balance', 'Infra Funding')
-WORKER_MEMORY = {'index': 3 << 30, 'static': 6 << 30, 'climate': 2 << 30, 'ingame': 4 << 30}   # address space; MEIOU needs 0.3 and 4 GB
+MONTHS = 'January February March April May June July August September October November December'.split()
+KEEP_SAVES = 12                                                                  # opened saves, 25 MB each
+WORKER_MEMORY = {'index': 3 << 30, 'static': 6 << 30, 'climate': 2 << 30, 'ingame': 4 << 30, 'save': 6 << 30}   # address space; MEIOU needs 0.3 and 4 GB
 WORKER_SECONDS = 400
 
 
@@ -60,6 +62,7 @@ class Jobs:
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self.work, self.waiting = {}, {}                        # result key -> Work; run id -> Task that prepares it
         self.shared_tasks, self.prep_state, self.held = {}, {}, {}
+        self.saving = asyncio.Lock()
         self.background, self.starting = set(), set()           # tasks: work nobody waits for; processes that are being started
         self.listeners = {}                                     # topic -> queues
         self.wake, self.ready = asyncio.Event(), asyncio.Event()
@@ -90,6 +93,8 @@ class Jobs:
         for d in self.runs_dir.iterdir():
             if d.name not in known:
                 shutil.rmtree(d, ignore_errors=True)
+                if d.is_file():                                     # a copy of a saved game
+                    d.unlink(missing_ok=True)
         for r in self.db.all("select id from runs where state='queued' order by pos"):
             self.make_ready(r['id'])
         self.loop_task = asyncio.create_task(self.loop())
@@ -272,7 +277,7 @@ class Jobs:
 
     def list(self, user, local, q='', mine=False, pinned=False, sweep=None, limit=500, offset=0):
         side = Side.of(local)
-        cond, args = ['runs.ensemble is null', "runs.id not like 'sim%'"], []       # sims of the game have a list of their own
+        cond, args = ['runs.ensemble is null', "runs.id not like 'sim%'", "runs.id not like 'save%'"], []       # sims and saves of the game have lists of their own
         if not side.here:                                                       # the same rule as Side.sees
             cond.append("(runs.visibility='shared' or runs.visibility='private' and (? or runs.author=?))")
             args += [side.owner, side.user]
@@ -705,16 +710,81 @@ class Jobs:
             self.make_ready(id)
         return self.row(id)
 
+    # ---- saved games (savegame.py)
+    async def open_save(self, path, owner, name=None):
+        """the run of a save, read when it is opened for the first time. Everything looks at a copy: the game writes over its autosaves"""
+        async with self.saving:                                     # one after the other: the same save may be asked for twice
+            copy = self.runs_dir / f'open-{secrets.token_hex(6)}.eu4'
+            try:
+                st = await in_thread(os.stat, path)
+                if st.st_size > savegame.MOST_FILE:
+                    raise Fail(413, 'this file is too large')
+                await in_thread(shutil.copyfile, path, copy)
+                head, id = await in_thread(savegame.peek, copy), await in_thread(savegame.run_id, copy)
+                old = self.row(id)
+                if old and (id in self.waiting or old['state'] == 'done' and self.stored(old)):
+                    self.db.run('update runs set created=? where id=?', time.time(), id)
+                    return self.row(id)
+                ref = await in_thread(self.version_of, copy, head, st.st_mtime)
+                year, month, d = (int(x) for x in head['date'].split('.'))
+                spec = {**specs.check({'ref': ref, 'iters': 1, 'patches': []}), 'iters': year, 'ingame': True,
+                        'save': {**{k: head[k] for k in ('date', 'player', 'country')}, 'file': (name or Path(path).name)[:200], 'bytes': st.st_size, 'time': round(st.st_mtime)}}
+                source, tree = await in_thread(self.sources.freeze, ref, True)
+                source = {k: v for k, v in source.items() if k not in ('alternatives', 'path', 'prepared', 'used')}
+                title = f"{head['country'] or 'Save'}, {d} {MONTHS[month - 1]} {year}"
+                await in_thread(replace, copy, self.runs_dir / f'{id}.eu4')
+            except savegame.Unreadable as e:
+                raise Fail(422, str(e)) from None
+            except OSError as e:
+                raise Fail(422, 'this file cannot be read', e.strerror) from None
+            finally:
+                await in_thread(copy.unlink, True)
+            self.db.run('insert or ignore into runs(id, seq, pos, author, name, spec, source, tree, state, created, notes, tags, visibility) values(?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                        id, owner['id'], title[:200], json.dumps(spec), json.dumps(source), tree, 'running', time.time(), '', '[]', 'local')
+            self.db.run("update runs set spec=?, source=?, tree=?, state='running', phase='prepare', error=null, finished=null, iter=0, created=? where id=?",
+                        json.dumps(spec), json.dumps(source), tree, time.time(), id)
+            self.make_ready(id)
+            for r in self.db.all("select id from runs where id like 'save%' and pinned=0 order by created desc limit -1 offset ?", KEEP_SAVES):
+                await self.delete(r['id'])
+            return self.row(id)
+
+    def version_of(self, path, head, when):
+        """the version of MEIOU a save belongs to: the one that fits best (savegame.fit). Of equal ones the first counts: a folder the game loads it
+        from, then what v3.0-dev was when the file was written"""
+        rows = savegame.sample(savegame.text_of(path, 'gamestate', savegame.START))
+        read = plugins.tool(self.cfg.tools, 'popinit', 'parse_keys')
+        if not rows or not read:
+            raise savegame.Unreadable('this save is not from a campaign with MEIOU and Taxes')
+        best, tried = (0.0, None), set()
+        for ref, keys in self.sources.versions_for(savegame.mod_folders(head['mods']), when):
+            if keys is None or keys in tried:
+                continue
+            tried.add(keys)
+            how = savegame.fit(rows, read.parse_keys(keys))
+            if how > best[0] + 1e-6:
+                best = how, ref
+        if best[0] < 0.9:
+            raise savegame.Unreadable('no version of MEIOU fits this save. It may be from another mod')
+        return best[1]
+
     async def import_sim(self, id, source, tree):
-        sha = source['sha']
-        key = hashlib.sha256(json.dumps(['ingame', ingame.FORMAT, sha]).encode()).hexdigest()[:40]
+        save = json.loads(self.row(id)['spec']).get('save')
+        what = ['save', savegame.FORMAT, id, tree] if save else ['ingame', ingame.FORMAT, source['sha']]
+        key = hashlib.sha256(json.dumps(what).encode()).hexdigest()[:40]
         self.db.run("update runs set state='running', tree=?, phase='read' where id=?", tree, id)
         if not self.finished(key):
             part = self.runs_dir / f'{key}.part'
             await in_thread(shutil.rmtree, part, True)
             try:
-                await in_thread(self.sources.sim_files, sha, part / 'raw')
-                await self.worker('ingame', self.trees.path(tree), part, self.cfg.tools, write=part)
+                if save:
+                    (part / 'raw').mkdir(parents=True)
+                    try:
+                        await in_thread(replace, self.runs_dir / f'{id}.eu4', part / 'raw' / 'save')
+                    except FileNotFoundError:
+                        raise Fail(410, 'this save has to be opened again') from None
+                else:
+                    await in_thread(self.sources.sim_files, source['sha'], part / 'raw')
+                await self.worker(what[0], self.trees.path(tree), part, self.cfg.tools, write=part)
                 await in_thread(shutil.rmtree, part / 'raw')
                 d = await in_thread(RunData, part)
                 await in_thread(d.check)
@@ -725,6 +795,8 @@ class Jobs:
                 self.db.run('insert or replace into results values(?,?,?,?)', key, size, now, now)
             finally:
                 await in_thread(shutil.rmtree, part, True)
+                if save:
+                    (self.runs_dir / f'{id}.eu4').unlink(missing_ok=True)
         n = json.loads((self.runs_dir / key / 'done').read_text(encoding='utf-8'))['iters']
         self.db.run('update runs set spec=? where id=?', json.dumps({**json.loads(self.row(id)['spec']), 'iters': n}), id)
         self.complete(id, key)
@@ -756,6 +828,9 @@ class Jobs:
 
     def finish(self, id, state, **sets):
         now = time.time()
+        if id.startswith('save'):                                    # the copy of a save, when it was not read
+            with suppress(OSError):
+                (self.runs_dir / f'{id}.eu4').unlink(missing_ok=True)
         sets = {'state': state, 'phase': None, 'finished': now, 'boost': 0, **sets}
         self.db.run(f"update runs set {', '.join(f'{k}=?' for k in sets)}, started=coalesce(started, ?) where id=?", *sets.values(), now, id)
         self.let_go(id)
@@ -1277,6 +1352,8 @@ class Jobs:
                     raise Fail(429, f'{n} of your runs are pinned, {self.cfg.user_pinned} are allowed', 'unpin some first')
         if 'tags' in body:
             sets['tags'] = json.dumps(specs.tags(body['tags']))
+        if 'visibility' in body and r['id'].startswith('save'):
+            raise Fail(422, 'a saved game stays on this machine')
         if 'visibility' in body:
             v, here = self.wish({'visibility': body['visibility'] or ''}, local)[0], json.loads(r['source']).get('local')
             if r['ensemble']:

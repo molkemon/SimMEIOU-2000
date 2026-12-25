@@ -28,6 +28,8 @@ export const SECTIONS: Section[] = [
     X('income', 'Income of the people', INCOME, '¤', [...each('income', c => `${c}_Income`, '¤'), X('income.per', 'Per 1000 people', `${INCOME} / Class_Total`, '¤')]),
   ] },
   { id: 'state', title: 'State', lines: [
+    X('ce', 'Communication efficiency', 'pv_ce', '%', undefined, 'How well the capital reaches its land, mean of all people in owned land. It lowers autonomy'),
+    X('autonomy', 'Autonomy', 'local_autonomy', '%', undefined, 'How much of the land escapes the state, mean of all people in owned land. Runs of version 0.1.2 and older do not have it'),
     X('state', 'Income of the state', 'BU_Income', '¤', [L('BUTax Direct', 'Direct taxes', '¤', 100), L('BUTax Indirect', 'Indirect taxes', '¤', 100), X('state.property', 'State property', 'BU_IncomePrp', '¤'), X('state.tariff', 'Tariffs', 'Tariff_Income', '¤')], 'Its parts are before corruption'),
     X('military', 'Spent on the military', 'BU_SpendMP', '¤'),
     X('corruption', 'Lost to corruption', 'TaxD_Corruption', '¤', [['NO', 'To nobles'], ['CL', 'To clergy'], ['BG', 'To burghers']].map(([c, l]) => X(`corruption.${c}`, l, `${c}_IncomeCrpt`, '¤'))),

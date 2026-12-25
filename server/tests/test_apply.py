@@ -844,3 +844,44 @@ def test_no_other_folder(twins, tmp_path):
     assert everything(other) == before
     assert c.post('/folders', {'path': str(p)})['id'] == f and c.post('/repos', {'path': str(p)})['id'] == repo      # the same place is the same source again
     assert c.post('/apply/preview', {'run': r['id']})['numbers'] and c.post('/apply/preview', {'run': b['id']})['numbers']
+
+
+def test_a_start_state_goes_into_the_folder_of_its_run(mine):
+    lab, other = mine
+    c, src = lab.local(), other / 'MEIOUandTaxes1/src'
+    for n in range(3):
+        (src / f'events/00-POP_Init-{n}.txt').write_bytes(b'# an old sim\n')
+    a = c.post('/folders', {'path': str(other)})['id']
+    r = c.run(a, name='campaign', iters=6)
+    assert r['state'] == 'done', r['error']
+    before = everything(other)
+    look = c.post('/apply/start', {'run': r['id']})
+    assert look['folder']['path'] == str(other) and look['files'] == [f'events/00-POP_Init-{n}.txt' for n in range(3)] and look['warnings'] == [] and everything(other) == before
+    assert c.post('/apply', {'token': look['token']}, 422) and c.post('/apply/start', {}, 422) and c.post('/apply/start', {'token': 'x' * 32}, 409)
+    done = c.post('/apply/start', {'token': look['token']})
+    now = everything(other)
+    assert {f for f in now if now[f] != before[f]} == {'MEIOUandTaxes1/src/' + f for f in done['files']} and set(now) == set(before)
+    z = zipfile.ZipFile(io.BytesIO(c.read(f"/runs/{r['id']}/export/popinit").content))                             # the same files as the download
+    assert {f'events/{n}': z.read(n) for n in z.namelist()} == {f: (src / f).read_bytes() for f in done['files']}
+    s, = c.read('/apply')['saves']
+    assert s['start'] is True and s['can_undo'] is True and s['name'] == 'campaign'
+    assert c.post('/apply/start', {'token': look['token']})['id'] is None                                             # it is there already
+    c.post('/apply/undo', {'id': done['id']})
+    assert everything(other) == before
+    # numbers the folder does not have, and a folder with other keys
+    x = c.run(a, name='more', iters=6, overrides=[{'target': little.YIELD, 'op': 'scale', 'value': 1.1}])
+    assert 'changed numbers' in c.post('/apply/start', {'run': x['id']})['warnings'][0]
+    with (src / 'keys.txt').open('ab') as f:
+        f.write(b'\nBrand_New : zzz\n')
+    assert 'keys.txt' in c.post('/apply/start', {'run': r['id']}, 409)['error']
+
+
+def test_only_a_few_start_states_are_kept(tmp_path, monkeypatch):
+    monkeypatch.setattr(apply, 'KEEP_STARTS', 1)
+    (tmp_path / 'src/common').mkdir(parents=True); (tmp_path / 'src/events').mkdir()
+    f = tmp_path / 'src/events/00-POP_Init-0.txt'
+    f.write_bytes(b'0')
+    s, t = apply.Saves(tmp_path / 'data'), type('T', (), {'root': tmp_path / 'src', 'path': tmp_path})
+    for n in range(3):
+        s.write(t, {'events/00-POP_Init-0.txt': (b'%d' % n, b'%d' % (n + 1))}, {'events/00-POP_Init-0.txt': 0}, run='r', name=str(n), start=True)
+    assert [x['name'] for x in s.list()] == ['2'] and s.undo(s.list()[0]['id']) and f.read_bytes() == b'2'

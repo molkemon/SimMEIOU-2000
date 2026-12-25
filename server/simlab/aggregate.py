@@ -42,7 +42,8 @@ RULES = [(re.compile(p + r'\Z'), *r) for p, *r in (
     (r'TN_SectorEarn' + GOOD, 'mean', 'TN_SectorSply{g}'),
     (r'pan_\w*(pop|deaths)\w*', 'sum'),
     (r'pan_\w+', 'mean', PEOPLE),
-    (r'(Tariff_Rate\d+|TN_Subsistence(Disp)?|Post_\w*Influence|Sector_ScoreDisp|pv_ce(_pre)?|pv_CEauto|CE_\w+|export)', 'mean', PEOPLE),
+    (r'(pv_ce(_pre)?|pv_CEauto|local_autonomy)', 'mean', PEOPLE, 'Modi_AutonomyNO'),                # only land somebody owns: there it is at least 1
+    (r'(Tariff_Rate\d+|TN_Subsistence(Disp)?|Post_\w*Influence|Sector_ScoreDisp|CE_\w+|export)', 'mean', PEOPLE),
     # people: per head, shares, fulfilment
     (r'Class_' + LAYER + r'(FillLifeC|WealthPC|WealthPP)', 'mean', 'Class_{l}'),
     (r'Class_(Rural|Urban|Notables)R', 'mean', PEOPLE),

@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import type { KeyInfo, Scope } from '../../api/types'
 import { parse, tryParse } from '../../lib/expr'
 import { full, scaled, signed, signedPct } from '../../lib/format'
-import { SAVINGS, INCOME } from '../../lib/keys'
+import { SAVINGS, INCOME, needs } from '../../lib/keys'
 import { change } from '../../lib/movers'
 import { seriesColor } from '../../lib/palettes'
 import type { View } from '../../map/values'
@@ -34,7 +34,7 @@ export function resolvePick(w: World, tok: string): Pick | null {
 }
 const FACTS: [string, string, string?][] = [
   ['Population', 'Class_Total', 'thousand'], ['Urbanisation', '100 * Class_Urban / Class_Total', '%'], ['Savings per 1000 people', `${SAVINGS} / Class_Total`], ['Income', INCOME, '¤'], ['Industry size', 'ProdT_Size'],
-  ['Food price', 'TN_ProvPrc1', '¤'], ['Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1'], ['Land size', 'Land_Size'], ['Soil', 'Land_Soil'],
+  ['Communication efficiency', 'pv_ce', '%'], ['Autonomy', 'local_autonomy', '%'], ['Food price', 'TN_ProvPrc1', '¤'], ['Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1'], ['Land size', 'Land_Size'], ['Soil', 'Land_Soil'],
 ]
 
 interface Props {
@@ -48,7 +48,7 @@ const filterOf = (p: Pick) => (p.kind === 'province' ? `id = ${p.id}` : p.kind =
 export function Inspector({ world, picks, view, expr, title, unit, sides, iter, ctx, keys, onDrop, onClear, onFly, onValue, onIter, onChart, onTable }: Props) {
   const one = picks.length === 1 ? picks[0] : null, scope = picks[0].kind as Scope, dark = isDark(), sea = !!one?.sea, same = picks.every(p => p.kind === scope), ids = same && !sea ? picks.slice(0, 8).map(p => p.id) : [], course = view?.category ? '' : expr
   const [sa, sb] = useSeries([{ side: sides.a, scope, ids, expr: course }, { side: sides.b, scope, ids, expr: course }], keys, world)
-  const facts = useMemo(() => FACTS.filter(([, e]) => (e.match(/[A-Z][A-Za-z]*_\w+/g) ?? []).every(k => keys.has(k))), [keys])
+  const facts = useMemo(() => FACTS.filter(([, e]) => needs(e).every(k => keys.has(k))), [keys])
   const rows = world.rows(picks[0].kind as never), fctx = useMemo<Ctx>(() => ({ ...ctx, rows, agg: null }), [ctx, rows])
   const judging = !!one && !sea && !!sides.b, order = judging ? [...new Set([...(tryParse(course).node ? [course] : []), ...facts.map(f => f[1])])] : [], judged = useSignals(order, judging ? fctx : null)
   const vals = usePairs(one && !sea ? facts.map(f => f[1]) : [], one && !sea ? fctx : null), at = rows.index.get(picks[0].id) ?? -1, cmp = !!sides.b

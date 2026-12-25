@@ -3,7 +3,7 @@ export type Scope = 'province' | 'country' | 'world' | 'area' | 'region' | 'supe
 export type GeoScope = Exclude<Scope, 'world'>
 
 /** local: this browser talks to the server on its own machine. Only then local folders, local branches and publishing exist. */
-export interface Me { name: string; admin: boolean; local: boolean; features: { local_sources: boolean; publish: boolean; git?: boolean; /** false: the server has no such part, so it is not asked. */ tokens?: boolean; history?: boolean; /** Changed numbers can be written into a MEIOU folder of this machine. */ save?: boolean }; /** New runs of this person are only for himself unless he says something else. */ private_runs?: boolean; /** On the machine itself: where others open this server. */ public_address?: string }
+export interface Me { name: string; admin: boolean; local: boolean; features: { local_sources: boolean; publish: boolean; git?: boolean; /** false: the server has no such part, so it is not asked. */ tokens?: boolean; history?: boolean; /** Changed numbers can be written into a MEIOU folder of this machine. */ save?: boolean; /** Saved games of this machine can be opened. */ saves?: boolean }; /** New runs of this person are only for himself unless he says something else. */ private_runs?: boolean; /** On the machine itself: where others open this server. */ public_address?: string }
 
 export type SourceKind = 'folder' | 'local_branch' | 'remote_branch' | 'commit' | 'pr' | 'tag'
 export interface Source {
@@ -53,6 +53,13 @@ export interface RunSpec {
   name: string; ref: string; iters: number; seed: number; /** Seed of the rulers the game rolls at the start; 0 or missing: the fixed set. */ rulers?: number; /** More than one seed makes an ensemble: a number of seeds, or the seeds themselves. */ seeds?: number | number[]; /** null: those that are on by default in its version */ patches: string[] | null; overrides: Override[]
   base_run?: string; notes?: string; visibility?: 'local' | 'shared' | 'private'; /** Id of a climate scenario, left out for the script as it stands. */ climate?: string; record?: { province_every: number; keys?: string[]; /** Kept beside the usual ones. */ also?: string[] }; finalise: boolean
 }
+/** Who owned what in a saved game. history: [province, day or null when it is not known, value], the oldest first. */
+export interface Politics {
+  date: string; day: number; player: string; country: string; provinces: Record<string, [owner: string, culture: string, religion: string, controller: string]>
+  countries: Record<string, { name?: string; color?: string; overlord?: string }>; history: Record<'owner' | 'culture' | 'religion', [number, number | null, string][]>
+}
+/** A saved game on this machine. run: it was opened before. */
+export interface SaveFile { path: string; name: string; folder: string; bytes: number; time: string; auto: boolean; date?: string; country?: string; meiou?: boolean; error?: string; run?: string | null }
 export type RunState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
 export interface Run extends RunSpec {
   id: string; author: string; created: string; state: RunState; iter: number
@@ -64,6 +71,8 @@ export interface Run extends RunSpec {
   engine?: string | null
   /** Made in the game itself, not here: only the end state is known. */
   ingame?: boolean
+  /** A saved game: its date, the player's country and the file. */
+  save?: { date: string; player: string; country: string; file: string }
   /** On the machine itself: own work on a folder or branch of this machine, so its numbers can go back into src. */
   savable?: boolean
   /** The entry stands for several runs that differ only in the seed. */
@@ -143,7 +152,9 @@ export interface Conflict { id: string; kind: ConflictKind; text: string; option
 export interface Changes { files: ChangedFile[]; numbers: number; already: number; open: number; conflicts: Conflict[]; warnings: string[]; parts: { patches: { id: string; title: string; on: boolean }[]; climate: { id: string; on: boolean } | null } }
 export interface SaveTarget { id: string; label: string; path: string; branch?: string | null; sha?: string | null; dirty?: boolean | null }
 export interface SavePreview extends Changes { token: string; folder: SaveTarget; differs: { total: number; files: string[] } }
-export interface SaveRecord { id: string; folder: string; run?: string | null; name?: string | null; state: string; numbers: number; created: string; files: { path: string; numbers: number }[]; can_undo: boolean }
+/** The start state of a run, before (token) and after (id, seed) it is written into the folder of the run. */
+export interface StartState { token?: string; id?: string | null; seed?: number; folder: SaveTarget; files: string[]; warnings?: string[]; next?: string[]; summary?: string }
+export interface SaveRecord { /** A start state, not numbers. */ start?: boolean; id: string; folder: string; run?: string | null; name?: string | null; state: string; numbers: number; created: string; files: { path: string; numbers: number }[]; can_undo: boolean }
 export interface Saved { id: string | null; folder: SaveTarget; files: { path: string; numbers: number; lines: number }[]; numbers: number; summary: string; warnings: string[]; next: string[]; simulate: RunSpec }
 
 /** Everything the interface needs from a backend. http.ts talks to the server, mock/ plays it in the browser. */
@@ -196,6 +207,10 @@ export interface Api {
   members(id: string): Promise<Run[]>
   /** The ensemble that says how large plain dice noise is, if one was chosen. */
   baseline(): Promise<Run | null>
+  gameSaves(): Promise<{ items: SaveFile[]; folders: string[]; open: Run[] }>
+  openSave(w: { path: string } | { newest: 'auto' | 'any' }): Promise<Run>
+  uploadSave(f: File): Promise<Run>
+  politics(id: string): Promise<Politics>
   gameSims(): Promise<GameSim[]>
   /** Has the server read a sim of the game. The run is there at once, its values follow after some seconds. */
   openSim(sha: string): Promise<Run>
@@ -221,7 +236,7 @@ export interface Api {
   runIndex(id: string): Promise<RunIndex>
   /** owner: the provinces of each country at the start, combined; everything: all provinces. seeds: every seed as well. */
   series(id: string, scope: Scope | 'owner' | 'everything', ids: (string | number)[], keys: string[], seeds?: boolean): Promise<SeriesResult>
-  table(id: string, scope: GeoScope | 'owner' | 'everything', keys: string[], iter?: number, how?: { agg?: 'sum' | 'mean' | 'plain' | 'median' | 'max' | null; seeds?: boolean }): Promise<TableResult>
+  table(id: string, scope: GeoScope | 'owner' | 'everything', keys: string[], iter?: number, how?: { agg?: 'sum' | 'mean' | 'plain' | 'median' | 'max' | null; seeds?: boolean; land?: string }): Promise<TableResult>
   graphs(id: string): Promise<GraphInfo[]>
   /** band: with the spread of the single runs, for an ensemble. */
   graph(id: string, gid: string, band?: boolean): Promise<Graph>
@@ -234,6 +249,8 @@ export interface Api {
   savePreview(w: Wanted): Promise<SavePreview>
   save(token: string): Promise<Saved>
   undoSave(id: string): Promise<SaveRecord>
+  /** What the start state of a run would replace in its MEIOU folder, or with a token: replace it. */
+  startState(w: { run: string } | { token: string }): Promise<StartState>
   exportUrl(id: string, what: 'popinit' | 'patch' | 'csv' | 'files', query?: Record<string, string>): string
   createSweep(base: RunSpec, knob: string, values: number[]): Promise<{ sweep_id: string; runs: Run[] }>
   sweep(id: string): Promise<Sweep>

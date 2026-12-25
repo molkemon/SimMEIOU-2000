@@ -92,6 +92,10 @@ export const http: Api = {
   members: async id => (await get<{ runs: Run[] }>(`/ensembles/${e(id)}`)).runs,
   baseline: async () => { try { return (await get<{ baseline: Run | null }>('/baseline')).baseline } catch { return null } },
   gameSims: async () => (await get<{ items: GameSim[] }>('/ingame')).items,
+  gameSaves: () => get('/saves'),
+  openSave: w => write('POST', '/saves', w),
+  uploadSave: async f => (await send(`/saves/upload${q({ name: f.name, time: Math.floor(f.lastModified / 1000) })}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f })).json(),
+  politics: id => get(`/runs/${e(id)}/politics`),
   openSim: sha => write('POST', '/ingame', { sha }),
   historyMetrics: async () => items(await maybe(get<HistoryMetric[] | { items: HistoryMetric[] }>('/history/metrics'), [])),
   historySources: async () => items(await maybe(get<HistorySource[] | { items: HistorySource[] }>('/history/sources'), [])),
@@ -122,7 +126,7 @@ export const http: Api = {
   runIndex: id => get(`/runs/${e(id)}/index`),
   series: (id, scope, ids, keys, seeds) => get(`/runs/${e(id)}/series${q({ scope, ids: ids.join(','), keys: keys.join(','), seeds: seeds ? 1 : undefined })}`),
   async table(id, scope, keys, iter, how) {
-    const r = await send(`/runs/${e(id)}/table${q({ scope, keys: keys.join(','), iter, agg: how?.agg ?? undefined, seeds: how?.seeds ? 1 : undefined, names: scope === 'province' ? undefined : 1 })}`)
+    const r = await send(`/runs/${e(id)}/table${q({ scope, keys: keys.join(','), iter, agg: how?.agg ?? undefined, seeds: how?.seeds ? 1 : undefined, land: how?.land, names: scope === 'province' ? undefined : 1 })}`)
     return decodeTable(await r.arrayBuffer(), r.headers.get('X-Keys')?.split(',') ?? keys, r.headers.get('X-Seeds')?.split(',').length ?? 1, Number(r.headers.get('X-Names') ?? 0))
   },
   graphs: id => get(`/runs/${e(id)}/graphs`),
@@ -134,6 +138,7 @@ export const http: Api = {
   savePreview: w => write('POST', '/apply/preview', w),
   save: token => write('POST', '/apply', { token }),
   undoSave: id => write('POST', '/apply/undo', { id }),
+  startState: w => write('POST', '/apply/start', w),
   exportUrl: (id, what, query = {}) => `${BASE}/runs/${e(id)}/export/${what}${q(query)}`,
   createSweep: (base, knob, values) => write('POST', '/sweeps', { base, knob, values }),
   async sweep(id) { const s = await get<SweepRaw>(`/sweeps/${e(id)}`); return { id, knob: s.knob, values: s.values, runs: s.runs } },

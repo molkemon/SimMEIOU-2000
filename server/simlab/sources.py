@@ -413,6 +413,37 @@ class Sources:
                 'base_sha': (c['parents'] or [None])[0]}
         return rows
 
+    def versions_for(self, built, when):
+        """(source id, text of its keys.txt) of the versions a save may belong to, the likeliest first. built: folders the game loads mods from,
+        which can be the `build` beside a `src`"""
+        for r in self.db.all('select id, path from folders order by id'):
+            with suppress(Fail, OSError):
+                src = self.trees.find_src(Path(r['path'])).resolve()
+                if any(src in (b, b.parent / 'src') for b in built):
+                    yield f"folder:{r['id']}", (src / 'keys.txt').read_text(encoding='latin-1')
+        day = datetime.fromtimestamp(when, timezone.utc).isoformat()
+        for args in ((f'--before={day}',), ()):
+            for branch in dict.fromkeys((self.cfg.base_branch, 'master')):
+                with suppress(GitError, Fail, OSError):
+                    if sha := self.mirror.git('rev-list', '-1', *args, f'refs/r/{OFFICIAL_OWNER}/heads/{branch}').decode().strip():
+                        yield f'commit:{sha}', self.keys_of(sha)
+        # an old campaign: every list of variables MEIOU ever had, the newest first
+        with suppress(GitError, Fail, OSError):
+            log = self.mirror.git('log', '--first-parent', '--format=%H', '-200', f'refs/r/{OFFICIAL_OWNER}/heads/{self.cfg.base_branch}', '--', f'{SRC}/keys.txt', timeout=120)
+            files = [(sha, next((oid for _, oid, path in self.mirror.tree(sha, SRC) if path == 'keys.txt'), None)) for sha in log.decode().split()]
+            self.trees.fill([('keys.txt', oid) for _, oid in files if oid], [], self.mirror, lambda *a: None)     # all with one question to GitHub
+            for sha, oid in files:
+                if oid:
+                    yield f'commit:{sha}', self.trees.blob(oid).read_text(encoding='latin-1')
+
+    def keys_of(self, sha):
+        """text of keys.txt in a commit"""
+        oid = next((oid for _, oid, path in self.mirror.tree(sha, SRC) if path == 'keys.txt'), None)
+        if oid is None:
+            return None
+        self.trees.fill([('keys.txt', oid)], [], self.mirror, lambda *a: None)
+        return self.trees.blob(oid).read_text(encoding='latin-1')
+
     def sims(self):
         """every sim somebody made in the game and committed (ingame.py)"""
         return self.remember('ingame', 120, lambda: ingame.commits(self.mirror))

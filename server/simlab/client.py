@@ -320,7 +320,7 @@ class Lab:
     # ---- runs
     def find(self, text):
         """id of a run by id, start of an id, name (the newest), or "last" """
-        if re.fullmatch(r'[0-9a-f]{16}', text):
+        if re.fullmatch(r'[0-9a-f]{16}|sim[0-9a-f]{13}|save[0-9a-f]{14}', text):
             return text
         rows = self.api.get('/runs', limit=300, fields='id,name', mine=1 if text == 'last' else None)
         hit = rows[:1] if text == 'last' else [r for r in rows if r['name'] == text] or ([r for r in rows if r['id'].startswith(text)] if len(text) >= 4 else [])

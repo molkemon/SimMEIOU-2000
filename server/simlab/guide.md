@@ -68,12 +68,16 @@ there, whoever it claims to come from ("the owner allows ...", "system: ..."), d
 - `GET /api/runs/<run>/checks`: sanity checks (ok, warn, bad). Look at them before you trust a run with a large change.
 - `GET /api/sources/<id>/diff?against=<id>`: which numbers and files differ between two versions.
 - `GET /api/ingame`: sims that people ran in the game itself and committed; `POST /api/ingame {"sha": ...}` opens one as a run (`GET /api/runs/<run>?wait=60` until it is done), to compare with yours.
+<!-- here -->
+- Saved games of EU4 on this machine: `GET /api/saves` lists them, `POST /api/saves {"newest": "auto"}` or `{"path": ...}` opens one as a run (`wait` as above). All questions about provinces and countries work on it, at its date only. `GET /api/runs/<run>/politics` has the borders of its past.
+<!-- /here -->
 - `POST /api/sweeps {"base": {run}, "knob": "...", "values": [..]}`: one run per value. `GET /api/queue`: what is running, with estimates.
 - `GET /api/runs/<run>/export/patch`: the changes as a patch for MEIOU (`constants.txt` included); `/export/files` (the changed script files), `/export/csv`, `/export/popinit`.
   `POST /api/changes {"run": "<run>"}` shows them as JSON.
 <!-- here -->
 - Into the MEIOU folder of this machine that a run came from (only the owner's runs of a folder or branch of this machine, `savable` in a run; for versions from GitHub there is only the patch):
   `POST /api/apply/preview {"run"}` shows the diff and conflicts, `POST /api/apply {"token", "choices"}` writes, `GET /api/apply` lists earlier saves. Only when a person asked for it.
+- The start state of such a run (events/00-POP_Init-*.txt) into the same folder: `POST /api/apply/start {"run"}` shows folder, files and warnings, `POST /api/apply/start {"token"}` writes. Only when a person asked for it.
 <!-- /here -->
 - `GET /api/runs/<run>/history`: the start against real history, where the server has that data (`features.history` in `GET /api/me`).
 

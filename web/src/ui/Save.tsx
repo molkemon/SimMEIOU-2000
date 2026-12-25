@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { CircleCheck, CircleHelp, FileArchive, FileDiff, FlaskConical, HardDriveDownload, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
-import type { ChangedFile, Changes, Conflict, ConflictKind, Run, RunSpec, Saved, SavePreview, Wanted } from '../api/types'
+import type { ChangedFile, Changes, Conflict, ConflictKind, Run, RunSpec, Saved, SavePreview, StartState, Wanted } from '../api/types'
 import { parseDiff } from '../lib/diff'
 import { ago, lit } from '../lib/format'
 import { useMe } from '../state/data'
@@ -145,6 +145,38 @@ function Done({ s, what, onUndo, onClose }: { s: Saved; what: What; onUndo: () =
   </>
 }
 
+/** Writes the start state of a run into the MEIOU folder the run came from. Only there: everybody else has the download. */
+export function StartButton({ r, disabled }: { r: Run; disabled?: boolean }) {
+  const here = useSavable({ run: r }), [open, setOpen] = useState(false)
+  if (!here) return null
+  return <>
+    <Btn disabled={disabled} icon={<HardDriveDownload size={15} />} title="Replaces events/00-POP_Init-*.txt in the MEIOU folder of this run. It shows you where first, and can be undone." onClick={() => setOpen(true)}>Write into src</Btn>
+    {open && <StartDialog r={r} onClose={() => setOpen(false)} />}
+  </>
+}
+function StartDialog({ r, onClose }: { r: Run; onClose: () => void }) {
+  const c = useQueryClient(), [wait, setWait] = useState(false), { data, error } = useQuery({ queryKey: ['start-state', r.id], queryFn: () => api.startState({ run: r.id }), retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false }), [done, setDone] = useState<StartState | null>(null)
+  const act = (p: Promise<unknown>) => { setWait(true); p.catch(fail).finally(() => { setWait(false); void c.invalidateQueries({ queryKey: ['sources'] }) }) }, f = data?.folder
+  return (
+    <Modal label="Write the start state into src" className="save" onClose={onClose}>
+      <Head title="Write the start state into src" sub={r.name} onClose={onClose} />
+      <div className="scroll">
+        {error ? <Empty title="This cannot be written into src"><p>{error.message}</p></Empty> : !data ? <Busy>Looking at the folder</Busy> : done ? <>
+          <p className="saved"><CircleCheck size={20} aria-hidden /><span><b>{done.summary}</b><small>{done.folder.path}</small></span></p>
+          {!!done.next?.length && <div><h3>What is left to do</h3><ol className="next">{done.next.map(x => <li key={x}>{x}</li>)}</ol></div>}
+        </> : <>
+          <div className="f"><span>Into the folder of this run</span><b>{f!.label}{f!.branch && `, branch ${f!.branch}`}</b><small>{f!.path}{f!.dirty && ', with uncommitted changes'}</small></div>
+          <p>These files are replaced. A backup is kept, so you can undo it, and nothing is committed.</p>
+          <ul className="places">{data.files.map(x => <li key={x}><code>{x}</code></li>)}</ul>
+          {data.warnings?.map(w => <p key={w} className="note warn"><TriangleAlert size={14} aria-hidden /><span>{w}</span></p>)}
+        </>}
+      </div>
+      <footer>{done ? <>{done.id && <Btn icon={<RotateCcw size={15} />} disabled={wait} onClick={() => act(api.undoSave(done.id!).then(() => { toast('Taken back: the files are as they were', 'ok'); onClose() }))}>Undo</Btn>}<Btn kind="primary" onClick={onClose}>Close</Btn></>
+        : <Btn kind="primary" data-first disabled={wait || !data?.files.length} icon={<HardDriveDownload size={15} />} onClick={() => act(api.startState({ token: data!.token! }).then(setDone))}>{wait ? 'Writing' : data ? `Write ${count(data.files.length, 'file')}` : 'Write'}</Btn>}</footer>
+    </Modal>
+  )
+}
+
 export function SaveDialog({ what, onClose }: { what: What; onClose: () => void }) {
   const c = useQueryClient(), before = useQuery({ queryKey: ['saves'], queryFn: () => api.saves(), staleTime: 0 }), [over, setOver] = useState<Partial<Wanted>>(() => start(what)), [done, setDone] = useState<Saved | null>(null), [wait, setWait] = useState(false), [bad, setBad] = useState('')
   const w = { ...wanted(what), ...over }, { data, error, isFetching, refetch } = useQuery<SavePreview>({ queryKey: ['save-preview', w], queryFn: () => api.savePreview(w), enabled: !done, placeholderData: keepPreviousData, retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: true })
@@ -180,7 +212,7 @@ export function SaveDialog({ what, onClose }: { what: What; onClose: () => void 
               {!data.files.length && !data.open && <Empty title={data.already ? 'Already there' : 'Nothing to save'}>{data.already ? 'The folder has these numbers.' : 'Nothing is left to write with these choices.'}</Empty>}
               {!data.open && data.files.length > 0 && data.differs.total > 0 && <details className="note"><summary>{count(data.differs.total, 'other file')} of this folder differ{data.differs.total === 1 && 's'} from the version of the run, so its result there can differ too</summary>{data.differs.files.join(', ')}{data.differs.total > data.differs.files.length && ' …'}</details>}
             </>}
-            {saves.length > 0 && <details className="note"><summary>Saved before</summary><ul className="places">{saves.slice(0, 8).map(s => <li key={s.id}><span><b>{s.name || 'Numbers'}</b><small>{count(s.numbers, 'number')} in {count(s.files.length, 'file')}, {ago(s.created)}, {s.folder}</small></span><Btn small icon={<RotateCcw size={13} />} onClick={() => void undo(s.id)}>Undo</Btn></li>)}</ul></details>}
+            {saves.length > 0 && <details className="note"><summary>Saved before</summary><ul className="places">{saves.slice(0, 8).map(s => <li key={s.id}><span><b>{s.name || 'Numbers'}</b><small>{s.start ? 'Start state' : count(s.numbers, 'number')} in {count(s.files.length, 'file')}, {ago(s.created)}, {s.folder}</small></span><Btn small icon={<RotateCcw size={13} />} onClick={() => void undo(s.id)}>Undo</Btn></li>)}</ul></details>}
           </>
         </div>
         <footer><Btn kind="primary" data-first disabled={!fresh || wait || !!data.open || !data.files.length} icon={<HardDriveDownload size={15} />} onClick={save}>{wait ? 'Saving' : data?.open ? `${count(data.open, 'question')} open` : data?.files.length ? `Save ${count(data.numbers, 'number')} in ${count(data.files.length, 'file')}` : 'Save'}</Btn><Downloads w={{ ...wanted(what), ...(over.patches && { patches: over.patches }), ...(over.climate === false && { climate: false }) }} /><small>Never commits. Undo is possible.</small></footer>

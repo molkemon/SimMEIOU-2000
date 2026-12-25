@@ -94,7 +94,7 @@ SCHEMAS = {
 
 HERE = {                                                            # what only the machine itself knows
     'SavePreview': obj(('files', 'numbers', 'conflicts', 'open', 'warnings', 'token', 'folder'), **CHANGED, token=S, folder=FOLDER, differs=obj(('total', 'files'), total={**I, 'description': 'files that differ from those of the run in other ways'}, files=many(S))),
-    'Save': obj(('id', 'state', 'files', 'can_undo'), id=S, folder=S, run=maybe(S), name=maybe(S), state={'type': 'string', 'enum': ['saved', 'undone', 'writing', 'undoing', 'interrupted']}, numbers=I, created=S, files=many(obj(('path', 'numbers'), path=S, numbers=I)), can_undo=B),
+    'Save': obj(('id', 'state', 'files', 'can_undo'), start={**B, 'description': 'a start state, not numbers'}, id=S, folder=S, run=maybe(S), name=maybe(S), state={'type': 'string', 'enum': ['saved', 'undone', 'writing', 'undoing', 'interrupted']}, numbers=I, created=S, files=many(obj(('path', 'numbers'), path=S, numbers=I)), can_undo=B),
     'Saved': obj(('id', 'folder', 'files', 'summary', 'next', 'simulate'), id=maybe(S), folder=FOLDER, files=many(FILE), numbers=I, summary=S, warnings=many(S), next={**many(S), 'description': 'what the game still needs'}, simulate={**ref('RunSpec'), 'description': 'the same run from the folder, to confirm the result'}),
 }
 
@@ -103,6 +103,7 @@ P = {
     'ref': ({**S, 'required': True}, 'source id, for example remote:MEIOU-and-Taxes:v3.0-dev, commit:<40 hex digits>, pr:MEIOU-and-Taxes:12, or run:<id> = the files a run used'),
     'scope': ({'type': 'string', 'enum': ['world', 'province', 'country', 'area', 'region', 'superregion', 'continent', 'trade_node']}, 'what a row is'),
     'keys': (S, 'names, separated by commas'), 'ids': (S, 'rows, separated by commas'), 'iter': (I, 'a recorded iteration; default: the final state'),
+    'land': (S, 'scope=owner: a run whose countries count instead, to compare a saved game within the same borders'),
     'agg': ({'type': 'string', 'enum': list(HOWS)}, 'overrides how provinces combine (default: the rule of the key; plain = unweighted mean; median and max = of the provinces with a value)'),
     'seeds': (I, '1: the values of every single seed as well'),
     'band': (I, '1: also the lowest and highest seed (from 8 seeds on: 10 % and 90 %)'), 'top': (I, 'number of rows shown'), 'limit': (I, 'number of entries'), 'offset': (I, 'entries to skip'),
@@ -162,7 +163,7 @@ OPS = {
                                points=(I, 'adds the course over time with this many iterations (2 to 100) as `course`'), q=(S, 'scope=world: words in the names')),
     'GET /runs/{id}/metric': op('One number from a formula, for every seed', ref('Metric'), 'expr'),
     'GET /runs/{id}/series': op('Recorded values over all iterations', obj(('iters', 'series'), iters=many(I), series=many(obj(key=S, id=ANY, values=many(maybe(N)), low=many(maybe(N)), high=many(maybe(N)), seeds={**many(many(maybe(N))), 'description': 'the values of each seed'})), agg=mapping(S), seeds=many(maybe(I)), mock=MOCK), 'scope ids keys agg band seeds', scope=FOLD),
-    'GET /runs/{id}/table': op('Binary columns for programs: u32 rows, u32 columns, i32 row ids, float32 columns, little endian; X-Keys. With seeds=1 one block of columns per seed (X-Seeds) instead of medians', S, 'scope keys iter agg band seeds names', scope=FOLD, names=(I, '1: the ids of the rows as a JSON list behind the numbers, X-Names bytes long'), mime='application/octet-stream'),
+    'GET /runs/{id}/table': op('Binary columns for programs: u32 rows, u32 columns, i32 row ids, float32 columns, little endian; X-Keys. With seeds=1 one block of columns per seed (X-Seeds) instead of medians', S, 'scope keys iter agg band seeds names land', scope=FOLD, names=(I, '1: the ids of the rows as a JSON list behind the numbers, X-Names bytes long'), mime='application/octet-stream'),
     'GET /runs/{id}/graphs': op('MEIOU\'s own sim graphs', ANY, 'full'),
     'GET /runs/{id}/graphs/{gid}': op('The lines of one graph', obj(('id', 'x', 'series'), id=S, title=S, unit=S, scale=S, format=S, what=S, look=S, x=many(I), series=many(ANY), mock=MOCK), 'band'),
     'GET /runs/{id}/checks': op('Sanity checks', many(ref('Check'))),
@@ -184,6 +185,11 @@ OPS = {
                                  metric=(S, 'only this metric'), scope=(S, 'only this part of the world (china, italy-balkans ...: `region` in the answer) or kind of place (group, province, country)'), by=(S, 'place: the joint finding of all sources per place, strongest deviations first'),
                                  compared=(I, '1: leave out what cannot be compared'), limit=(I, 'only so many, the strongest deviations first')),
     'GET /history/climate': op('Climate scenarios for `climate` in a run (Little Ice Age and others)', obj(('items',), items=many(ANY)), 'ref', ref=(S, 'leave out scenarios that this source cannot use')),
+    'GET /saves': op('Saved games of this machine, the newest first, and those opened before', ANY, local=True),
+    'POST /saves': op('Opens a saved game as a run with the values at its date (only {path} of the list, or {newest}): GET /runs/{id}?wait= says when it is ready', ref('Run'),
+                      body=obj((), path=S, newest={'type': 'string', 'enum': ['auto', 'any']}), local=True),
+    'POST /saves/upload': op('The same with a file as the body (application/octet-stream)', ref('Run'), name={**S, 'description': 'its file name'}, time={**I, 'description': 'when it was written (seconds)'}, local=True),
+    'GET /runs/{id}/politics': op('Of a saved game: owner, culture and religion of every province, and [province, day, value] of every change before. day is 14540111, 0 = from the start, null = not known', ANY),
     'GET /ingame': op('Sims that people ran in the game itself and committed, the newest first', obj(('items',), items=many(obj(('sha', 'date', 'author', 'subject', 'run'), sha=S, date=S, author=S, subject=S, run={**S, 'description': 'its run id, once it was opened'}, state={**maybe(S), 'description': 'null: nobody has opened it yet'})))),
     'POST /ingame': op('Opens such a sim as a run (only its end state): GET /runs/{id}?wait= says when it is ready. Not computed, so it costs nothing', ref('Run'), body=obj(('sha',), sha=S)),
     'GET /seeds': op('The standard seeds, and those of sims that MEIOU committed', obj(standard=many(I), presets=many(ANY), about=ANY)),
@@ -208,6 +214,8 @@ OPS = {
     'POST /apply/preview': op('What saving numbers into the folder or checkout they came from would change. Only for your own runs and drafts of a folder or branch of this machine; everything from GitHub is refused (403 not_local): use /changes. Writes nothing', ref('SavePreview'),
                               body={**CHANGES, 'properties': {**CHANGES['properties'], 'folder': {**S, 'description': 'not needed; another folder than the own one is refused'}}}, local=True),
     'POST /apply': op('Write it: all files or none, with a backup. Refused when a file changed since the preview, or a conflict is open (not with a token)', ref('Saved'), body=obj(('token',), token={**S, 'description': 'from the preview'}, choices=CHOICES), local=True),
+    'POST /apply/start': op('{run}: which files of the MEIOU folder of this run its start state would replace, and what to know before; writes nothing. {token}: write them, with a backup. Only for your own runs of a folder or branch of this machine (not with a token)', ANY,
+                            body=obj((), run=S, token={**S, 'description': 'from the look at it'}), local=True),
     'POST /apply/undo': op('Take a save back, if nobody changed its files since (not with a token)', ref('Save'), body=obj(('id',), id=S), local=True),
     'GET /folders': op('Registered folders', many(ANY), local=True), 'POST /folders': op('Register a folder with the mod', ref('Source'), body=obj(('path',), path=S, label=S), local=True),
     'POST /folders/detect': op('Look for checkouts of the mod', ANY, local=True), 'DELETE /folders/{id}': op('Forget a folder', OK, local=True),

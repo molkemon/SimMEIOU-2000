@@ -13,6 +13,7 @@ export function missing(expr: string, s: Side | undefined): string[] {
 export function KeepCourse({ expr, side }: { expr: string; side: Side | undefined }) {
   const keys = missing(expr, side), also = draft.use(s => s.also), have = keys.every(k => also?.includes(k))
   if (!keys.length) return null
+  if (side?.run.save) return <p className="hintline">A save knows this only for its own date.</p>
   if (side?.run.ingame) return <p className="hintline">A sim of the game has no course: only its end is known.</p>
   return <p className="hintline keep"><span>{keys.join(', ')} {keys.length > 1 ? 'were' : 'was'} only kept for the end of this run, so there is no course. {have ? 'Your next runs keep it.' : <button type="button" className="lnk" onClick={() => { recordAlso(keys); toast(`Your next runs keep the course of ${keys.join(', ')}`, 'ok', { label: 'Build', run: () => go('build') }) }}>Keep it in the next runs</button>}</span></p>
 }

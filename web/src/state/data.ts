@@ -108,7 +108,7 @@ export const useWorld = (ref: string) => useQuery({ queryKey: ['static', ref], q
 /** What a column of the server is about: provinces by their id, or groups of them, which the server combines (server/simlab/aggregate.py). owner: the land of each country at the start. */
 export type ColScope = GeoScope | 'owner' | 'everything'
 /** What is asked for: how provinces combine (null = as the key wants), and whether every seed is wanted or the median of them. */
-export interface Ask { agg?: Agg | null; each?: boolean }
+export interface Ask { agg?: Agg | null; each?: boolean; /** The run whose countries count: a save has other borders than the run it is compared with. */ land?: string }
 /** One array per seed, a single one for a plain run and for medians. */
 export type Block = Float32Array[]
 const columns = new Map<string, Block | Error>(), waiting = new Map<string, Set<string>>(), asked = new Set<string>(), subs = new Set<() => void>()
@@ -121,10 +121,10 @@ const from = (run: string, scope: string, iter: number, o: Ask) => `${run}|${sco
 function flush() {
   armed = false
   for (const [k, keys] of waiting) {
-    const [run, scope, iter, agg, each] = k.split('|'), all = [...keys], step = each ? 20 : 60
+    const [run, scope, iter, agg, each] = k.split('|'), [id, land] = run.split('@'), all = [...keys], step = each ? 20 : 60
     for (let i = 0; i < all.length; i += step) {
       const part = all.slice(i, i + step)
-      api.table(run, scope as ColScope, part, +iter < 0 ? undefined : +iter, { agg: agg ? AS[agg as Agg] : null, seeds: !!each }).then(t => {
+      api.table(id, scope as ColScope, part, +iter < 0 ? undefined : +iter, { agg: agg ? AS[agg as Agg] : null, seeds: !!each, land }).then(t => {
         const max = t.names ? t.ids.length - 1 : t.ids.reduce((m, x) => Math.max(m, x), 0), n = t.keys.length
         if (t.names) places.set(`${run}|${scope}`, new Map(t.names.map((x, i) => [x, i])))
         t.keys.forEach((key, c) => {
@@ -189,7 +189,7 @@ export function useMembers(r: Run | undefined): Run[] {
 export function valuesAt(S: Side, scope: ColScope, want: number | 'first' | 'last' | null | undefined, key: string, o: Ask = {}, ask = true): Block | Error | undefined {
   const it = snap(S.iters, want, S.run.iter), end = S.final && it === S.run.iter, kept = scope === 'country' ? S.keptCountry : S.kept
   if (!end && kept && !kept.has(key)) return new Error(`${key} is only kept for the end of this run`)
-  return column(S.run.id, scope, end ? -1 : it, key, o, ask)
+  return column(o.land ? `${S.run.id}@${o.land}` : S.run.id, scope, end ? -1 : it, key, o, ask)
 }
 export const seedsOf = (r: Run) => (Array.isArray(r.seeds) ? r.seeds.join() : `${r.seeds ?? 1} from ${r.seed}`)
 
@@ -197,6 +197,8 @@ export interface Ctx { world: World; rows: Rows; agg: Agg | null; sides: Sides; 
 export interface Outcome { values?: Float64Array; error?: string; loading?: boolean }
 export interface SeedOutcome { seeds?: Float64Array[]; error?: string; loading?: boolean }
 
+/** What counts only in land that belongs to somebody asks for this key: it is at least 1 there (server/simlab/aggregate.py). */
+const OWNED = 'Modi_AutonomyNO'
 /** A formula for one run, worked out for every seed by itself. each = false: from medians, which is the same for a single key and spares the way over the seeds. */
 export function outcomes(node: Node, side: 'A' | 'B', c: Ctx, each = true): SeedOutcome {
   const { rows } = c, names = refs(node), own = (n: string) => !!(rows.text[n] ?? rows.num[n]), of = (r: { side?: 'A' | 'B' }) => ((r.side ?? side) === 'A' ? c.sides.a : c.sides.b)
@@ -208,13 +210,13 @@ export function outcomes(node: Node, side: 'A' | 'B', c: Ctx, each = true): Seed
     const info = c.keys.get(r.name), S = of(r)
     if (!info) return
     if (!S) { error ??= `No run ${r.side ?? side} is chosen`; return null }
-    const here = S.province.has(r.name), there = S.country.has(r.name), scope: ColScope = rows.scope !== 'country' ? (rows === c.world.whole ? 'everything' : rows.scope) : there && !here ? 'country' : 'owner'
+    const here = S.province.has(r.name), there = S.country.has(r.name), main = c.sides.a ?? c.sides.b, other = !!main && S !== main && !!(S.run.save || main.run.save), scope: ColScope = rows.scope !== 'country' ? (rows === c.world.whole ? 'everything' : rows.scope) : there && !here ? 'country' : 'owner'
     if (!here && there && scope !== 'country') { error ??= `${r.name} only exists for countries`; return null }
-    const plain = scope === 'province' || scope === 'country', v = valuesAt(S, scope, r.iter ?? c.iter, r.name, { agg: plain ? null : c.agg, each: many }, c.load !== false)
+    const land = other && scope === 'owner' ? main.run.id : undefined, plain = scope === 'province' || scope === 'country', v = valuesAt(S, scope, r.iter ?? c.iter, r.name, { agg: plain ? null : c.agg, each: many, land }, c.load !== false)
     if (v instanceof Error) { error ??= v.message; return null }
     if (!v) { loading = true; return null }
-    const row = scope === 'province' ? null : places.get(`${S.run.id}|${scope}`)
-    return v.map(a => Float32Array.from(rows.ids, id => (row ? a[row.get(String(id)) ?? -1] : a[id as number]) ?? NaN))
+    const row = scope === 'province' ? null : places.get(`${land ? `${S.run.id}@${land}` : S.run.id}|${scope}`), free = scope === 'province' && info.only === OWNED && !other ? rows.text.owner : null // land without a state: no value instead of 0
+    return v.map(a => Float32Array.from(rows.ids, (id, i) => (free && !free[i] ? NaN : (row ? a[row.get(String(id)) ?? -1] : a[id as number]) ?? NaN)))
   }
   try {
     for (const r of names) if (r.side || r.iter != null || !own(r.name)) { const b = load(r); if (b !== undefined) { fetched.set(at(r), b); if (b) count = count && count !== b.length ? -1 : b.length } }

@@ -6,13 +6,15 @@ import { type Agg, AGGS, PRESETS, TEXT_FIELDS } from '../lib/keys'
 import { WORLD_LINES } from '../lib/world'
 import { change } from '../lib/movers'
 import type { ScaleKind } from '../lib/scales'
+import { dayOf } from '../lib/politics'
 import { flag, number, numbers, oneOf } from '../lib/url'
 import { type Camera, FLAG, type MapEngine } from '../map/engine'
 import { useGeo } from '../map/geo'
 import { drawLabels, forgetWidths, type LabelStyle, type MapLabel } from '../map/labels'
 import { bordersFor, Stage } from '../map/Stage'
 import { categoryColors, FAINT, fillOf, isCategory, type Mode, usePaint, useView } from '../map/values'
-import { type Ctx, SCOPES, useAllKeys, usePairs, useSide, useWorld, outcome } from '../state/data'
+import { type Ctx, SCOPES, useAllKeys, usePairs, useSide, outcome } from '../state/data'
+import { usePolitics, useRunWorld } from '../state/saves'
 import { useFilter } from '../state/filter'
 import { getLoc, go, setParams, useParam, useText } from '../state/router'
 import { useSignals } from '../state/ensemble'
@@ -32,6 +34,7 @@ import { useSides } from '../ui/Slots'
 import { Inspector, type Pick, resolvePick } from './map/Inspector'
 import { Legend } from './map/Legend'
 import { Timeline } from './map/Timeline'
+import { YearLine } from './map/YearLine'
 import { exportPng } from './map/exportPng'
 
 const START = 'Class_Total * 1000 / km2'
@@ -44,7 +47,7 @@ export const unitOf = (v: string) => (PRESETS.find(p => p.expr === v) ?? WORLD_L
 
 export default function MapView() {
   const dark = isDark(), opt = ui.use(), ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), main = A ?? B, ref = main?.run.ref ?? ''
-  const { data: world, error: werr } = useWorld(ref), { data: geo, error: gerr } = useGeo(ref), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list])
+  const past = !!main?.run.save, [year, setYear] = useParam<number | null>('y', number as never, null), politics = usePolitics(main?.run), then = past && year != null && politics && dayOf(year) < politics.day && year < Math.floor(politics.day / 10000) ? year : null, day = then == null ? null : dayOf(then), { data: world, error: werr } = useRunWorld(main?.run, day), { data: geo, error: gerr } = useGeo(ref), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list])
   const [expr, setExpr] = useText('v', START), [scope] = useParam('g', scopeC, 'province'), [aggP, setAgg] = useParam('agg', aggC, 'auto'), [modeP, setMode] = useParam('m', modeC, 'a'), mode: Mode = B || modeP === 'a' ? modeP : 'a'
   const [iter, setIter] = useParam<number | null>('it', number as never, null), [kind, setKind] = useParam('sc', scaleC, 'auto'), [pal, setPal] = useText('pal'), [rev, setRev] = useParam('rev', flag, false)
   const [dom, setDom] = useParam<number[]>('dom', numbers, []), [brush, setBrush] = useParam<[number, number] | null>('br', range as never, null), [filter, setFilter] = useText('f'), [sel, setSel] = useText('sel'), fly = getLoc().params.fly
@@ -62,6 +65,9 @@ export default function MapView() {
   const moreRef = useRef<HTMLButtonElement>(null), saveRef = useRef<HTMLButtonElement>(null)
   const e = eng?.e.geo ? eng.e : null
   const picks = useMemo(() => (world && sel ? sel.split(',').map(t => resolvePick(world, t)).filter((p): p is Pick => !!p) : []), [world, sel])
+  // the past of a save has countries, cultures and religions, but no numbers
+  useEffect(() => { if (year != null && main && (!past || (politics && (then == null || !cat)))) setYear(null) }, [year, main, past, politics, then, cat]) // eslint-disable-line react-hooks/exhaustive-deps
+  const one = picks.length === 1 ? picks[0] : null, lead = (one && (one.kind === 'country' ? String(one.id) : world?.byId.get(one.members[0])?.owner)) || (politics?.player ?? '')
   const rowOf = useMemo(() => { const m = new Int32Array((world?.max ?? 0) + 2).fill(-1); rows?.members.forEach((l, r) => { for (const p of l) m[p] = r }); return m }, [rows, world])
   const pads = useMemo<[number, number, number, number]>(() => (innerWidth > 1000 ? [340, 10, picks.length ? 350 : 10, 70] : [10, 10, 10, 70]), [picks.length])
 
@@ -165,7 +171,7 @@ export default function MapView() {
 
   const hr = hover ? rowOf[hover.id] : -1, hv = hr >= 0 ? view : null, hu = scaled([hv?.a?.[hr], hv?.b?.[hr]], unitOf(expr)), hp = hover && world ? world.byId.get(hover.id) : null, rank = useMemo(() => { const v = view?.shown; return v ? Float64Array.from(v).sort().reverse() : null }, [view?.shown])
   const seaName = hp && (hp.sea || hp.lake), presets = PRESETS.filter(p => p.needs.every(k => keys.has(k)))
-  const savePng = (whole: boolean) => { setSave(false); if (e) exportPng(e, whole, { title: title + (mode === 'diff' ? ', B − A' : mode === 'ratio' ? ', change from A to B' : ''), unit, sub: `${mode === 'b' ? B?.run.name : A?.run.name}${mode === 'diff' || mode === 'ratio' ? ` → ${B?.run.name}` : ''}, iteration ${iter ?? main?.run.iter}`, paint: cat ? null : paint, labels: whole ? labels : e.cam.z > 5.2 ? near : labels, style: STYLE[dark ? 'dark' : 'light'], dark, file: `simmeiou-${title.toLowerCase().replace(/\W+/g, '-')}.png` }) }
+  const savePng = (whole: boolean) => { setSave(false); if (e) exportPng(e, whole, { title: title + (mode === 'diff' ? ', B − A' : mode === 'ratio' ? ', change from A to B' : ''), unit, sub: `${mode === 'b' ? B?.run.name : A?.run.name}${mode === 'diff' || mode === 'ratio' ? ` → ${B?.run.name}` : ''}${main?.run.save ? (then ? `, ${then}` : '') : `, iteration ${iter ?? main?.run.iter}`}`, paint: cat ? null : paint, labels: whole ? labels : e.cam.z > 5.2 ? near : labels, style: STYLE[dark ? 'dark' : 'light'], dark, file: `simmeiou-${title.toLowerCase().replace(/\W+/g, '-')}.png` }) }
   const own = opt.presets.some(p => p.expr === expr)
   if (!ids.a && !ids.b) return <NoRun>The map shows what a run did to every province.</NoRun>
   // the values of the end exist only when a run is over: before that this is no mistake, only early
@@ -218,7 +224,8 @@ export default function MapView() {
         <b>{hr >= 0 ? rows!.names[hr] : hp.name}</b><small>{scope === 'province' ? [world!.label('owner', hp.owner), world!.label('region', hp.region)].filter(Boolean).join(', ') || 'Nobody' : `${hp.name}, ${world!.label('owner', hp.owner)}`}</small>
         {hr >= 0 && hv?.category ? <p>{expr === 'owner' ? '' : hv.category[hr]}</p> : hr >= 0 && hv?.a ? <p><span>{title}</span><strong>{mode !== 'b' && <>{B && <i className="ka" />}{hu.f(hv.a[hr])}</>}{hv.b && mode !== 'a' && <><i className="kb" />{hu.f(hv.b[hr])}</>}{hu.unit && <em> {hu.unit}</em>}</strong>{hv.b && mode !== 'a' && mode !== 'b' && <em>{signedPct(change(hv.a[hr], hv.b[hr]))}{cmp && <> <Mark s={sig?.[hr]} /></>}</em>}{rank && hv.shown && !Number.isNaN(hv.shown[hr]) && <small>Rank {rank.indexOf(hv.shown[hr]) + 1 - countNaN(rank)} of {rows!.n}</small>}</p> : hr < 0 && <p>{hp.wasteland ? 'Wasteland' : 'Not simulated'}</p>}
       </div>}
-      <Timeline side={main} iter={iter} onIter={i => setIter(i)} a={wa} b={wb} ends={ends} title={title} onNear={onNear} />
+      {past ? <YearLine p={politics} year={then} tag={lead} name={politics && lead === politics.player ? politics.country || lead : world?.label('owner', lead) ?? lead} onYear={y => setParams({ y: y == null ? null : String(y), ...(y != null && !cat && { v: 'owner', dom: null, br: null }) })} />
+        : <Timeline side={main} iter={iter} onIter={i => setIter(i)} a={wa} b={wb} ends={ends} title={title} onNear={onNear} />}
     </main>
   )
 }

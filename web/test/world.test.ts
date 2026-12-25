@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Knob, SourceDiff, WorldItem } from '../src/api/types'
 import { parse, refs } from '../src/lib/expr'
+import { needs, PRESETS } from '../src/lib/keys'
 import { decodePng } from '../src/lib/png'
 import { encodePng, quantise } from '../src/lib/pngout'
 import { flat, others, SECTIONS, WORLD_LINES } from '../src/lib/world'
@@ -17,6 +18,11 @@ describe('the lines of the comparison', () => {
   it('have ids of their own and formulas that can be read', () => {
     expect(new Set(all.map(l => l.id)).size).toBe(all.length)
     for (const l of all) { expect(!!l.expr !== !!l.log).toBe(true); if (l.expr) expect(refs(parse(l.expr)).length).toBeGreaterThan(0) }
+  })
+  it('know the reach of the state, and which keys it needs', () => {
+    expect(['ce', 'autonomy'].map(id => all.find(l => l.id === id)?.expr)).toEqual(['pv_ce', 'local_autonomy'])
+    expect(needs('100 - pv_ce + local_autonomy * Class_Total / mean(km2)')).toEqual(['pv_ce', 'local_autonomy', 'Class_Total'])
+    expect(PRESETS.filter(p => ['ce', 'autonomy'].includes(p.id)).map(p => p.needs)).toEqual([['pv_ce'], ['local_autonomy']])
   })
   it('never take the fund for infrastructure for savings', () => expect(WORLD_LINES.some(l => l.expr!.includes('Class_Wealth'))).toBe(false))
 })

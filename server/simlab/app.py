@@ -17,7 +17,7 @@ from starlette.requests import Request, cookie_parser
 from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
-from . import __version__, exports, history, plugins, specs
+from . import __version__, exports, history, plugins, savegame, specs
 from .aggregate import HOWS, Chooser
 from .apply import Saves
 from .auth import NAME, Auth, client
@@ -33,13 +33,14 @@ from .cache import Cache
 from .literals import changes as number_changes, load as literals_of, skeleton
 from .rundata import DUMMY, FOLDS, GROUPS, pack
 from .setup import GIT_HELP, drives, find_checkouts, find_eu4, folders as folders_in, has_src, is_dir, is_eu4, is_file
-from .sources import Sources, need_git, split_id
+from .sources import Sources, iso, need_git, split_id
 from .tokens import Tokens, bearer
 from .threads import POOL, in_thread
 from .trees import Trees
 
 log = logging.getLogger('simlab')
 MAX_BODY = 1 << 20
+UPLOAD = '/api/saves/upload'                  # a saved game, only on the machine itself
 # requests that cost something wait for a turn: (at once per person, at once of everybody), from outside and on the machine itself
 TURNS = {'net': (3, 10), 'heavy': (2, 4), 'export': (1, 2), 'map': (3, 12)}
 TURNS_HERE = {'net': (8, 10), 'heavy': (4, 4), 'export': (2, 2), 'map': (8, 12)}
@@ -158,9 +159,11 @@ class Guard:
         if scope['method'] not in ('GET', 'HEAD'):
             if origin is not None and not self.own(origin):
                 return 403, 'requests from other pages are not accepted'
-            if headers.get('content-type', '').split(';')[0].strip().lower() != 'application/json':
-                return 415, 'send Content-Type: application/json'
-            if not headers.get('content-length', '0').isdigit() or int(headers.get('content-length', '0')) > MAX_BODY:
+            upload = self.local and scope['path'] == UPLOAD
+            kind = 'application/octet-stream' if upload else 'application/json'
+            if headers.get('content-type', '').split(';')[0].strip().lower() != kind:
+                return 415, f'send Content-Type: {kind}'
+            if not headers.get('content-length', '0').isdigit() or int(headers.get('content-length', '0')) > (savegame.MOST_FILE if upload else MAX_BODY):
                 return 413, 'too much data'
         return None
 
@@ -415,7 +418,7 @@ async def logout(request, c):
 
 async def me(request, c):
     out = {'name': c.user['name'], 'admin': c.admin, 'local': c.local, 'features': {'local_sources': c.local, 'publish': c.local and not c.grant, 'git': have_git(),
-                        'tokens': not c.grant, 'history': history.ready(), **({'save': not c.grant} if c.local else {})}}
+                        'tokens': not c.grant, 'history': history.ready(), **({'save': not c.grant, 'saves': not c.grant} if c.local else {})}}
     if c.local and c.cfg.public:
         out['public_address'] = c.cfg.public_origin or f'http://localhost:{c.cfg.public_port}'       # for links that others can open
     out['private_runs'] = c.jobs.private_default(c.user)                    # what a run without `visibility` gets
@@ -687,7 +690,8 @@ async def knobs(request, c):
 
 
 async def keys(request, c):
-    return file_json(c.meta(await c.tree(ref_of(request)), 'keys.json'))
+    path = c.meta(await c.tree(ref_of(request)), 'keys.json')
+    return await in_thread(plugins.read_keys, path)
 
 
 async def patches(request, c):
@@ -817,12 +821,17 @@ async def data_of(request, c):
 
 async def static_of(r, c):
     folder = await c.jobs.static(r['tree'])
-    return await in_thread(c.core.static, folder)
+    st = await in_thread(c.core.static, folder)
+    if not str(r['id']).startswith('save'):
+        return st
+    path = c.jobs.data(r).dir / 'politics.json'
+    return await in_thread(c.core.json.get, (str(path), path.stat().st_mtime_ns), lambda: savegame.with_politics(st, json.loads(path.read_text(encoding='utf-8'))))
 
 
-async def groups_of(request, r, c):
-    """(static payload getter, aggregate.Chooser) for calls with a group of provinces as scope"""
-    st = await static_of(r, c) if request.query_params.get('scope') in FOLDS else {}
+async def groups_of(request, r, c, land=None):
+    """(static payload getter, aggregate.Chooser) for calls with a group of provinces as scope. land: the run whose countries count instead,
+    when two worlds with other borders are compared"""
+    st = await static_of(c.jobs.see(land, c.side) if land else r, c) if request.query_params.get('scope') in FOLDS else {}
     how = request.query_params.get('agg')
     if how not in (None, *HOWS):
         raise Fail(422, 'agg is one of ' + ', '.join(HOWS))
@@ -832,7 +841,7 @@ async def groups_of(request, r, c):
 def known_keys(c, r):
     """names from keys.txt: such a key may be 0 everywhere, which the engine does not write"""
     try:
-        return {k['key'] for k in json.loads(c.meta(r['tree'], 'keys.json').read_text(encoding='utf-8'))}
+        return {k['key'] for k in plugins.read_keys(c.meta(r['tree'], 'keys.json'))}
     except OSError:
         return set()
 
@@ -856,7 +865,7 @@ async def run_series(request, c):
 
 async def run_table(request, c):
     r, d = await data_of(request, c)
-    st, agg = await groups_of(request, r, c)
+    st, agg = await groups_of(request, r, c, request.query_params.get('land'))
     ks = words(request, 'keys', 200)
     if not ks:
         raise Fail(422, 'keys are missing')
@@ -1025,9 +1034,20 @@ async def export_csv(request, c):
 
 
 async def export_popinit(request, c):
-    """start state files; of an ensemble: those of its most typical member, because medians are no state of the world"""
     r, d = await data_of(request, c)
     c.limit('popinit', 10, 60)
+    make = start_state(c, r, d)
+
+    def work():
+        seed, files = make()
+        return seed, exports.zipped(files)
+    seed, data = await in_thread(work)
+    return download(data, f"simmeiou-{r['id']}-popinit-seed{seed}.zip", 'application/zip')
+
+
+def start_state(c, r, d):
+    """what makes (seed, {file name: bytes}) of a finished run; of an ensemble: those of its most typical member, because medians are no
+    state of the world"""
     if json.loads(r['spec']).get('ingame'):
         raise Fail(422, 'this sim was made in the game: its files are in its commit', f"events/00-POP_Init-*.txt of {json.loads(r['source'])['sha'][:9]}")
     if not d.done:
@@ -1039,9 +1059,8 @@ async def export_popinit(request, c):
         many, seeds = members_of(d)
         n = d.typical() if len(many) > 1 else 0
         m = many[n]
-        return seeds[n], exports.zipped(exports.popinit(c.cfg.tools, m.dir, c.trees.path(r['tree'])))
-    seed, data = await in_thread(work)
-    return download(data, f"simmeiou-{r['id']}-popinit-seed{seed}.zip", 'application/zip')
+        return seeds[n], exports.popinit(c.cfg.tools, m.dir, c.trees.path(r['tree']))
+    return work
 
 
 # ------------------------------------------------------------------------------------------------ ensembles and comparisons
@@ -1079,6 +1098,74 @@ async def ingame(request, c):
         return c.jobs.view(await c.jobs.open_sim(full[0] if len(full) == 1 else sha, c.core.auth.owner()), c.side)
     have = {r['id']: r['state'] for r in c.core.db.all("select id, state from runs where id like 'sim%'")}
     return {'items': [{**s, 'run': run_id(s['sha']), 'state': have.get(run_id(s['sha']))} for s in await in_thread(c.sources.sims)]}
+
+
+async def saves(request, c):
+    """GET: the saved games of this machine, the newest first; `run` is there for those that were opened. POST {path}, or {newest: "auto" | "any"}: opens one"""
+    if request.method == 'GET':
+        open_ = [r for r in c.core.db.all("select id, spec, state, result from runs where id like 'save%' and state<>'failed' order by created desc") if r['state'] != 'done' or c.jobs.stored(r)]
+        have = {tuple(json.loads(r['spec'])['save'][k] for k in ('file', 'bytes', 'time')): r['id'] for r in open_}
+        rows = await in_thread(lambda: [{**seen_save(s), 'run': have.get((Path(s['path']).name, s['bytes'], round(s['time'])))} for s in savegame.saves()])
+        return {'items': rows, 'folders': [str(p) for p in await in_thread(savegame.places)], 'open': [c.jobs.view(c.jobs.row(r['id']), c.side) for r in open_]}
+    c.limit('prepare', 30, 60)
+    b = await body(request)
+    if not isinstance(b, dict) or len(b) != 1 or not {'path', 'newest'} & set(b):
+        raise Fail(422, 'send {path} or {newest: "auto" | "any"}')
+    here = await in_thread(savegame.saves)
+    if 'newest' in b:
+        hit = next((s for s in here if s['auto'] or b['newest'] == 'any'), None)
+        if not hit:
+            raise Fail(404, 'there is no autosave' if here else 'no saved game was found on this machine', 'choose a file instead')
+    else:                                                           # only what the list shows: a page cannot ask for any other file
+        hit = next((s for s in here if s['path'] == b['path']), None)
+        if not hit:
+            raise Fail(404, 'this save is not there any more')
+    return c.jobs.view(await c.jobs.open_save(hit['path'], c.core.auth.owner()), c.side)
+
+
+async def save_upload(request, c):
+    """a save somebody chose in the browser, as it is; ?name= its file name, ?time= when it was written, in seconds"""
+    c.limit('prepare', 30, 60)
+    name = re.split(r'[\\/]', request.query_params.get('name', ''))[-1][:200] or 'save.eu4'
+    path, when = c.jobs.runs_dir / f'upload-{secrets.token_hex(6)}.eu4', number(request, 'time', 0, 10 ** 11, 0)      # its own name is only shown
+    try:
+        n = 0
+        with open(path, 'wb') as f:
+            async for x in request.stream():
+                n += len(x)
+                if n > savegame.MOST_FILE:
+                    raise Fail(413, 'this file is too large')
+                await in_thread(f.write, x)
+        if when:
+            os.utime(path, (when, when))
+        return c.jobs.view(await c.jobs.open_save(path, c.core.auth.owner(), name), c.side)
+    finally:
+        await in_thread(path.unlink, True)
+
+
+KNOWN_SAVES = {}
+
+
+def seen_save(s):
+    """a row of the list with date and country from the head of the file"""
+    key = (s['path'], s['bytes'], s['time'])
+    if key not in KNOWN_SAVES:
+        if len(KNOWN_SAVES) > 1000:
+            KNOWN_SAVES.clear()
+        try:
+            h = savegame.peek(s['path'])
+            KNOWN_SAVES[key] = {'date': h['date'], 'country': h['country'], 'meiou': any('MEIOU' in m or 'M&T' in m for m in h['mod_names'])}
+        except (savegame.Unreadable, OSError) as e:
+            KNOWN_SAVES[key] = {'error': str(e)[:200]}
+    return {**s, 'time': iso(s['time']), **KNOWN_SAVES[key]}
+
+
+async def politics(request, c):
+    """who owns what in a saved game, and who owned it before"""
+    r, d = await data_of(request, c)
+    if not (d.dir / 'politics.json').is_file():
+        raise Fail(404, 'only a saved game has this')
+    return tagged(request, d.dir, 'politics.json', 'application/json')
 
 
 async def baseline(request, c):
@@ -1342,7 +1429,7 @@ from . import agents, apply  # noqa: E402    (they use the functions above)
 COST = {**dict.fromkeys((sources, refs, resolve, refresh, source, runs, sweeps, ingame), 'net'),
         **dict.fromkeys((source_diff, source_text, literals, run_series, run_table, run_graph, run_checks, compare_table, compare_world, compare_movers,
                          agents.search, agents.knob, agents.run_query, agents.run_metric, agents.compare_query, agents.compare_metric,
-                         agents.run_history, agents.history_observations, agents.history_metrics, agents.history_sources, agents.history_places, climates), 'heavy'),
+                         politics, agents.run_history, agents.history_observations, agents.history_metrics, agents.history_sources, agents.history_places, climates), 'heavy'),
         **dict.fromkeys((export_csv, export_popinit), 'export'), **dict.fromkeys((static, map_file), 'map'), **apply.costs()}
 ROUTES = [
     api('/login', login, 'GET', 'POST'), api('/logout', logout, 'POST'), api('/me', me), api('/status', status),
@@ -1361,7 +1448,8 @@ ROUTES = [
     api('/runs/{id}/series', run_series), api('/runs/{id}/table', run_table), api('/runs/{id}/graphs', run_graphs),
     api('/runs/{id}/graphs/{gid}', run_graph), api('/runs/{id}/checks', run_checks), api('/runs/{id}/export/csv', export_csv),
     api('/runs/{id}/export/popinit', export_popinit),
-    api('/ensembles/{id}', ensemble), api('/history/climate', climates), api('/seeds', seeds), api('/ingame', ingame, 'GET', 'POST'), api('/baseline', baseline, 'GET', 'POST'),
+    api('/ensembles/{id}', ensemble), api('/history/climate', climates), api('/seeds', seeds), api('/ingame', ingame, 'GET', 'POST'),
+    api('/saves', apply.hidden(saves), 'GET', 'POST'), api('/saves/upload', apply.hidden(save_upload), 'POST'), api('/runs/{id}/politics', politics), api('/baseline', baseline, 'GET', 'POST'),
     api('/compare', compare_table), api('/compare/world', compare_world), api('/compare/movers', compare_movers),
     api('/sweeps', sweeps, 'POST'), api('/sweeps/{id}', sweep),
     api('/queue', queue), api('/queue/events', queue_events), api('/queue/estimate', queue_estimate, 'GET', 'POST'), api('/queue/order', queue_order, 'POST'), api('/queue/pause', queue_pause, 'POST'),

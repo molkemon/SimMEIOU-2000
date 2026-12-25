@@ -102,7 +102,8 @@ def test_real_answers_fit(make_lab, tmp_path):
     bodies = {'POST /login': {}, 'POST /tokens': {'name': 'y'}, 'POST /sources/resolve': {'input': 'v3.0-dev'}, 'POST /runs': spec, 'PATCH /runs/{id}': {'name': 'c'}, 'POST /sweeps': {'base': spec, 'knob': little.YIELD, 'values': [1.4]},
               'POST /queue/order': {'run_ids': []}, 'POST /queue/pause': {'paused': False}, 'POST /baseline': {'id': None}, 'POST /queue/estimate': {}, 'POST /refs/fetch': {}, 'POST /sources/refresh': {}, 'POST /runs/{id}/cancel': {}, 'POST /logout': {},
               **dict.fromkeys(('POST /changes', 'POST /changes/patch', 'POST /changes/files'), {'run': b}), 'POST /apply/preview': {'run': b}}
-    left_out = {'GET /sources/{id}/events', 'GET /runs/{id}/events', 'GET /queue/events', 'POST /runs/{id}/move', 'POST /setup', 'POST /folders', 'POST /folders/detect', 'POST /repos', 'DELETE /repos/{id}', 'DELETE /folders/{id}'}
+    left_out = {'POST /saves', 'POST /saves/upload', 'GET /runs/{id}/politics',              # test_savegame.py
+                'GET /sources/{id}/events', 'GET /runs/{id}/events', 'GET /queue/events', 'POST /runs/{id}/move', 'POST /setup', 'POST /folders', 'POST /folders/detect', 'POST /repos', 'DELETE /repos/{id}', 'DELETE /folders/{id}'}
     order = sorted(openapi.OPS, key=lambda k: k.startswith('DELETE'))
     assert misfit(c.read('/compare/query', a=a, b=b), SCHEMAS['Comparison']) is None and misfit(c.read('/nothing', 404), SCHEMAS['Error']) is None
     assert misfit(c.read('/search', ref=ref), SCHEMAS['Found']) is None and misfit(c.read(f'/runs/{a}/query', scope='world', points=2, band=1), SCHEMAS['Query']) is None
@@ -111,6 +112,8 @@ def test_real_answers_fit(make_lab, tmp_path):
             continue
         if k == 'POST /apply':
             bodies[k] = {'token': c.post('/apply/preview', bodies['POST /apply/preview'])['token']}
+        if k == 'POST /apply/start':
+            bodies[k] = {'run': bodies['POST /apply/preview']['run']}
         if k == 'POST /ingame':
             bodies[k] = {'sha': c.read('/ingame')['items'][0]['sha']}
         if k == 'POST /apply/undo':
