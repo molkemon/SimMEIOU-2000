@@ -1,7 +1,7 @@
 /**
  * A backend in the browser: real map, names, keys, end values and script from .mock (npm run mock:data), an invented
  * course of the iterations and invented reactions to knobs. ?mock=local plays a user on the machine itself (folders,
- * branches, publishing), ?mock=public an invited visitor, ?mock=setup a first start, ?mock=nogame one without game and git, ?mock=login the login screen, ?mock=open the one where a name is enough,
+ * branches, publishing), ?mock=public a visitor, ?mock=setup a first start, ?mock=nogame one without game and git, ?mock=login the login screen, ?mock=open the one where a name is enough,
  * ?mock=stale a server that cannot reach GitHub.
  */
 import { CLIMATES, demo, judge, METRICS as HISTORY, SOURCES as HISTORY_SOURCES } from './history'
@@ -229,7 +229,7 @@ export async function createMock(mode: string): Promise<Api> {
   const api: Api = {
     async me() { if (!me) throw new ApiError('Not logged in', 401); return { ...me, private_runs: privateRuns } },
     async door() { return { open: mode === 'open' } },
-    async login(name, code) { await wait(250); if (mode === 'open' && !code ? name === 'Taken' : code.length < 4) throw new ApiError('This invite code is not valid', 403); return (me = { name, admin: false, local: false, features: { local_sources: false, publish: false } }) },
+    async login(name, code) { await wait(250); if (mode === 'open' && !code ? name === 'Taken' : code.length < 4) throw new ApiError('name or code is wrong', 401); return (me = { name, admin: false, local: false, features: { local_sources: false, publish: false } }) },
     async logout() { me = null },
     async status() { return { engine: 'mock', mock: true, cores: 16, version: '0.1.0 mock', base_ref: SRC_A } },
     async queue() { return queueNow() },
@@ -282,6 +282,8 @@ export async function createMock(mode: string): Promise<Api> {
       const all = await lits(), n = 6 + (hash(id + against) % 9), pick = [...new Set(Array.from({ length: n }, (_, i) => all[hash(`${id}${against}${i}`) % all.length]))]
       return { files: [...new Set(pick.map(l => l.file)), 'events/00-Province_Setup.txt'], literals: pick.map(l => ({ id: l.id, from: l.value, to: Number((l.value * (0.5 + h01(l.id)) + 0.1).toFixed(3)) })), script_changes: true }
     },
+    async sourcePatch() { return new Blob(['diff --git a/x b/x\n']) },
+    async compareWorld(a, b) { const x = runs.find(r => r.id === a)?.summary ?? {}, y = runs.find(r => r.id === b)?.summary ?? {}; return Object.keys(x).filter(k => k in y).map(k => ({ key: k, a: x[k], b: y[k], diff: y[k] - x[k], rel: x[k] ? (y[k] - x[k]) / Math.abs(x[k]) : null, signal: 'clear' as const })) },
     async knobs() { return knobData() },
     async patches() { return clone(PATCHES) },
     async literalsById(_r, ids) { const l = await lits(); return ids.map(i => l.find(x => x.id === i)).filter(x => !!x) },

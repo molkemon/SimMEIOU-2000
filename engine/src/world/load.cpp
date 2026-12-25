@@ -75,7 +75,8 @@ struct Filler {
             int64_t dx = q.x - p.x; const int64_t dy = q.y - p.y;
             if (dx > width / 2) dx -= width; else if (dx < -width / 2) dx += width;
             const int64_t la = latitude(p), lb = latitude(q);
-            const int64_t cost = std::max(std::abs(dx) * 360000 / width * cosine((la + lb) / 2) / 1000000, std::abs(la - lb)) * 91 / 10;
+            const bool port = p.kind != simlab::Kind::Sea || q.kind != simlab::Kind::Sea;
+            const int64_t cost = std::max(std::abs(dx) * 360000 / width * cosine((la + lb) / 2) / 1000000 * (port ? 91 : 90), std::abs(la - lb) * (port ? 91 : 92)) / 10;
             int64_t sum = 0;
             for (const Ent z : {a, b}) if (w.p(z).kind == simlab::Kind::Sea) {
                 int64_t f = 1000000;

@@ -16,17 +16,20 @@ The 395 world figures that MEIOU writes into its own log (people, prices, wealth
 
 | | SimMEIOU against the game | one real start against others |
 |---|---|---|
-| off by less than 5 % | 367 of 395 (93 %) | 356 to 376 |
-| off by less than 10 % | 385 of 395 (97 %) | |
-| typical (median) | 0.8 % | |
+| off by less than 5 % | 373 of 395 (94 %) | 356 to 376 |
+| off by less than 10 % | 386 of 395 (98 %) | |
+| typical (median) | 0.6 % | |
 
-The largest that are more than dice: the price of fuel in Mogadishu (-24 %), raw materials in Mexico (-16 %), food in Delhi (-15 %) and Paris (-13 %).
+The largest that are more than dice: the price of fuel in Mogadishu (-24 %), raw materials in Mexico (-16 %), fibre in Malacca (-13 %) and food in Paris (-10 %).
 
 **By province**, size of commerce in 775 provinces: SimMEIOU is 0.23 and 0.26 away from two real games. Those two are 0.27 apart (root mean square of the logarithm; smaller is closer).
 
 **One round from a real save**: all but 6 of 5.6 million numbers are equal to the last digit. After 350 rounds 48 % are still equal, and between two of our own runs with other dice 47 %.
 
-**A test on a sim nobody had looked at** while the engine was made (MEIOU's sim of 19 December 2026): 78 of 88 world totals are inside the range of our own dice, 79 off by less than 5 %. A perfect copy would have about 85 inside. In that sim we make townspeople and burghers 8 to 11 % too rich, and we do not know why yet.
+**A test on a sim nobody had looked at** while the engine was made (MEIOU's sim of 19 December 2026): 78 of 88 world totals are inside the range of our own dice, 79 off by less than 5 %. A perfect copy would have about 85 inside. In that sim we make townspeople and burghers 8 to 11 % too rich. In the two sims below they are right within 5 %.
+
+**Two sims that were made after ours** (MEIOU's sims of 25 December 2026, the crop rework and the one after it). We had written down what the crop rework would do before anybody knew the result. Of 44 world totals 44 and 42 are off by less than 5 %.
+Price of food in Moscow: 27 before the change, 3.63 foretold, 3.65 in the game. Trade in Lübeck: 64 foretold, 61 in the game. Price of food in Mexico: 5.4 foretold, 6.8 in the game, so single cities can still be off.
 
 **Export**: the POP_Init files of a run load in EU4, and a game started with them ran past its first census.
 <!-- accuracy:end -->

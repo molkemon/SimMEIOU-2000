@@ -2,6 +2,16 @@
 
 What changes for users. The newest version is on top.
 
+## 0.1.1 (25 December 2026, later that day)
+- **Compare** shows more, in groups that open: savings, income, needs and population of every class, prices in ten cities, what the state earns and spends. *What else changed the most* finds the rest.
+- **Copy infographic** in Compare: the whole comparison as one picture for Discord.
+- **What has this version changed?** Build, Runs and Check & export show which numbers a branch or pull request has different from run A or from `v3.0-dev`, and give it to you as a patch.
+- **Closer to the game**: trade reaches inland provinces through the right port, countries begin with the right legitimacy and autonomy. Tested on two sims that were made after ours. Results of 0.1.0 and 0.1.1 differ a little, so compare runs of the same version; Compare says when they are not.
+- *Savings* no longer contain the fund for infrastructure. Before, a rising fund could look like richer people.
+- Two runs of the same branch at different commits are now compared with the files they really used.
+- Installed from source with Python 3.11, the server or a `--direct` command could hang for ever when it ended. Fixed.
+- The login page asks for a personal code only if a name belongs to somebody.
+
 ## 0.1.0 (25 December 2026)
 The first version.
 

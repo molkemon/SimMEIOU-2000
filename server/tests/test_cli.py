@@ -207,7 +207,7 @@ def test_tokens_and_a_server_that_asks(make_lab, tmp_path, monkeypatch):
     c = Cli('--server', there)
     monkeypatch.delenv('SIMMEIOU_TOKEN', raising=False)
     assert c('status', 5)['status'] == 401
-    monkeypatch.setenv('SIMMEIOU_CODE', lab.core.auth.invite('Ann'))
+    monkeypatch.setenv('SIMMEIOU_CODE', lab.core.auth.admit('Ann'))
     t = check(c('tokens create agent --login Ann --scope run --days 7'), 'tokens create')
     assert lab.core.db.all('select * from sessions') == []                                      # the login was only for this
     monkeypatch.setenv('SIMMEIOU_TOKEN', t['token'])
@@ -287,7 +287,8 @@ def test_interrupted_direct_run_leaves_nothing_behind(tmp_path):
     """Ctrl+C while a simulation runs in the program itself: it ends, is cancelled, and says so with code 130"""
     import signal, time
     mod, game = little.make(tmp_path / 'little')
-    (tmp_path / 'config.json').write_text(json.dumps({'eu4': str(game), 'refresh_seconds': 0, 'min_free': 0}))
+    (tmp_path / 'config.json').write_text(json.dumps({'eu4': str(game), 'refresh_seconds': 0, 'min_free': 0,
+                                                      'engine': [sys.executable, str(Path(commands.__file__).resolve().parents[2] / 'mock_engine.py')]}))      # a real one would be done too soon
     env = {**os.environ, 'SIMLAB_CONFIG': str(tmp_path / 'config.json'), 'MOCK_ITER': '0.2', 'PYTHONUNBUFFERED': '1'}
     cmd = [sys.executable, '-m', 'simlab.cli', '--direct', '--data', str(tmp_path / 'data')]
     where = str(Path(commands.__file__).resolve().parents[2])

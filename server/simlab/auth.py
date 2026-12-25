@@ -1,4 +1,4 @@
-"""Invite codes, sessions and rate limits of the public listener. The local listener has no login: whoever sits at the
+"""Personal codes, sessions and rate limits of the public listener. The local listener has no login: whoever sits at the
 machine is the owner."""
 import hashlib, hmac, ipaddress, os, re, secrets, sqlite3, threading, time
 from dataclasses import dataclass
@@ -105,7 +105,7 @@ class Auth:
         self.db.run('update users set name=? where id=?', name, u['id'])
         self.cfg.owner = name
 
-    def invite(self, name, admin=False):
+    def admit(self, name, admin=False):
         """a new code for a new or known user; older codes, sessions and API tokens of that user stop working"""
         if not NAME.match(name):
             raise Fail(422, 'a name has 1 to 40 letters, digits, spaces and signs like _ - . [ ] !')
@@ -144,7 +144,7 @@ class Auth:
     def enter(self, name, ip):
         """a new guest, who needs no code while the owner keeps the door open"""
         if not self.cfg.open:
-            raise Fail(403, 'an invite code is needed')
+            raise Fail(403, 'a personal code is needed', 'ask the person who runs this SimMEIOU')
         name = name.strip() if isinstance(name, str) else ''
         if not NAME.match(name):
             raise Fail(422, 'a name has 1 to 40 letters, digits, spaces and signs like _ - . [ ] !')
@@ -152,7 +152,7 @@ class Auth:
             raise Fail(409, 'this name is taken', 'take another one, or add something to it')
         for key, n in ((f'guest:{ip}', NAMES_PER_ADDRESS), ('guests', NAMES_PER_DAY)):
             if self.limits.hit(key, n, 86400, count=False):
-                raise Fail(429, 'too many new names today', 'try again tomorrow, or ask for an invite code')
+                raise Fail(429, 'too many new names today', 'try again tomorrow')
         try:
             self.db.run('insert into users(name, code, admin, created) values(?,?,0,?)', name, GUEST, time.time())
         except sqlite3.IntegrityError:

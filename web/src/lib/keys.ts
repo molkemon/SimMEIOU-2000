@@ -22,15 +22,15 @@ export const FIELDS: KeyInfo[] = [...TEXT_FIELDS, ...NUM_FIELDS].map(key => ({ k
 
 export interface Preset { id: string; label: string; expr: string; unit?: string; needs: string[]; scale?: 'log' | 'linear'; per?: boolean }
 const P = (id: string, label: string, expr: string, unit = '', extra: Partial<Preset> = {}): Preset => ({ id, label, expr, unit, needs: [...new Set(expr.match(/[A-Z][A-Za-z]*_\w+/g) ?? [])], ...extra })
-/** Income of everybody: the six classes of Class_Wealth. Literati are counted among the residents, the state is left out. Prov_Income exists in keys.txt, but nothing sets it. */
-export const INCOME = '(SF_Income + NM_Income + RE_Income + NO_Income + BG_Income + CL_Income)'
+/** What the six classes own and earn. Literati are counted among the residents, the state is left out. Class_Wealth holds the fund for infrastructure too, and nothing sets Prov_Income. */
+export const SAVINGS = '(SF_Wealth + NM_Wealth + RE_Wealth + NO_Wealth + BG_Wealth + CL_Wealth)', INCOME = '(SF_Income + NM_Income + RE_Income + NO_Income + BG_Income + CL_Income)'
 /** Ready made measures. Only those whose keys exist in the source are offered. */
 export const PRESETS: Preset[] = [
   P('pop', 'Population', 'Class_Total', 'thousand', { scale: 'log' }),
   P('density', 'Population density', 'Class_Total * 1000 / km2', 'per km²', { scale: 'log' }),
   P('urban', 'Urbanisation', '100 * Class_Urban / Class_Total', '%'),
   P('income', 'Income per 1000 people', `${INCOME} / Class_Total`, '¤', { scale: 'log' }),
-  P('wealth', 'Savings per 1000 people', 'Class_Wealth / Class_Total', '¤', { scale: 'log' }),
+  P('wealth', 'Savings per 1000 people', `${SAVINGS} / Class_Total`, '¤', { scale: 'log' }),
   P('food', 'Food price', 'TN_ProvPrc1', '¤ per unit'),
   P('foodbal', 'Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1', '', { scale: 'log' }),
   P('size', 'Industry size', 'ProdT_Size', '', { scale: 'log' }),
@@ -41,12 +41,6 @@ export const PRESETS: Preset[] = [
   P('temp', 'Average temperature', 'Land_AvgTemp', '°C'),
   P('rain', 'Rain', 'Land_Rain'),
   P('nobles', 'Noble loyalty', 'Prov_NOLoy'),
-]
-/** What a comparison of two runs shows about the world, in groups. */
-export const WORLD: { title: string; hint?: string; rows: { label: string; expr: string; unit?: string }[] }[] = [
-  { title: '', rows: ['pop', 'income', 'wealth', 'size', 'profit', 'foodbal', 'tax', 'nobles'].map(id => PRESETS.find(p => p.id === id)!) },
-  { title: 'Prices, ¤ per unit', hint: 'Weighted by people', rows: [['1', 'Food'], ['2', 'Salt'], ['4', 'Fibre'], ['5', 'Fuel'], ['6', 'Raw materials'], ['10', 'Timber'], ['9', 'Exotics'], ['21', 'Consumer products'], ['22', 'Military products'], ['23', 'Naval products'], ['24', 'Industrial products'], ['25', 'Luxury products']].map(([g, label]) => ({ label, expr: `TN_ProvPrc${g}` })) },
-  { title: 'Needs met', hint: 'Above 82.5 % a class grows, below it shrinks', rows: [['SF', 'Peasants'], ['NM', 'Nomads'], ['RE', 'Residents'], ['BG', 'Burghers'], ['NO', 'Nobles'], ['CL', 'Clergy']].map(([c, label]) => ({ label, unit: '%', expr: `100 * ${c}_FillLifeC` })) },
 ]
 export const needs = (expr: string) => expr.match(/[A-Z][A-Za-z]*_\w+/g) ?? []
 export const GOODS: [string, string][] = [['1', 'Food'], ['2', 'Salt'], ['4', 'Fibre'], ['5', 'Fuel'], ['6', 'Raw materials'], ['9', 'Exotics'], ['10', 'Timber'], ['21', 'Consumer products'], ['22', 'Military products'],

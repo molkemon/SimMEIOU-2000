@@ -22,6 +22,10 @@ Every line says what the number belongs to (`Land_Wheat ×`: wheat is multiplied
 
 ![Every number of the script](images/every-number.webp)
 
+## What has this version changed?
+Choose a branch or pull request as the source, and *This run* shows what it has **different from run A**: first the knobs, then all other numbers, old value and new value. In the list of knobs the changed ones say it too, and the tick **Different** shows only those.
+The box beside *Different from* also offers the point where a pull request began and `v3.0-dev`.
+
 ## This run
 | | |
 |---|---|

@@ -37,8 +37,8 @@ Every rule was checked in at least two sources (commits or the day-0 save), exce
 | an event with `fire_only_once` runs once, whoever gets it | prestige of CAS and GEN |
 | the members of a trade league are its free countries of one province and transfer their trade power to the leader | `trade_league` and `transfer_trade_power_to` of the saves (FRL, HAM, OLD, FRB, FRK) |
 | `remove_opinion` takes a modifier of the history out of the opinion at once (`POP_StartUp.006`, before iteration 1): 12 pairs with YUA, 4 of them cross -150 | the modifiers stand in the saves of the first day and are gone after the first click; that they count from iteration 1 on is an assumption |
-| `trade_range` measures to the province that asks: a straight line from the nearest cored province, 1 pixel per unit (whole pixels: 220.99 is within 220), the map wraps; or by sea from a cored port to the port of the province, or to the first port of its owner if it has none | read in the running game for all countries: distances to 123 targets, also with the node centres moved |
-| a step at sea costs 9.1 times the larger of its degrees of longitude and latitude, half for each sea province, less or more with its trade wind, 1 for a port | distances with and without wind; on measurements held back the median error is 2.2 and 4.1 units; 9,716 of the 9,938 pairs of country and node in range in a save. 9.1 and 1 are fitted, the rest is in the defines. Game 2 with its own dice: tariffs of iteration 4 are 0.098 as in the game, 7 of 430 figures off there |
+| `trade_range` measures to the province that asks: a straight line from the nearest cored province, 1 pixel per unit (whole pixels: 220.99 is within 220), the map wraps; or by sea from a cored port to the port of the province; if it has none, to the most developed port of the land it is connected with (same owner, same control), chosen when a province of the owner changes hands | read in the running game for all countries: distances to 123 targets, also with the node centres moved |
+| a step at sea costs 9.0 a degree of longitude or 9.2 a degree of latitude, whichever is more; half for each sea province, less or more with its trade wind; 9.1 and 1 more for the way to a port | the running game: all 514 distances to inland provinces fit the port rule; for a save, 302,045 of the 303,505 pairs of country and province in range are right, 827 only ours. The constants are fitted, on two thirds of the pairs (wrong links on the last third 351 before, 323 after); the rest is in the defines |
 | `knows_country` asks whether the capital is discovered; on the first day every group and country that has discovered any province of a country in the history gets its capital | four saves, all 517,680 pairs of countries: none too many, 284 to 288 missing, 284 of them KAR (known in the whole Old World, reason unknown); the running game's answers for 15 countries. Game 2 with its own dice: 2, 23 and 60 figures off in iterations 4 to 6 instead of 7, 38 and 99, tariffs of iteration 5 11.026 (game 11.024) |
 | `change_government = monarchy` costs a quarter of the legitimacy (`MONARCH_GOV_CHANGE_LEGITIMACY_PENALTY`), even in a monarchy; a province without a core of its owner has `non_core` only in a state, `territory_non_core` in a territory | DLI 75.000 in the save; the autonomy of 2083, 2326 and 661 after two iterations; one province (2731) for the second. Game 2 with its own dice: iteration 1 has no figure off any more |
 | `daimyo_nation` (half the trade range) for the daimyo vassals of a shogunate, not for those of other lords | sum of `trade_range_modifier` read in the running game: -0.5 for the 24 vassals of AKG, 694 other countries as computed; tariffs of iteration 4: 0.152 before, 0.088 after, 0.098 in the game |
@@ -102,6 +102,10 @@ steps before the seed with regular spacing found nothing (it was stopped before 
   (`trade_top`). Read in the running game it is the same in 101 to 103 of 104 nodes, depending on the start; in `rhein_node` every save names KOL and the game MAI, why is unknown. It counts
   only where the country owns provinces of the node, so another version of the mod gets no country that has left, but may miss a new strongest one. Effect, game 2 with its own dice:
   88, 115, 192 and 213 logged figures off in iterations 5 to 8 with it, 97, 150, 218 and 243 without; too small to show in the figures after 350 iterations.
+- **Cost of a step at sea**: about 0.5 % of the pairs of country and province in range are wrong, all near the edge of the range (Dai Viet reaches Aceh in the game, 253 against a range of 250 here).
+  Better constants do not help: a search over four of them gained 5 of 323 wrong links on the pairs held back. Tried without finding a pattern: area of the sea province, number of neighbours,
+  latitude, listed wind, the positions in `positions.txt`, the centre of the bounding box, exact instead of whole-pixel centres, rounding per step or per half. Not tried: the way from the centre
+  to the shared border and on to the next centre.
 - One migration step of "Finalise" moves single people more in the provinces of YUA, KOR, DLI and TMN (2,690 of 6.62 million cells, about 240 people); everything else of that step is exact.
 - The candidates for rivals come from start saves (`rival_pool`), not from a rule: the game's conditions (distance, strength) are known by name only. A roll gives fewer mutual pairs than the game.
 - **One click or several**: the options of events run only when a click is over. `POP_DG.007` gives the provinces the autonomy modifiers `MN_A_*` in its option, so the simulation counts them
@@ -130,6 +134,9 @@ these two are no evidence. With this seed and the rulers, rivals and opinions of
 |---|---|---|---|---|---|---|---|
 | 10 with the rulers, rivals and opinions of game 2 | 277 | 337 | 375 | 386 | 393 | 365 | 0.46 % |
 | 9 with their own rolls, as a user gets them (game 2 left out of the default data) | 223 | 313 | 367 | 385 | 393 | 311 | 0.78 % |
+
+After the freeze, with the three start rules and the port of inland provinces (39b01a2), 18 runs of the first kind have 278, 330, 374, 385 and 393 figures within these limits, 378 inside, median error
+0.51 %; nine of the second kind 264, 328, 373, 386, 393, 347 and 0.59 %. That is no difference that can be told from chance; the first iterations are where these rules show.
 
 **The yardstick**: 26 runs from the complete rolls of 13 real starts, two each. One of them held against the runs of the other twelve starts has 356 to 376 figures within 5 % (median 367.5) and 309 to 386
 inside their range (median 370.5). The game itself, held against the 24 runs of the twelve other starts in the same way, has 374 and 355. By this count it cannot be told from one of our runs. The rolled
@@ -173,6 +180,19 @@ America and 18 % too dear in the Middle East.
 Four committed simulations, each repeated with its own seed and its inferred rolls, and four more times with other seeds. The second group is the yardstick: **the same script with
 other dice never gives the same numbers either**, so a deviation means something only when it is larger than that. `tools/spread.py` makes these tables, `tools/validate.py` the ones by
 subsystem. 7eebc8bbb and 0e3c3aa4d were used to find rules; ae15cecaf and d47c39ef4 were run at the end; no rule was changed because of them. 2d0b8b7ff has not been simulated.
+
+### Sims made after the freeze
+85fba2520 is Corlis' sim of the crop rework (script of bf550d4a1), d1b8381a1 the one of 4831ce865, both committed on 25 December 2026, after the engine was frozen. Nine runs each as a user gets them (own rulers, rivals and dice),
+44 world totals (`tools/validate.py`), and the distance per province divided by that between two of our own runs (`tools/spread.py`, median of 71 keys):
+
+| sim | engine | within 5 % | within 10 % | inside our range | median error | per province |
+|---|---|---|---|---|---|---|
+| 85fba2520 | 0.1.0 | 41 | 43 | 43 | 1.55 % | 1.01 |
+| 85fba2520 | 0.1.1 | 44 | 44 | 44 | 0.66 % | 1.02 |
+| d1b8381a1 | 0.1.0 | 43 | 43 | 44 | 0.94 % | 1.08 |
+| d1b8381a1 | 0.1.1 | 42 | 43 | 43 | 0.97 % | 1.08 |
+
+The outliers of the second are the price of exotics (+16 to +18 %, inside our range) and once raw materials (-6 %). 0.1.1 is not told apart from 0.1.0 by these totals; its rules show in the first iterations.
 
 ### Is the machinery exact?
 Yes, as far as it can be isolated. The Mapuche (trade node of Chile: 3 provinces of theirs, 8 without a state) trade with nobody, so nothing that is
@@ -303,5 +323,6 @@ Read in the script of 0e3c3aa4d, and with a list of the first access of `POP_Sta
   new rulers. Two values are read earlier, once: `Ruler_SkillMIL` by `cb_types.1` and `Ruler_Impact` by the ruler's own calculation. What the exported simulation's rulers did to taxes and trade over the
   iterations stays, as with a simulation in the game, whose rulers are not those of the next game either.
 
-### Not proven
-The files have not been loaded by EU4 itself. Everything above is reading, parsing and comparing.
+### In the game
+The files of a run of 0e3c3aa4d were put into `src/events` and loaded by EU4: no error in error.log, 95.4 % of 6.27 million province values unchanged after "Play", and the game ran past its first census (January 1358) with
+wealth and population within 0.1 %.

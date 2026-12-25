@@ -277,12 +277,15 @@ public:
             }
         }
         if (sited_.count(prov)) for (Ent k : {from, to}) if (k != NONE) base(k);
-        lastOfState_ = state && p.area != NONE && from != NONE;
+        lastOfState_ = state && !p.state && p.area != NONE && from != NONE;
         if (lastOfState_) for (Ent q : w_.areaProvinces[(size_t)p.area]) if (w_.p(q).owner == from) lastOfState_ = false;
     }
-    // with its last province in the area the old owner loses the state there: only then the game looks at the autonomy of a ceded province again
-    // (saves before and after the cession of 233 provinces to YUA: 47 of 47 such provinces that can tell, none of the 88 others)
-    void ceded(Ent prov) override { if (lastOfState_) settle(prov); lastOfState_ = false; }
+    // with its last province in the area the old owner loses the state there: only then the game looks at the autonomy of a ceded province again, which
+    // becomes at least 50 (saves before and after the cession of 233 provinces to YUA: 47 of 47 such provinces that can tell, none of the 88 others;
+    // 2731 has no other minimum). Not if the new owner has a state in the area (5372)
+    void ceded(Ent prov) override { if (lastOfState_ && !counted_.empty()) counted_[(size_t)prov] = std::max(w_.p(prov).localAutonomy, 50000); lastOfState_ = false;
+        if (!w_.neighbors.empty()) (void)harbourOf(w_, prov);              // chosen when a province changes hands, with the development of that moment
+    }
     bool lastOfState_ = false;
     void setCapital(Ent country, Ent prov) override {
         simlab::Country& c = w_.c(country);
@@ -395,6 +398,8 @@ public:
     void changeGovernment(Ent country, Id government) override {
         if (stale_) rebuild();
         simlab::Country& c = w_.c(country);
+        // a change to a monarchy costs a share of the legitimacy, even if the country is one already (DLI: 100 -> 75)
+        if (s_->monarchy_penalty && w_.governments.name(government) == "monarchy") { c.legitimacy = (Fx)((int64_t)c.legitimacy * (1000 - s_->monarchy_penalty) / 1000); base(country); }
         if (c.government == government) return;
         Stack& st = stacks_[(size_t)(country - w_.nProv)];
         const size_t levels = st.gov ? st.gov->levels.size() + 1 : 0;
@@ -644,7 +649,7 @@ private:
         if (p.controller != p.owner) fixedMod("occupied");
         else if (o.defending && p.culture != NONE && o.culture != NONE && w_.groupOfCulture[(size_t)p.culture] == w_.groupOfCulture[(size_t)o.culture]
                  && std::find(p.cores.begin(), p.cores.end(), p.owner) != p.cores.end()) fixedMod("national_defense");
-        if (std::find(p.cores.begin(), p.cores.end(), p.owner) == p.cores.end()) fixedMod("non_core");
+        if (std::find(p.cores.begin(), p.cores.end(), p.owner) == p.cores.end()) fixedMod(p.state ? "non_core" : "territory_non_core");
         else if (!p.state || std::find(p.territorialCores.begin(), p.territorialCores.end(), p.owner) != p.territorialCores.end()) fixedMod("territory_core");
         // the occupier's view of the culture counts: Poitevin provinces of FRA held by GUY have no penalty, a Brabantian one of BRB held by FLA has one
         const simlab::Country& by = p.controller == NONE || w_.c(p.controller).special ? o : w_.c(p.controller);
@@ -888,6 +893,44 @@ std::unique_ptr<simlab::WorldOps> make_ops(simlab::World& w, simlab::Symbols& sy
 
 namespace simlab {
 
+// Measured in the running game, a new one and a save: all 514 distances to inland provinces fit this rule. Raising the development of another port changes
+// nothing until a province of the country changes hands. The walk over the land decides between ports of equal development: from the first province of the
+// owner's list, neighbours in id order put on a stack, the last one taken first; the first port met keeps its place (27 of 27 ties, 14 countries).
+Ent harbourOf(const World& w, Ent prov) {
+    if (w.harbourEpoch != w.epoch) {
+        w.harbourEpoch = w.epoch;
+        w.harbour.resize(static_cast<size_t>(w.nProv), NONE);
+        w.harbourMark.resize(static_cast<size_t>(w.nCountry), 0);
+        std::vector<uint8_t> seen(static_cast<size_t>(w.nProv), 0);
+        std::vector<Ent> todo, piece;
+        const auto worth = [&](Ent e) { const Province& p = w.p(e); return int64_t{p.baseTax} + p.baseProduction + p.baseManpower; };
+        for (Ent c = w.nProv; c < w.entities(); ++c) {
+            const auto& owned = w.c(c).owned;
+            uint64_t mark = 14695981039346656037ULL;
+            for (const Ent e : owned) for (const Ent x : {e, w.p(e).controller}) mark = (mark ^ static_cast<uint32_t>(x)) * 1099511628211ULL;
+            uint64_t& old = w.harbourMark[static_cast<size_t>(c - w.nProv)];
+            if (old == mark) continue;
+            old = mark;
+            for (const Ent first : owned) {
+                if (seen[static_cast<size_t>(first)]) continue;
+                Ent best = NONE;
+                piece.clear();
+                todo.assign(1, first);
+                seen[static_cast<size_t>(first)] = 1;
+                while (!todo.empty()) {
+                    const Ent at = todo.back();
+                    todo.pop_back();
+                    piece.push_back(at);
+                    if (w.p(at).hasPort && (best == NONE || worth(at) > worth(best))) best = at;
+                    for (const Ent n : w.neighbors[static_cast<size_t>(at)])
+                        if (uint8_t& s = seen[static_cast<size_t>(n)]; !s && w.p(n).owner == c && w.p(n).controller == w.p(at).controller) { s = 1; todo.push_back(n); }
+                }
+                for (const Ent e : piece) w.harbour[static_cast<size_t>(e)] = best;
+            }
+        }
+    }
+    return w.harbour[static_cast<size_t>(prov)];
+}
 std::unique_ptr<WorldOps> makeWorldOps(World& w, Symbols& sym, const Files&, Diags& diags) { return world::make_ops(w, sym, diags); }
 
 }  // namespace simlab

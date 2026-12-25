@@ -425,6 +425,17 @@ void discoveries() {
     CHECK(std::count(p.discoveredBy.begin(), p.discoveredBy.end(), l.w.tag("BOH")) == 1); CHECK(std::count(p.discoveredBy.begin(), p.discoveredBy.end(), l.w.tag("ENG")) == 0);
 }
 
+// A change to a monarchy costs a share of the legitimacy, whatever the government was; no core: another static modifier in a territory than in a state
+void startRules() {
+    Mod m; m.f["mod/common/defines/p.lua"] = "NDefines.NCountry.MONARCH_GOV_CHANGE_LEGITIMACY_PENALTY = 0.25\n";
+    m.f["mod/common/static_modifiers/9.txt"] = "non_core = { local_manpower_modifier = 0.7 }\nterritory_non_core = { local_manpower_modifier = 0.1 }\n";
+    Loaded l(m); const Ent F = l.w.tag("FRA"); const int mp = l.ops->bind("modifier:local_manpower_modifier");
+    l.w.c(F).legitimacy = 80000; l.ops->changeGovernment(F, l.w.governments.find("monarchy")); EQUAL(l.w.c(F).legitimacy, 60000);
+    const Ent p = l.w.c(F).owned[0]; l.w.p(p).cores.clear();
+    l.w.p(p).state = true; l.ops->recompute(); const Fx state = l.ops->value(mp, p);
+    l.w.p(p).state = false; l.ops->recompute(); EQUAL(state - l.ops->value(mp, p), 600);
+}
+
 // An area that map/region.txt names twice stands where it is named last
 void areaTwice() {
     Mod m; const std::string r = m.f["mod/map/region.txt"], a = m.f["mod/map/area.txt"];
@@ -586,6 +597,6 @@ void mutations(int rounds, unsigned seed) {
 
 int main(int argc, char** argv) {
     if (argc > 2) { mutations(std::atoi(argv[1]), static_cast<unsigned>(std::atoi(argv[2]))); return 0; }
-    reader(); map(); history(); countries(); modifiers(); incremental(); inputs(); autonomyRules(); placed(); rivals(); daimyos(); autonomyLags(); developmentLags(); areaTwice(); seaCosts(); discoveries(); rolls(); damaged(); mutations(60, 7);
+    reader(); map(); history(); countries(); modifiers(); incremental(); inputs(); autonomyRules(); placed(); rivals(); daimyos(); autonomyLags(); developmentLags(); areaTwice(); seaCosts(); discoveries(); startRules(); rolls(); damaged(); mutations(60, 7);
     return test::report("test_world");
 }

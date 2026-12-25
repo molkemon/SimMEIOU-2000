@@ -147,7 +147,7 @@ def test_admin_command(tmp_path, monkeypatch, capsys):
     from simlab import admin
     monkeypatch.setenv('SIMLAB_CONFIG', str(tmp_path / 'c.json'))
     monkeypatch.setenv('SIMLAB_DATA', str(tmp_path / 'data'))
-    admin.main(['invite', 'Ann', '--admin'])
+    admin.main(['add', 'Ann', '--admin'])
     out = capsys.readouterr().out
     assert out.startswith('Ann (admin): ') and len(out.split()[2]) == 35
     admin.main(['list'])
@@ -155,7 +155,7 @@ def test_admin_command(tmp_path, monkeypatch, capsys):
     admin.main(['revoke', 'Ann'])
     assert 'revoked' in capsys.readouterr().out
     with pytest.raises(SystemExit):
-        admin.main(['invite', '../x'])
+        admin.main(['add', '../x'])
 
 
 

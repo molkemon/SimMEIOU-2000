@@ -3,7 +3,7 @@
 The repo is PUBLIC on GitHub as `SimMEIOU-2000`. Write everything for strangers from the first commit on.
 
 ## Never in the repo, its history, its releases or CI logs
-- The host's domain, home paths, user names of the machine, e-mail addresses, tokens, invite codes, run data. Host specific
+- The host's domain, home paths, user names of the machine, e-mail addresses, tokens, personal codes, run data. Host specific
   values live in `config.local.json` and `secrets/` (git-ignored). Examples use `example.org` and `<path to ...>`.
 - Files or art from EU4 or MEIOU (map images, script, POP_Init, saves). They are read from the user's own game and from the
   public MEIOU repo at run time. Test fixtures are our own small synthetic mod.

@@ -8,7 +8,9 @@ import { points, wanted } from '../../lib/search'
 import { change, draft } from '../../state/draft'
 import { go } from '../../state/router'
 import { Btn, cx, Num, Slider, Spark } from '../../ui/base'
+import type { KnobMove } from '../../state/versions'
 import { Snippet } from '../../ui/Source'
+import { moved } from '../../ui/Versions'
 
 export const target = (k: Knob) => k.id
 /** Position of a value on the knob's slider, logarithmic where the knob says so. */
@@ -19,14 +21,14 @@ export function track(k: Knob) {
 const course = (k: Knob) => { const h = [...k.history].sort((a, b) => a.date.localeCompare(b.date)); return h.length ? [h[0].from, ...h.map(x => x.to)] : [] }
 export const Impact = ({ n }: { n?: number }) => <span className="impact" title={n ? `Impact ${n} of 5` : 'Impact unknown'} aria-label={`Impact ${n ?? 0} of 5`}>{[1, 2, 3, 4, 5].map(i => <i key={i} className={cx(i <= (n ?? 0) && 'on')} />)}</span>
 
-interface RowProps { k: Knob; c?: { op: Override['op']; value: number }; open: boolean; onOpen: (id: string | null) => void; source: string; onSweep: (k: Knob) => void }
-export const KnobRow = memo(function KnobRow({ k, c, open, onOpen, source, onSweep }: RowProps) {
+interface RowProps { k: Knob; c?: { op: Override['op']; value: number }; open: boolean; onOpen: (id: string | null) => void; source: string; onSweep: (k: Knob) => void; /** How another version has it. */ v?: KnobMove; than: string }
+export const KnobRow = memo(function KnobRow({ k, c, open, onOpen, source, onSweep, v, than }: RowProps) {
   const factor = k.mode === 'scale', scaled = !factor && c?.op === 'scale', now = !c ? k.value : scaled ? k.value * c.value : c.value, t = useMemo(() => track(k), [k]), off = k.available === false, vals = useMemo(() => course(k), [k])
   const set = (v: number) => (scaled ? change(k.id, k.value ? v / k.value : 1, 'scale') : change(k.id, v, factor ? 'scale' : 'set', k.value))
   return (
     <div className={cx('knobrow', c && 'changed', open && 'open', off && 'off')} id={`knob-${k.id}`}>
       <div className="r">
-        <button type="button" className="name" aria-expanded={open} onClick={() => onOpen(open ? null : k.id)}><ChevronDown size={14} aria-hidden /><span><b>{k.label}</b><small title={off ? undefined : k.description}>{off ? 'Does not exist in this source' : k.description}</small></span></button>
+        <button type="button" className="name" aria-expanded={open} onClick={() => onOpen(open ? null : k.id)}><ChevronDown size={14} aria-hidden /><span><b>{k.label}</b><small title={off ? undefined : k.description}>{off ? 'Does not exist in this source' : k.description}</small>{v && <small className="vs">Different from {than}: {moved(v)}</small>}</span></button>
         <Impact n={k.impact} />
         <span className="hist" title={k.edits ? `Changed ${k.edits} times by the devs, last on ${day(k.history[0]?.date ?? '')}` : 'Never changed since it was written'}>{vals.length > 1 && <Spark values={vals} w={70} step />}<small>{k.edits || '–'}</small></span>
         <Slider label={k.label} value={now} def={k.value} pos={t.pos} inv={t.inv} step={k.step} onChange={set} disabled={off} />
@@ -63,19 +65,19 @@ function Details({ k, now, source, onSweep, onUse }: { k: Knob; now: number; sou
 }
 
 export type Sort = 'impact' | 'edits' | 'recent' | 'name'
-export function KnobList({ groups, knobs, q, group, sort, onlyChanged, source, onSweep, onNumbers }: { groups: KnobGroup[]; knobs: Knob[]; q: string; group: string; sort: Sort; onlyChanged: boolean; source: string; onSweep: (k: Knob) => void; onNumbers: () => void }) {
+export function KnobList({ groups, knobs, q, group, sort, onlyChanged, source, versus, onlyMoved, than, onSweep, onNumbers }: { groups: KnobGroup[]; knobs: Knob[]; q: string; group: string; sort: Sort; onlyChanged: boolean; source: string; /** Knobs that another version has set differently. */ versus: Map<string, KnobMove>; onlyMoved: boolean; than: string; onSweep: (k: Knob) => void; onNumbers: () => void }) {
   const changes = draft.use(s => s.changes), [open, setOpen] = useState<string | null>(null)
   const list = useMemo(() => {
     const want = wanted(q), s = q.trim().toLowerCase(), hit = new Map<string, number>(), last = (k: Knob) => k.history.reduce((m, h) => (h.date > m ? h.date : m), '')
     const by: Record<Sort, (a: Knob, b: Knob) => number> = { impact: (a, b) => (b.impact ?? 0) - (a.impact ?? 0) || b.edits - a.edits, edits: (a, b) => b.edits - a.edits || (b.impact ?? 0) - (a.impact ?? 0), recent: (a, b) => last(b).localeCompare(last(a)), name: (a, b) => a.label.localeCompare(b.label) }
     // everyday words from their beginning, or a piece of a script name such as “ProvPrc”
     const fits = (k: Knob) => { if (!s) return true; const p = points(want, k.label, `${k.description} ${groups.find(g => g.id === k.group)?.label ?? ''}`) || (/[_\d]|[a-z][A-Z]/.test(q) && `${k.id} ${k.affects.join(' ')}`.toLowerCase().includes(s) ? 5 : 0); hit.set(k.id, p); return p > 0 }
-    return knobs.filter(k => (!group || k.group === group) && (!onlyChanged || changes[k.id]) && fits(k)).sort((a, b) => (s && sort === 'impact' ? (hit.get(b.id)! - hit.get(a.id)!) : 0) || by[sort](a, b))
+    return knobs.filter(k => (!group || k.group === group) && (!onlyChanged || changes[k.id]) && (!onlyMoved || versus.has(k.id)) && fits(k)).sort((a, b) => (s && sort === 'impact' ? (hit.get(b.id)! - hit.get(a.id)!) : 0) || by[sort](a, b))
     // the filter "only changed" must not drop a row while it is being moved back
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [knobs, q, group, sort, onlyChanged])
-  const row = (k: Knob) => <KnobRow key={k.id} k={k} c={changes[k.id]} open={open === k.id} onOpen={setOpen} source={source} onSweep={onSweep} />
+  }, [knobs, q, group, sort, onlyChanged, onlyMoved, versus])
+  const row = (k: Knob) => <KnobRow key={k.id} k={k} c={changes[k.id]} open={open === k.id} onOpen={setOpen} source={source} onSweep={onSweep} v={versus.get(k.id)} than={than} />
   const numbers = q.trim() !== '' && <p className="nomatch">{list.length ? `${list.length} knob${list.length > 1 ? 's' : ''}. ` : 'No knob fits. '}Every single number of the script is under <button type="button" className="lnk" onClick={onNumbers}>Every number</button>: search there with the short names of the script, for example SF for peasants.</p>
   if (!list.length) return numbers || <p className="nomatch">{onlyChanged ? 'No knob was changed.' : 'No knobs here.'}</p>
-  return <div className="knobs"><div className="knobhead" aria-hidden><span>Knob</span><span title="How much the world usually answers to it, 1 to 5">Impact</span><span title="How the devs changed it over the years, and how often">Changed by devs</span><span /><span>Value</span><span title="Click a unit to multiply instead of setting the value">Unit</span><span /></div>{!q && !group && sort === 'impact' && !onlyChanged ? groups.map(g => { const l = list.filter(k => k.group === g.id); return l.length > 0 && <section key={g.id}><h3>{g.label}<small>{g.description}</small></h3>{l.map(row)}</section> }) : list.map(row)}{numbers}</div>
+  return <div className="knobs"><div className="knobhead" aria-hidden><span>Knob</span><span title="How much the world usually answers to it, 1 to 5">Impact</span><span title="How the devs changed it over the years, and how often">Changed by devs</span><span /><span>Value</span><span title="Click a unit to multiply instead of setting the value">Unit</span><span /></div>{!q && !group && sort === 'impact' && !onlyChanged && !onlyMoved ? groups.map(g => { const l = list.filter(k => k.group === g.id); return l.length > 0 && <section key={g.id}><h3>{g.label}<small>{g.description}</small></h3>{l.map(row)}</section> }) : list.map(row)}{numbers}</div>
 }

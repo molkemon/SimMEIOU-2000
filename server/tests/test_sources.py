@@ -119,10 +119,30 @@ def test_diff_between_two_versions(lab, hub):
     ready(c, a), ready(c, b)
     d = c.read(f'/sources/{a}/diff', against=b)
     x = d['literals'][0]
-    assert {**d, 'literals': len(d['literals'])} == {'files': ['common/scripted_effects/SYS-Prod_Misc.txt'], 'literals': 1, 'script_changes': False}
+    assert {**d, 'literals': len(d['literals'])} == {'files': ['common/scripted_effects/SYS-Prod_Misc.txt'], 'literals': 1, 'counts': {'changed': 1, 'new': 0, 'gone': 0}, 'script_changes': False}
     assert (x['id'], x['from'], x['to'], x['key'], x['def']) == (MUL, 1.1, 1.3, 'SF_Total', 'Grow')
     ready(c, BRANCH)
     assert c.read(f'/sources/{BRANCH}/diff', against=b)['script_changes'] is True
+
+
+def test_diff_as_a_patch(lab, hub):
+    """`git apply` turns the other version into this one; the files a sim writes and people cannot read stay out"""
+    names = {'events/new one.txt': 'a = 1\n', 'events/00-POP_Init-0.txt': 'x = 2\n', 'common/scripted_effects/SYS-Prod_Misc.txt': None}
+    git(hub.work, 'checkout', '-q', '-B', 'two')
+    old = git(hub.work, 'show', 'HEAD:MEIOUandTaxes1/src/common/scripted_effects/SYS-Prod_Misc.txt')
+    names['common/scripted_effects/SYS-Prod_Misc.txt'] = old + '\n# a line at the end without its end'
+    commit(hub.work, names, 'two')
+    hub.push(O, 'two')
+    c = lab.public()
+    ask(c, 'two')
+    ready(c, f'remote:{O}:two'), ready(c, BRANCH)
+    p = c.read(f'/sources/remote:{O}:two/diff', **{'against': BRANCH, 'as': 'patch'}).content
+    assert b'a/MEIOUandTaxes1/src/events/new one.txt' in p and b'POP_Init' not in p
+    git(hub.work, 'checkout', '-q', '--detach', hub.sha['dev'] if 'dev' in hub.sha else 'HEAD~1')
+    (hub.work / 'p.patch').write_bytes(p)
+    git(hub.work, 'apply', '--check', 'p.patch')
+    same = c.read(f'/sources/{BRANCH}/diff', **{'against': BRANCH, 'as': 'patch'})
+    assert same.content == b''
 
 
 def test_not_prepared_yet(lab):

@@ -16,6 +16,8 @@ import { type Line, LineChart } from '../../ui/Chart'
 import { Early, tally, useChecks, Verdict } from '../../ui/Checks'
 import { doneIn, queueRun, refreshQueue } from '../../ui/Queue'
 import { SourceName, useSourceOf } from '../../ui/SourcePicker'
+import { useAgainst, VersionHead, VersionList } from '../../ui/Versions'
+import { filesOf } from '../../state/versions'
 
 export const STATE: Record<Run['state'], string> = { queued: 'Waiting', running: 'Running', done: 'Done', failed: 'Failed', cancelled: 'Cancelled' }
 export const PrivateBadge = ({ mine = true }: { mine?: boolean }) => <Badge kind="local" icon={<Lock size={11} />} title="Others do not find this run. In the queue they see “private sim”.">{mine ? 'Only for me' : 'Private'}</Badge>
@@ -69,6 +71,7 @@ export function Detail({ r }: { r: Run }) {
   const many = isEnsemble(r), iter = p?.iter ?? r.iter, moved = src?.sha && r.sha && src.sha !== r.sha && src.kind.endsWith('branch')
   const numbers = useNumbers(r.ref, r.overrides.map(o => o.target)), from = useRun(r.base_run ?? ''), checks = useChecks(r).data, fixes = (r.patches ?? patches?.filter(p => p.default).map(p => p.id) ?? []).map(x => patches?.find(q => q.id === x)?.title ?? x)
   useEffect(() => { if (ui.get().failed.includes(r.id)) ui.set(s => ({ failed: s.failed.filter(x => x !== r.id) })) }, [r.id])
+  const against = useAgainst(r.ref, r), read = r.state === 'done' && !!against.base
   const live = Object.entries(samples.v), climate = useClimateName(), base = useQuery({ queryKey: ['baseline'], queryFn: () => api.baseline(), staleTime: 300_000 }).data
   return (
     <div className="detail">
@@ -104,7 +107,8 @@ export function Detail({ r }: { r: Run }) {
           {r.climate && <div><dt>Climate</dt><dd>{climate(r.climate)}</dd></div>}
           <div><dt>By</dt><dd>{r.author}, {ago(r.created)}</dd></div>{r.seconds ? <div><dt>Took</dt><dd>{took(r)}</dd></div> : null}{r.sweep_id && <div><dt>Sweep</dt><dd><button type="button" className="lnk" onClick={() => go('runs', `sweep:${r.sweep_id}`)}>Show all its runs</button></dd></div>}
         </dl></section>
-        <section><h3>Changed numbers{r.overrides.length > 0 && ` (${r.overrides.length})`}</h3>{r.overrides.length ? <ul className="changes">{r.overrides.map(o => { const n = targetName(o.target, knobs, numbers); return <li key={o.target}><span title={o.target}>{n.label}{n.place && <small>{n.place}</small>}</span><b>{o.op === 'set' && n.was != null && <s>{lit(n.was)}</s>} {o.op === 'scale' && '×'}{lit(o.value)}</b></li> })}</ul> : <p className="hintline">{r.climate ? `None by hand. The climate scenario “${climate(r.climate)}” shifts temperatures and rain.` : fixes.length ? `No number changed by hand. ${fixes.length === 1 ? 'One fix' : `${fixes.length} fixes`} that MEIOU does not have yet ${fixes.length === 1 ? 'is' : 'are'} on: ${fixes.join(', ')}.` : 'None. The source as it is.'}</p>}</section>
+        {read && <section><h3>This version</h3><VersionHead id={filesOf(r)} bases={against.bases} base={against.base!} pick={against.pick} /><VersionList key={r.id + against.base!.id} id={filesOf(r)} against={against.base!} /></section>}
+        <section><h3>Changed in SimMEIOU{r.overrides.length > 0 && ` (${r.overrides.length})`}</h3>{r.overrides.length ? <ul className="changes">{r.overrides.map(o => { const n = targetName(o.target, knobs, numbers); return <li key={o.target}><span title={o.target}>{n.label}{n.place && <small>{n.place}</small>}</span><b>{o.op === 'set' && n.was != null && <s>{lit(n.was)}</s>} {o.op === 'scale' && '×'}{lit(o.value)}</b></li> })}</ul> : <p className="hintline">{r.climate ? `None by hand. The climate scenario “${climate(r.climate)}” shifts temperatures and rain.` : fixes.length ? `No number changed by hand. ${fixes.length === 1 ? 'One fix' : `${fixes.length} fixes`} that MEIOU does not have yet ${fixes.length === 1 ? 'is' : 'are'} on: ${fixes.join(', ')}.` : 'No number. The run used the version as it is.'}</p>}</section>
         <section><h3>Notes</h3><textarea rows={4} value={notes} disabled={!mine} aria-label="Notes" placeholder="What came out of this run?" onChange={e => setNotes(e.target.value)} onBlur={() => { if (notes !== (r.notes ?? '')) void save({ notes }) }} />
           <p className="tags">{r.tags.map(t => <Badge key={t}>{t}{mine && <button type="button" aria-label={`Remove tag ${t}`} onClick={() => save({ tags: r.tags.filter(x => x !== t) })}>×</button>}</Badge>)}{mine && <input type="text" aria-label="Add a tag" placeholder="Add a tag" value={tag} onChange={e => setTag(e.target.value)} onKeyDown={e => { const t = tag.trim(); if (e.key === 'Enter' && t) { void save({ tags: [...new Set([...r.tags, t])] }); setTag('') } }} />}</p></section>
       </div>

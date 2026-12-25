@@ -243,7 +243,7 @@ def test_no_websockets_and_no_search_engines(lab):
 
 
 def test_login_list_does_not_grow(lab):
-    code = lab.core.auth.invite('Ann')
+    code = lab.core.auth.admit('Ann')
     first = lab.core.auth.login('Ann', code, 'x')[1]
     last = [lab.core.auth.login('Ann', code, 'x')[1] for _ in range(25)][-1]
     assert lab.core.db.one('select count(*) as n from sessions')['n'] == 20
@@ -368,7 +368,7 @@ def test_other_accounts_cannot_read_the_data(tmp_path):
     old = os.umask(0o022)
     try:
         env = {**os.environ, 'SIMLAB_CONFIG': str(tmp_path / 'c.json'), 'SIMLAB_DATA': str(tmp_path / 'data')}
-        subprocess.run([sys.executable, '-m', 'simlab.admin', 'invite', 'Ann'], env=env, check=True, capture_output=True, cwd=os.path.dirname(os.path.dirname(__file__)))
+        subprocess.run([sys.executable, '-m', 'simlab.admin', 'add', 'Ann'], env=env, check=True, capture_output=True, cwd=os.path.dirname(os.path.dirname(__file__)))
     finally:
         os.umask(old)
     assert all(p.stat().st_mode & 0o077 == 0 for p in (tmp_path / 'data', *(tmp_path / 'data').rglob('*')))

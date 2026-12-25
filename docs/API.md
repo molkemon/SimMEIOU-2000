@@ -84,7 +84,7 @@ his own local folders and branches there.
 - Local listener: no login, user = the owner (name from config), full rights. Accept only Host localhost / 127.0.0.1 /
   [::1] with that port (DNS rebinding) and same-origin writes. As defence in depth reject requests that carry Cf-* or
   X-Forwarded-* headers with 421 (tunnel pointed at the wrong port).
-- Public listener: invite code login, or by name alone while `open` is set (`GET /login` -> `{open}`; `POST /login {name}`). Local folders and local branches do not exist there, for admins too: not listed,
+- Public listener: login with a personal code, or by name alone while `open` is set (`GET /login` -> `{open}`; `POST /login {name}`). Local folders and local branches do not exist there, for admins too: not listed,
   not resolvable, not counted, same 404/422 as any unknown source, no labels, no paths, no hints.
 - Runs from a local source are `visibility: "local"`: runs, sweeps, tables, source snippets, diffs, exports, SSE, queue
   entries and search results are hidden on the public listener (the queue only shows "busy"). The owner can publish a
@@ -107,7 +107,7 @@ without a fallback (nice, reflink, fcntl, signals, SSE over proactor loop). One 
 # Contract addition 3: GitHub sources always work for everyone
 
 Remote branches, pull requests (head and merged), single commits, tags and compare links are first-class for EVERY user:
-public visitors, invited devs, the owner, and home installs. Only local folders and local branches are restricted.
+visitors, the owner, and home installs. Only local folders and local branches are restricted.
 - Same list, same resolver, same one-click comparisons on both listeners. Never requires the visitor's own GitHub account
   or a checkout: the server's own mirror does the fetching. Pasting a link to something newer than the mirror fetches
   exactly that ref/sha on demand (coalesced, with a timeout), so a fresh push or PR works at once.

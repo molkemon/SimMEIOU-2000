@@ -1,6 +1,6 @@
 """Users of the public listener, from the command line of the machine:
 
-    python -m simlab.admin invite NAME [--admin]     prints a new personal code (an old one stops working)
+    python -m simlab.admin add NAME    [--admin]     prints a new personal code (an old one stops working)
     python -m simlab.admin list
     python -m simlab.admin revoke NAME               login and sessions end at once; the runs stay"""
 import argparse, os, time
@@ -14,7 +14,7 @@ from .errors import Fail
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='simlab.admin', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
-    p = sub.add_parser('invite')
+    p = sub.add_parser('add')
     p.add_argument('name')
     p.add_argument('--admin', action='store_true')
     sub.add_parser('list')
@@ -26,8 +26,8 @@ def main(argv=None):
     db = DB(cfg.data / 'simlab.sqlite')
     auth = Auth(cfg, db)
     try:
-        if a.cmd == 'invite':
-            code = auth.invite(a.name, a.admin)
+        if a.cmd == 'add':
+            code = auth.admit(a.name, a.admin)
             print(f"{a.name}{' (admin)' if a.admin else ''}: {code}")
             print('This code is shown only once. Give it to that person alone' + (f', with the address {cfg.public_origin}' if cfg.public_origin else '') + '.')
         elif a.cmd == 'revoke':

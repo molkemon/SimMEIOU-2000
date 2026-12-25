@@ -188,8 +188,11 @@ struct World {
         }
     }
 
-    struct Reach { int64_t epoch = -1; std::vector<int32_t> sea; mutable std::vector<int32_t> line, owner; };      // distances of one country for trade_range
+    struct Reach { int64_t epoch = -1; std::vector<int32_t> sea; mutable std::vector<int32_t> line; };             // distances of one country for trade_range
     mutable std::vector<Reach> reach;                                         // filled when asked, thrown away with `epoch`
+    mutable std::vector<Ent> harbour;                                         // harbourOf(), by province
+    mutable std::vector<uint64_t> harbourMark;                                // by country: its provinces and who controls them when harbour was worked out
+    mutable int64_t harbourEpoch = -1;
     int32_t mapWidth = 0;                                                     // the map is round: distances of trade take the shorter way
     std::vector<Ent> strongestTrader;                                         // by tradeNodes: of the first day, never updated while paused
     Ent emperor = NONE, celestialEmperor = NONE, papalController = NONE;      // country entities
@@ -273,6 +276,10 @@ public:
     virtual void recompute() = 0;
 };
 
+// The port through which a province without one is reached by sea (trade_range), NONE for an enclave: the most developed port of the land it is connected
+// with, over provinces of the same owner under the same control. A country's ports are chosen again only when it wins or loses a province or the control of
+// one, not when development changes, so the first call belongs before the first script.
+Ent harbourOf(const World& w, Ent prov);
 std::unique_ptr<WorldOps> makeWorldOps(World& w, Symbols& sym, const Files& files, Diags& diags);
 
 }  // namespace simlab

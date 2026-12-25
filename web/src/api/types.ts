@@ -17,7 +17,9 @@ export interface Folder { id: string; label: string; path?: string }
 /** stale: the server could not fetch from GitHub, the list is the last known state. */
 export interface SourceList { items: Source[]; repos: Repo[]; folders: Folder[]; stale?: { since?: string; error?: string } | boolean | null }
 export interface PrepareEvent { phase: string; progress: number; error?: string; warning?: string }
-export interface SourceDiff { files: (string | { file: string; added?: number; removed?: number })[]; /** from null: new, to null: gone. */ literals: { id: string; from: number | null; to: number | null; key?: string | null; file?: string; line?: number; def?: string; stmt?: string; of?: string }[]; script_changes: boolean }
+/** A value of MEIOU's own log in two runs. */
+export interface WorldItem { key: string; a: number | null; b: number | null; diff: number | null; rel: number | null; signal: 'unknown' | 'noise' | 'weak' | 'clear' }
+export interface SourceDiff { files: (string | { file: string; added?: number; removed?: number })[]; /** from null: new, to null: gone. */ literals: { id: string; from: number | null; to: number | null; key?: string | null; file?: string; line?: number; def?: string; stmt?: string; of?: string }[]; /** All of them, also those a long list leaves out. */ counts?: { changed: number; new: number; gone: number }; script_changes: boolean }
 
 export interface KnobGroup { id: string; label: string; description?: string }
 export interface KnobEdit { sha: string; date: string; author: string; message?: string; from: number; to: number }
@@ -56,6 +58,8 @@ export interface Run extends RunSpec {
   pinned: boolean; tags: string[]; summary: Record<string, number>; sha?: string; sweep_id?: string | null; phase?: string | null
   /** The source as it was when the run was queued. */
   source?: Source; moved?: boolean | string | null
+  /** Name and version of the program that computed it. */
+  engine?: string | null
   /** On the machine itself: own work on a folder or branch of this machine, so its numbers can go back into src. */
   savable?: boolean
   /** The entry stands for several runs that differ only in the seed. */
@@ -168,6 +172,10 @@ export interface Api {
   addFolder(path: string, label: string): Promise<Folder>
   removeFolder(id: string): Promise<void>
   sourceDiff(id: string, against: string): Promise<SourceDiff>
+  /** From the other version to this one, for `git apply`. */
+  sourcePatch(id: string, against: string): Promise<Blob>
+  /** The log of two runs side by side, at their end or at an iteration. */
+  compareWorld(a: string, b: string, iter?: number | null): Promise<WorldItem[]>
   knobs(ref: string): Promise<{ groups: KnobGroup[]; knobs: Knob[] }>
   patches(ref: string): Promise<Patch[]>
   literals(ref: string, q: { q?: string; file?: string; def?: string; limit: number; offset: number }): Promise<{ total: number; items: Literal[] }>

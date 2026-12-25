@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GeoScope, Province } from '../api/types'
 import { fmt, scaled, signedPct } from '../lib/format'
 import { type Agg, AGGS, PRESETS, TEXT_FIELDS } from '../lib/keys'
+import { WORLD_LINES } from '../lib/world'
 import { change } from '../lib/movers'
 import type { ScaleKind } from '../lib/scales'
 import { flag, number, numbers, oneOf } from '../lib/url'
@@ -38,8 +39,8 @@ const modeC = oneOf<Mode>('a', 'b', 'diff', 'ratio', 'swipe'), scaleC = oneOf<Sc
 const aggC = oneOf<Agg | 'auto'>('auto', 'sum', 'mean', 'weighted', 'median', 'max')
 const range = { read: (s: string) => { const [a, b] = s.split('..').map(x => (x === '' ? NaN : +x)); return s.includes('..') ? ([Number.isNaN(a) ? -Infinity : a, Number.isNaN(b) ? Infinity : b] as [number, number]) : undefined }, write: (r: [number, number] | null) => (r ? r.map(x => (Number.isFinite(x) ? Number(x.toPrecision(5)) : '')).join('..') : '') }
 const STYLE: Record<'dark' | 'light', LabelStyle> = { dark: { ink: '#f4f1e4', halo: 'rgba(8,14,17,.78)', sea: '#7fa3b1' }, light: { ink: '#1b2a30', halo: 'rgba(255,255,255,.82)', sea: '#4c7482' } }
-export const titleOf = (v: string, own: { label: string; expr: string }[] = []) => [...PRESETS, ...own].find(p => p.expr === v)?.label ?? (isCategory(v) ? v.replace('_', ' ').replace(/^./, c => c.toUpperCase()) : v)
-export const unitOf = (v: string) => PRESETS.find(p => p.expr === v)?.unit ?? ''
+export const titleOf = (v: string, own: { label: string; expr: string }[] = []) => ([...PRESETS, ...own].find(p => p.expr === v) ?? WORLD_LINES.find(p => p.expr === v))?.label ?? (isCategory(v) ? v.replace('_', ' ').replace(/^./, c => c.toUpperCase()) : v)
+export const unitOf = (v: string) => (PRESETS.find(p => p.expr === v) ?? WORLD_LINES.find(p => p.expr === v))?.unit ?? ''
 
 export default function MapView() {
   const dark = isDark(), opt = ui.use(), ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), main = A ?? B, ref = main?.run.ref ?? ''

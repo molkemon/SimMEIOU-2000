@@ -42,20 +42,20 @@ class Guard extends Component<{ children: ReactNode; id: string }, { e: Error | 
 }
 
 function Login() {
-  const c = useQueryClient(), [name, setName] = useState(''), [code, setCode] = useState(''), [err, setErr] = useState<{ message: string; hint?: string } | null>(null), [wait, setWait] = useState(false), [invited, setInvited] = useState(false)
-  const door = useQuery({ queryKey: ['door'], queryFn: () => api.door(), staleTime: Infinity }), open = !!door.data?.open && !invited
-  const enter = () => { setWait(true); setErr(null); api.login(name.trim(), open ? '' : code.trim()).then(m => { c.setQueryData(['me'], m); void c.invalidateQueries() }, setErr).finally(() => setWait(false)) }
+  const c = useQueryClient(), [name, setName] = useState(''), [code, setCode] = useState(''), [err, setErr] = useState<ApiError | null>(null), [wait, setWait] = useState(false), [taken, setTaken] = useState('')
+  // a name is enough where the door is open; a name that belongs to somebody needs the code of that person
+  const door = useQuery({ queryKey: ['door'], queryFn: () => api.door(), staleTime: Infinity }), open = !!door.data?.open, ask = !open || (!!taken && taken === name.trim().toLowerCase())
+  const enter = () => { setWait(true); setErr(null); api.login(name.trim(), ask ? code.trim() : '').then(m => { c.setQueryData(['me'], m); void c.invalidateQueries() }, (e: ApiError) => { if (open && e.status === 409) setTaken(name.trim().toLowerCase()); setErr(e) }).finally(() => setWait(false)) }
   if (door.isLoading) return <main className="login"><Busy>Looking around</Busy></main>
   return (
     <main className="login">
       <form onSubmit={e => { e.preventDefault(); enter() }}>
         <h1><Brand /></h1><p>The MEIOU and Taxes start simulation, outside the game.</p>
-        <label>{open ? 'Your name or nickname' : 'Name in your invitation'}<input type="text" value={name} autoFocus required maxLength={40} autoComplete="username" onChange={e => setName(e.target.value)} /></label>
-        {open ? <p className="hintline">The others see it beside your runs. This browser remembers you.</p>
-          : <label>Code in your invitation<input type="password" value={code} required autoComplete="current-password" onChange={e => setCode(e.target.value)} /></label>}
-        {err && <div className="note bad" role="alert"><div><b>{err.message}</b>{open ? err.hint && <p>{err.hint}</p> : <p>Both have to be exactly as in your invitation. No invitation yet? Ask the person who runs this SimMEIOU.</p>}</div></div>}
+        <label>{open ? 'Your name or nickname' : 'Your name'}<input type="text" value={name} autoFocus required maxLength={40} autoComplete="username" onChange={e => { setName(e.target.value); setErr(null) }} /></label>
+        {!ask && <p className="hintline">The others see it beside your runs. This browser remembers you.</p>}
+        {ask && <label>Personal code<input type="password" value={code} required={!open} autoComplete="current-password" onChange={e => setCode(e.target.value)} /></label>}
+        {err && <div className="note bad" role="alert"><div><b>{err.message}</b>{open && err.status === 409 ? <p>Take another one. If it is yours and you have a personal code, enter it here.</p> : err.hint ? <p>{err.hint}</p> : !open && <p>Both have to be exactly as you got them from the person who runs this SimMEIOU.</p>}</div></div>}
         <Btn kind="primary" type="submit" disabled={wait}>{wait ? 'Checking' : 'Enter'}</Btn>
-        {door.data?.open && <Btn small kind="ghost" onClick={() => { setInvited(open); setErr(null) }}>{open ? 'I have an invite code' : 'Enter without a code'}</Btn>}
       </form>
     </main>
   )

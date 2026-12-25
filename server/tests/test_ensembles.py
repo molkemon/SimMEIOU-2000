@@ -119,6 +119,8 @@ def test_compare(make_lab):
     assert ids == [1, 2] and (v[4] == 3).all() and np.allclose(v[2], v[1] - v[0], atol=np.abs(v[0]).max() * 0.05)
     w = c.read('/compare/world', a=a['id'], b=b['id'])
     assert w['basis'] == 'paired' and w['items'] and {x['signal'] for x in w['items']} <= set(E.SIGNALS)
+    early = c.read('/compare/world', a=a['id'], b=b['id'], iter=1)
+    assert {x['key'] for x in early['items']} == {x['key'] for x in w['items']} and [x['a'] for x in early['items']] != [x['a'] for x in w['items']]
     same = c.read('/compare', a=a['id'], b=a['id'], keys='SF_Total')
     assert (table(same)[1][4] == 1).all()
     mv = c.read('/compare/movers', a=a['id'], b=b['id'], keys='SF_Total', hide='noise')

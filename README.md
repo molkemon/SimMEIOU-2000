@@ -54,7 +54,7 @@ Everything else is inside. If git is missing, the first start offers to install 
 Step by step with pictures: [Getting started](../../wiki/Getting-started). Everything else: **[the wiki](../../wiki)** (the same pages are in [`wiki/`](wiki/Home.md) for reading offline).
 
 ## How exact is it?
-About as close to the game as a second sim in the game would be: compared with a real sim in EU4, 93 % of 395 world figures are off by less than 5 %. Single prices in single cities can be off by 10 to 25 %. The exported POP_Init files work in the game as they are; if you want to be completely sure, run one real sim before a release.
+About as close to the game as a second sim in the game would be: compared with a real sim in EU4, 94 % of 395 world figures are off by less than 5 %. Single prices in single cities can be off by 10 to 25 %. The exported POP_Init files work in the game as they are; if you want to be completely sure, run one real sim before a release.
 Measured numbers: [How exact is it](../../wiki/How-exact-is-it).
 
 ## For developers

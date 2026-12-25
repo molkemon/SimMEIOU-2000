@@ -414,7 +414,7 @@ std::unique_ptr<Start> load_start(const Files& f, const Inputs& in, Date date) {
     number("OVERSEAS_DISTANCE", s->overseas_distance);
     number("EQUATOR_COORDINATE_Y", s->equator_y); s->equator_y /= 1000;
     number("MIN_LATITUDE_FOR_MAP", s->min_latitude); number("MAX_LATITUDE_FOR_MAP", s->max_latitude); number("TRADE_WIND_STRENGTH", s->wind_strength);
-    number("MIN_NATIONALISM", s->min_nationalism); number("MAX_NATIONALISM", s->max_nationalism); number("YEARS_OF_NATIONALISM", s->years_of_nationalism);
+    number("MIN_NATIONALISM", s->min_nationalism); number("MAX_NATIONALISM", s->max_nationalism); number("YEARS_OF_NATIONALISM", s->years_of_nationalism); number("MONARCH_GOV_CHANGE_LEGITIMACY_PENALTY", s->monarchy_penalty);
     number("INNOVATIVENESS_FIRST_REACHED_TECH_LEVEL", s->first_tech); number("INNOVATIVENESS_AHEAD_OF_TIME_BONUS", s->ahead_bonus);
     number("FORT_PER_DEV_RATIO", s->fort_per_dev); number("OVEREXTENSION_FACTOR", s->overextension);
     load_map(f, *s);

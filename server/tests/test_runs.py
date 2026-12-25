@@ -84,15 +84,15 @@ def test_bad_descriptions(shared, change):
 
 
 @pytest.fixture(scope='module')
-def shared(tmp_path_factory):
-    from conftest import Hub, Lab
+def shared(tmp_path_factory, first_hub):
+    from conftest import Lab
     from simlab import gitio
     mp = pytest.MonkeyPatch()
     tmp = tmp_path_factory.mktemp('shared')
     mp.setitem(gitio.ENV, 'GIT_ALLOW_PROTOCOL', 'https:file')
     mp.setenv('MOCK_ITER', '0')
     mp.setenv('SIMLAB_CONFIG', str(tmp / 'config.json'))
-    lab = Lab(tmp, Hub(tmp / 'hub'))
+    lab = Lab(tmp, first_hub.copy(tmp / 'hub'))
     c = lab.public()
     assert c.run(BRANCH)['state'] == 'done'
     yield c

@@ -1,8 +1,9 @@
-import { ChartLine, FileArchive, FileDiff, Map as MapIcon, Sheet, TriangleAlert } from 'lucide-react'
+import { ChartLine, FileArchive, FileDiff, GitCompare, Map as MapIcon, Sheet, TriangleAlert } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { api } from '../api'
 import type { Check, Run, Scope } from '../api/types'
 import { fmt } from '../lib/format'
+import { SAVINGS } from '../lib/keys'
 import { isEnsemble, useAllKeys, useKnobs, usePatches, useRun } from '../state/data'
 import { go } from '../state/router'
 import { fail, toast, ui } from '../state/store'
@@ -15,11 +16,13 @@ import { KeyInput } from '../ui/KeyInput'
 import { hasChanges, ownChanges, SaveButton, useSavable } from '../ui/Save'
 import { useSides } from '../ui/Slots'
 import { refName } from '../ui/SourcePicker'
+import { useAgainst, VersionHead, VersionList, VersionPatch } from '../ui/Versions'
+import { filesOf } from '../state/versions'
 
 /** Ranges and values in one style of numbers. */
 const show = (v: unknown): string => (typeof v === 'number' ? fmt(v, 4) : v == null ? '–' : Array.isArray(v) ? (v[0] == null ? `up to ${show(v[1])}` : v[1] == null ? `from ${show(v[0])}` : `${show(v[0])} to ${show(v[1])}`) : String(v))
 /** Values of the log that a map can show too. */
-const ON_MAP: Record<string, string> = { 'Global Food Price': 'TN_ProvPrc1', 'Total Wealth': 'Class_Wealth / Class_Total', 'Food Production': 'TN_ProvSply1 / TN_ProvDmnd1', 'Fulfil SF Life': 'SF_FillLife', 'Fulfil RE Life': 'RE_FillLife', 'Fulfil NM Life': 'NM_FillLife', 'Class Pop Total': 'Class_Total' }
+const ON_MAP: Record<string, string> = { 'Global Food Price': 'TN_ProvPrc1', 'Total Wealth': `${SAVINGS} / Class_Total`, 'Food Production': 'TN_ProvSply1 / TN_ProvDmnd1', 'Fulfil SF Life': 'SF_FillLife', 'Fulfil RE Life': 'RE_FillLife', 'Fulfil NM Life': 'NM_FillLife', 'Class Pop Total': 'Class_Total' }
 /** Commits named in an explanation lead to the comparison with what was before. */
 const Said = ({ text }: { text: string }) => <>{text.split(/\b([0-9a-f]{9})\b/).map((x, i) => (i % 2 ? <button type="button" key={i} className="lnk" title="Look at this commit, or simulate it against the sim before" onClick={() => ui.set({ panel: 'source', ask: x })}>{x}</button> : x))}</>
 
@@ -69,6 +72,13 @@ function Checks({ a, b }: { a: Run; b?: Run }) {
   )
 }
 
+/** The change of a whole version, for example of a pull request, as a patch against another one. */
+function VersionExport({ r, b }: { r: Run; b?: Run }) {
+  const v = useAgainst(r.ref, r), bases = b && b.sha !== r.sha ? [{ id: filesOf(b), label: `B, “${b.name}”` }, ...v.bases] : v.bases, [id, pick] = useState(''), base = bases.find(x => x.id === id) ?? bases[0]
+  if (!base) return null
+  return <section><h3><GitCompare size={16} />What this version changed</h3><p>The difference between {refName(r)} and another version of MEIOU, as a patch for <code>git apply</code>.</p><VersionHead id={filesOf(r)} bases={bases} base={base} pick={pick} /><VersionList key={base.id} id={filesOf(r)} against={base} /><div className="row"><VersionPatch id={filesOf(r)} against={base} name={`simmeiou-${r.id}-version.patch`} /></div></section>
+}
+
 export default function OutputView() {
   const { a, b } = useSides(), r = useRun(a), rb = useRun(b), patches = usePatches(r?.ref ?? '').data, checks = useChecks(r).data, here = useSavable(r ? { run: r } : null), list = useAllKeys(r?.ref ?? ''), plain = useMemo(() => list.filter(k => k.group !== 'Province fields'), [list]), [scope, setScope] = useState<Scope>('province'), [cols, setCols] = useState<string[]>(['Class_Total', 'Class_Wealth', 'TN_ProvPrc1']), [busy, setBusy] = useState('')
   if (!r) return a ? <main className="center"><Busy>Loading the run</Busy></main> : <NoRun>Checks and exports are for run A.</NoRun>
@@ -98,10 +108,11 @@ export default function OutputView() {
           <Btn kind="primary" disabled={!done || !!busy} onClick={() => void get('popinit', `${base}-POP_Init.zip`)}>{busy === 'popinit' ? 'Preparing' : 'Download the zip'}</Btn>
         </section>
         <section>
-          <h3><FileDiff size={16} />Changed numbers</h3>
+          <h3><FileDiff size={16} />Numbers you changed in SimMEIOU</h3>
           <p>{here ? 'Writes them back into the MEIOU folder of this run, constants.txt included. You see every line before, and nothing is committed.' : 'The numbers of this run in the script files, constants.txt included: to look at, as a patch for '}{!here && <><code>git apply</code>, or as the changed files.</>}</p>
-          <div className="row"><SaveButton of={{ run: r }} kind={here && own ? 'primary' : 'plain'} disabled={!hasChanges(r)} label={() => (own ? (here ? 'Save to src' : 'Look at the changes') : hasChanges(r) ? 'Nothing of your own, look at the fix' : 'Nothing was changed')} what={() => ({ run: r })} /></div>
+          <div className="row"><SaveButton of={{ run: r }} kind={here && own ? 'primary' : 'plain'} disabled={!hasChanges(r)} label={() => (own ? (here ? 'Save to src' : 'Look at the changes') : hasChanges(r) ? 'Nothing of your own, look at the fix' : 'No number changed in SimMEIOU')} what={() => ({ run: r })} /></div>
         </section>
+        {done && <VersionExport key={r.id} r={r} b={rb} />}
         <section>
           <h3><Sheet size={16} />Values as CSV</h3>
           <div className="row"><Sel label="Rows" value={scope} onChange={setScope} options={[{ id: 'province', label: 'Provinces' }, { id: 'country', label: 'Countries' }, { id: 'region', label: 'Regions' }, { id: 'area', label: 'Areas' }, { id: 'trade_node', label: 'Trade nodes' }]} />{cols.map(c => <Badge key={c}>{c}<button type="button" aria-label={`Remove ${c}`} onClick={() => setCols(cols.filter(x => x !== c))}>×</button></Badge>)}</div>

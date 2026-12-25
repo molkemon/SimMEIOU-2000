@@ -1,9 +1,11 @@
 """Whose turn it is, when things will be done, and what a restart leaves of it."""
-import time
+import asyncio, subprocess, sys, time
 
 import pytest
 
 from conftest import ADD, MUL
+from simlab.app import Core
+from simlab.client import Direct
 from simlab.config import OFFICIAL_OWNER as O
 from simlab.queueing import Job, Speeds, pick, plan
 
@@ -225,3 +227,50 @@ def test_engine_with_its_own_literals(make_lab, tmp_path):
     assert r['state'] == 'failed' and '"id": "one"' in r['error'] and '"value": "2.2"' in r['error']
     assert c.read('/literals', ref=BRANCH)['total'] == 1
     c.post('/runs', {'ref': BRANCH, 'overrides': [{'target': ADD, 'value': 1}]}, 422)
+
+
+@pytest.mark.parametrize('turns', range(5))
+def test_the_end_right_after_something_woke_the_queue(lab, turns):
+    """with Python 3.11 a cancel() that came in the same moment was lost, and the program never ended"""
+    jobs = lab.core.jobs
+
+    async def go():
+        await jobs.ready.wait()
+        await asyncio.sleep(0.1)
+        jobs.wake.set()
+        for _ in range(turns):
+            await asyncio.sleep(0)
+        jobs.loop_task.cancel()
+        return await asyncio.wait([jobs.loop_task], timeout=5)
+    done, _ = asyncio.run_coroutine_threadsafe(go(), lab.loop).result(20)
+    assert done
+
+
+@pytest.mark.parametrize('turns', range(8))
+def test_the_command_line_ends_while_a_process_starts(make_lab, hub, turns):
+    """Python 3.11 waits for ever when the start itself is cancelled"""
+    lab = make_lab()
+    lab.stop()
+    d = Direct(cfg=lab.cfg, core=Core(lab.cfg, hub, hub.root.as_uri() + '/'))
+
+    async def go():
+        await d.core.jobs.ready.wait()
+        t = asyncio.create_task(d.core.jobs.process([sys.executable, '-c', 'import time; time.sleep(60)'], 'worker index'))
+        for _ in range(turns):
+            await asyncio.sleep(0)
+        await d.end()
+        return t.done()
+    assert asyncio.run_coroutine_threadsafe(go(), d.loop).result(20)
+    d.close()
+
+
+def test_a_child_that_holds_the_pipes(lab):
+    """its parent does not end when it is asked to, and Python 3.11 waits until nobody holds the pipes"""
+    jobs, child = lab.core.jobs, 'import signal, subprocess, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); ' \
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); print(1, flush=True); time.sleep(60)"
+
+    async def go():
+        p = await jobs.spawn([sys.executable, '-c', child], 1 << 30, stdout=subprocess.PIPE)
+        await p.stdout.readline()
+        return await asyncio.wait([asyncio.create_task(jobs.end(p))], timeout=10)
+    assert asyncio.run_coroutine_threadsafe(go(), lab.loop).result(20)[0]

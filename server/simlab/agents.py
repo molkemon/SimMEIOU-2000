@@ -77,7 +77,8 @@ async def settle(c, id, seconds):
         while not c.jobs.closing and c.jobs.view(c.jobs.see(id, c.side), c.side)['state'] in ('queued', 'running'):
             while (left := end - time.monotonic()) > 0:
                 try:
-                    item = await asyncio.wait_for(q.get(), left)
+                    async with asyncio.timeout(left):
+                        item = await q.get()
                 except asyncio.TimeoutError:
                     return
                 if item is None or item[0] == 'state':              # progress alone changes nothing

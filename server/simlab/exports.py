@@ -1,7 +1,9 @@
 """Downloads of a finished run: CSV, a patch of the changed numbers, POP_Init files."""
-import csv, io, re, zipfile
+import csv, io, re, subprocess, tempfile, zipfile
+from pathlib import Path
 
 from .errors import Fail
+from .gitio import ENV, FLAGS, git_exe
 from .plugins import tool
 
 
@@ -57,6 +59,31 @@ def patch(files, context=3):
                 i = j
             n = m + 1
     return b''.join(out)
+
+
+def between(trees, old, new, most=64 << 20):
+    """unified diff (bytes) from one version to another, for `git apply` at the top of the mod's repository. Without the files a sim writes"""
+    exe, a, b = git_exe(), trees.files(old), trees.files(new)
+    if not exe:
+        raise Fail(501, 'a patch between two versions needs git')
+    names = [f for f in sorted(a.keys() | b.keys()) if a.get(f) != b.get(f) and f.endswith(('.txt', '.lua', '.csv')) and '/00-POP_Init' not in f]
+    with tempfile.TemporaryDirectory(prefix='simmeiou-') as top:
+        for side, key, have in (('a', old, a), ('b', new, b)):
+            (Path(top) / side).mkdir()
+            for f in names:
+                if f in have:
+                    p = Path(top) / side / 'MEIOUandTaxes1/src' / f
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_bytes(trees.read(key, f))
+        try:
+            p = subprocess.run([exe, '-c', 'core.quotepath=off', '-c', 'core.autocrlf=false', 'diff', '--no-index', '--no-prefix', '--no-color', '--no-ext-diff', '--no-textconv', '--text', '--', 'a', 'b'],
+                               cwd=top, env=ENV, stdin=subprocess.DEVNULL, capture_output=True, timeout=60, **FLAGS)
+        except subprocess.TimeoutExpired:
+            raise Fail(503, 'the two versions could not be compared in time') from None
+    if p.returncode > 1 or len(p.stdout) > most:
+        raise Fail(500, 'the patch could not be made')
+    # a file that only one side has is named twice after its own folder
+    return re.sub(rb'^(diff --git )([ab])/(.*) \2/', rb'\1a/\3 b/', p.stdout, flags=re.M)
 
 
 def lines(data):

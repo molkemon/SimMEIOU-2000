@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import type { KeyInfo, Scope } from '../../api/types'
 import { parse, tryParse } from '../../lib/expr'
 import { full, scaled, signed, signedPct } from '../../lib/format'
-import { INCOME } from '../../lib/keys'
+import { SAVINGS, INCOME } from '../../lib/keys'
 import { change } from '../../lib/movers'
 import { seriesColor } from '../../lib/palettes'
 import type { View } from '../../map/values'
@@ -33,7 +33,7 @@ export function resolvePick(w: World, tok: string): Pick | null {
   return at == null ? null : { kind, id: key, name: r.names[at], sub: `${r.members[at].length} provinces`, members: r.members[at] }
 }
 const FACTS: [string, string, string?][] = [
-  ['Population', 'Class_Total', 'thousand'], ['Urbanisation', '100 * Class_Urban / Class_Total', '%'], ['Savings per 1000 people', 'Class_Wealth / Class_Total'], ['Income', INCOME, '¤'], ['Industry size', 'ProdT_Size'],
+  ['Population', 'Class_Total', 'thousand'], ['Urbanisation', '100 * Class_Urban / Class_Total', '%'], ['Savings per 1000 people', `${SAVINGS} / Class_Total`], ['Income', INCOME, '¤'], ['Industry size', 'ProdT_Size'],
   ['Food price', 'TN_ProvPrc1', '¤'], ['Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1'], ['Land size', 'Land_Size'], ['Soil', 'Land_Soil'],
 ]
 

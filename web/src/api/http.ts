@@ -1,5 +1,5 @@
 import { decodeTable } from '../lib/binary'
-import { type Api, ApiError, type ClimateScenario, type Detected, type HistoryMetric, type HistoryPlace, type HistorySource, type Literal, type Observation, type Token, type Run, type RunProgress, type RunState, type SeedPreset, type Setup, type SweepRaw } from './types'
+import { type Api, ApiError, type ClimateScenario, type Detected, type HistoryMetric, type HistoryPlace, type HistorySource, type Literal, type Observation, type Token, type Run, type RunProgress, type RunState, type SeedPreset, type Setup, type SweepRaw, type WorldItem } from './types'
 
 const q = (o: Record<string, string | number | undefined>) => {
   const p = new URLSearchParams()
@@ -77,6 +77,8 @@ export const http: Api = {
   addFolder: (path, label) => write('POST', '/folders', { path, label }),
   removeFolder: id => write('DELETE', `/folders/${e(id)}`),
   sourceDiff: (id, against) => get(`/sources/${e(id)}/diff${q({ against })}`),
+  sourcePatch: async (id, against) => (await send(`/sources/${e(id)}/diff${q({ against, as: 'patch' })}`)).blob(),
+  compareWorld: async (a, b, iter) => (await get<{ items: WorldItem[] }>(`/compare/world${q({ a, b, iter: iter ?? undefined })}`)).items,
   knobs: ref => get(`/knobs${q({ ref })}`),
   patches: ref => get(`/patches${q({ ref })}`),
   literals: (ref, o) => get(`/literals${q({ ref, ...o })}`),

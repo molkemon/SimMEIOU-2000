@@ -190,7 +190,7 @@ struct Start {
     std::unique_ptr<Doc> winds;                         // map/trade_winds.txt: sea province = direction
     int32_t equator_y = 0, min_latitude = -90000, max_latitude = 90000, wind_strength = 0;      // of the map image and TRADE_WIND_STRENGTH, thousandths but for equator_y
     int32_t overseas_distance = 150000;                 // OVERSEAS_DISTANCE, thousandths
-    int32_t min_nationalism = -30000, max_nationalism = 30000, years_of_nationalism = 30000, first_tech = 2000, ahead_bonus = 0, fort_per_dev = 50000, overextension = 1000;       // defines
+    int32_t min_nationalism = -30000, max_nationalism = 30000, years_of_nationalism = 30000, first_tech = 2000, ahead_bonus = 0, fort_per_dev = 50000, overextension = 1000, monarchy_penalty = 0;       // defines
     MapData map;
     Defs defs;
     std::vector<Province> provinces;                    // by id

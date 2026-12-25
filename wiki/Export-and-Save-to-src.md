@@ -10,6 +10,10 @@ You like your numbers. Now they have to get into MEIOU. There are two ways, and 
 
 **Why so strict?** So that nobody else can change your files, and nothing from a stranger's branch lands in them by accident.
 
+## The patch of a whole version
+**What this version changed** in *Check & export* compares the version of run A with another one, for example a pull request with `v3.0-dev`, and gives you the difference as a patch for `git apply`.
+It holds the script files the simulation reads (`common`, `events`, `history` and so on), without the result files of a sim (`00-POP_Init`) and without texts and interface.
+
 ## Save to src
 The button writes the changed numbers into your MEIOU folder, exactly where they stand in the script. It appears only when **all four** are true:
 1. you sit at the PC that runs SimMEIOU,

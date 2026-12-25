@@ -4,7 +4,7 @@
 
 ## What do you want to see?
 Top left is the **value** on the map. Click one of the buttons (*Food price*, *Urbanisation*, *Industry size* ...), or type a name from the script into the box. You can also calculate:
-`Class_Wealth / Class_Total` is savings per 1000 people. The star keeps your own formula as a button. What the names mean: [Glossary](Glossary.md).
+`SF_Wealth / SF_Total` is the savings of 1000 peasants. The star keeps your own formula as a button. What the names mean: [Glossary](Glossary.md).
 
 *Political ...* shows owners, cultures, religions, terrain or trade nodes instead.
 

@@ -22,6 +22,17 @@ async function prepare(geo: Geo, world: World, ref: string, dark: boolean): Prom
   if (s.key !== key) { s.key = key; s.e.setTheme(THEMES[dark ? 'dark' : 'light']); await s.e.setImage('bg', api.mapUrl(ref, dark ? 'bg_dark.webp' : 'bg_light.webp')).catch(() => {}) }
   return s.e
 }
+/** A still map as a picture of its own. mid: what stands in the middle, in map columns and rows. */
+export function still(geo: Geo, world: World, ref: string, dark: boolean, fill: (slots: number) => Uint8Array | null, w: number, h: number, mid = { x: 2950, y: 980 }): Promise<HTMLCanvasElement> {
+  const job = chain.then(async () => {
+    const e = await prepare(geo, world, ref, dark), f = fill(e.slots), c = document.createElement('canvas')
+    e.resize(w, h, 1); if (f) e.setFill({ a: f }); e.cam = { ...mid, z: Math.max(w / geo.width, h / 1750) }
+    c.width = w; c.height = h; e.paint(); c.getContext('2d')!.drawImage(e.canvas, 0, 0)
+    return c
+  })
+  chain = job.then(() => {}, () => {})
+  return job
+}
 interface Props { geo: Geo | undefined; world: World | undefined; refId: string; fill: (slots: number) => Uint8Array | null; stamp: unknown; label: string; onClick?: () => void; height?: number }
 /** A small still map of the whole world. */
 export function MiniMap({ geo, world, refId, fill, stamp, label, onClick, height = 150 }: Props) {

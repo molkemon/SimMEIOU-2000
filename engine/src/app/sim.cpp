@@ -138,6 +138,7 @@ void Sim::run() {
     startup();
     ops->gameStarted();
     if (!opt_.state.empty()) loadState(opt_.state);
+    if (!world.neighbors.empty()) (void)harbourOf(world, 1);                 // with the development of the first day
     const Id done = sym.varOfKey("iter");
     const int32_t before = opt_.state.empty() || done == NONE ? 0 : machine->var(aaa_, done) / 1000;      // `iters` counts from the first one of the game
     const Id iterMax = sym.varOfKey("iter_max"), iterVar = sym.varOfKey("iter");

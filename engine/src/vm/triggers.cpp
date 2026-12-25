@@ -270,15 +270,13 @@ constexpr int32_t FAR = 1 << 30;
 // Trade range, measured in the running game: the asking province is no further than the country's range (1 pixel per unit)
 //  - from the nearest cored province of the country, in a straight line, or
 //  - by sea from one of its cored ports: from the port to the sea province it faces, from sea province to sea province, to the port of the asking
-//    province (what each step costs: Filler::seaCosts). If that has none, to the first port in the list of its owner (13 of 13 cases); the land behind it costs nothing (that opens inland
-//    China once YUA owns the coast).
+//    province (what each step costs: Filler::seaCosts). A province without a port is reached through harbourOf(), and the land behind it costs nothing.
 const World::Reach& reach(const World& w, Ent c) {
     if (w.reach.empty()) w.reach.resize(static_cast<size_t>(w.nCountry));
     World::Reach& r = w.reach[static_cast<size_t>(c - w.nProv)];
     if (r.epoch == w.epoch) return r;
     r.epoch = w.epoch;
     r.line.assign(static_cast<size_t>(w.nProv), -1);
-    r.owner.assign(static_cast<size_t>(w.nCountry), -1);
     r.sea.assign(static_cast<size_t>(w.nProv), FAR);
     std::vector<std::pair<int32_t, Ent>> heap;
     const auto later = [](const auto& a, const auto& b) { return a > b; };
@@ -314,12 +312,8 @@ bool provinceInRange(const World& w, WorldOps& ops, Ent prov, Ent c) {
         const int32_t x = p.hasPort && p.seaZone != NONE ? r.sea[static_cast<size_t>(p.seaZone)] : FAR;
         return x < FAR ? x + w.portIn[static_cast<size_t>(e)] : FAR;
     };
-    if (to.hasPort) return landing(prov) <= range;
-    if (to.owner == NONE) return false;
-    int32_t& best = r.owner[static_cast<size_t>(to.owner - w.nProv)];
-    if (best < 0) { best = FAR; for (const Ent e : w.c(to.owner).owned) if (w.p(e).hasPort) { best = landing(e); break; }
-    }
-    return best <= range;
+    const Ent port = to.hasPort ? prov : to.owner == NONE ? NONE : harbourOf(w, prov);
+    return port != NONE && landing(port) <= range;
 }
 
 bool ask(const World& w, WorldOps& ops, const TrigRec& t, Ent e, Ent who) {

@@ -16,6 +16,8 @@ import { Allowance, doneIn, queueRun, refreshQueue, startsIn } from '../ui/Queue
 import { HelpLink } from '../ui/HelpLink'
 import { isLocalRef, SaveButton } from '../ui/Save'
 import { defaultRun } from '../ui/Slots'
+import { useAgainst, VersionHead, VersionList } from '../ui/Versions'
+import { useVersionChanges } from '../state/versions'
 import { phaseName, shortRef, SourceField, usePreparing, useSourceOf } from '../ui/SourcePicker'
 import { KnobList, type Sort } from './build/Knobs'
 import { Literals } from './build/Literals'
@@ -44,7 +46,14 @@ function ChangeList({ knobs }: { knobs: Knob[] }) {
   })}</ul>
 }
 
-function Tray({ knobs }: { knobs: Knob[] }) {
+/** What the chosen version has set differently than run A, or than what it was made from. */
+function Versus({ source, against }: { source: string; against: ReturnType<typeof useAgainst> }) {
+  const [, setQ] = useText('kq'), [, setTab] = useParam('bt', tabC, 'knobs'), [, setGroup] = useText('kg')
+  if (!against.base) return null
+  return <div className="f"><VersionHead id={source} bases={against.bases} base={against.base} pick={against.pick} /><VersionList key={source + against.base.id} id={source} against={against.base} onKnob={l => { setTab(null); setGroup(null); setQ(l) }} /></div>
+}
+
+function Tray({ knobs, against }: { knobs: Knob[]; against: ReturnType<typeof useAgainst> }) {
   const d = draft.use(), patches = usePatches(d.ref).data, dice = useQuery({ queryKey: ['seeds'], queryFn: () => api.seeds(), staleTime: Infinity }).data ?? [], src = useSourceOf(d.ref), based = useRun(d.base_run ?? ''), [wait, setWait] = useState(false), climate = useClimates(d.ref)?.find(c => c.id === d.climate && !c.default), me = useMe().data, on = d.patches ?? patches?.filter(p => p.default).map(p => p.id) ?? [], ch = Object.entries(d.changes), numbers = useNumbers(d.ref, ch.map(c => c[0]))
   // a run that failed is nothing to compare with: the one before it is
   useEffect(() => { if (based && /^(failed|cancelled)$/.test(based.state)) draft.set({ base_run: based.base_run }) }, [based])
@@ -67,6 +76,7 @@ function Tray({ knobs }: { knobs: Knob[] }) {
       <label className="f">Name<input type="text" value={d.name} placeholder={auto} maxLength={120} onChange={e => draft.set({ name: e.target.value })} /></label>
       <div className="f"><span>Source</span><SourceField value={d.ref} onChange={ref => draft.set({ ref, base_run: undefined })} />
         {based && <small>Continues “{based.name}”: when it is done you can compare the two. <button type="button" className="lnk" onClick={() => draft.set({ base_run: undefined })}>Forget</button></small>}</div>
+      {d.ref && <Versus source={d.ref} against={against} />}
       <div className="f"><span>Changes{ch.length > 0 && <i>{ch.length}</i>}{ch.length > 0 && <button type="button" className="lnk" onClick={() => { const old = d.changes; draft.set({ changes: {} }); toast('All changes removed', 'info', { label: 'Undo', run: () => draft.set({ changes: old }) }) }}>Remove all</button>}</span>
         {!ch.length ? <p className="hintline">{climate ? `Only the climate: ${climate.label}. No number changed by hand.` : 'Nothing changed yet. Move a knob, or queue the source as it is.'}</p> : <ChangeList knobs={knobs} />}</div>
       <div className="f"><span>Iterations</span><div className="row"><Num label="Iterations" value={d.iters} min={1} max={1000} step={10} width={70} onChange={v => draft.set({ iters: Math.round(v) })} />{[50, 150, 350, 600].map(n => <button type="button" key={n} title={lengthHint(n)} className={cx('pill', d.iters === n && 'on')} onClick={() => draft.set({ iters: n })}>{n}</button>)}</div><small>{lengthHint(d.iters)}</small></div>
@@ -131,10 +141,11 @@ function SweepForm({ k, knobs, onClose }: { k: Knob; knobs: Knob[]; onClose: () 
 const NO: Knob[] = []
 export default function BuildView() {
   const ref = draft.use(s => s.ref), nCh = draft.use(s => Object.keys(s.changes).length), runs = useRuns().data, sources = useSources().data, { data, error, isFetching } = useKnobs(ref)
-  const [tab, setTab] = useParam('bt', tabC, 'knobs'), [q, setQ] = useText('kq'), [group, setGroup] = useText('kg'), [sort, setSort] = useParam('ks', sortC, 'impact'), [only, setOnly] = useState(false), [sweep, setSweep] = useState<Knob | null>(null)
+  const [tab, setTab] = useParam('bt', tabC, 'knobs'), [q, setQ] = useText('kq'), [group, setGroup] = useText('kg'), [sort, setSort] = useParam('ks', sortC, 'impact'), [only, setOnly] = useState(false), [moved, setMoved] = useState(false), [sweep, setSweep] = useState<Knob | null>(null)
   // a first visit starts from the version everybody works on, whatever other branches and runs there are
   const std = useQuery({ queryKey: ['status'], queryFn: () => api.status(), staleTime: 300_000 }), prep = usePreparing(ref), waiting = !!(prep && !prep.error && prep.phase !== 'map')
   useEffect(() => { if (!ref && sources && !std.isLoading) { const r = sources.items.find(s => s.id === std.data?.base_ref)?.id ?? defaultRun(runs)?.ref ?? sources.items.find(s => s.kind === 'remote_branch')?.id; if (r) draft.set({ ref: r }) } }, [ref, runs, sources, std.data, std.isLoading])
+  const against = useAgainst(ref), ver = useVersionChanges(ref, against.base?.id ?? '').data, versus = useMemo(() => new Map(ver?.knobs.map(m => [m.knob.id, m])), [ver])
   const count = useMemo(() => { const m = new Map<string, number>(); for (const k of data?.knobs ?? []) m.set(k.group, (m.get(k.group) ?? 0) + 1); return m }, [data])
   return (
     <main className="build">
@@ -142,16 +153,16 @@ export default function BuildView() {
         <div className="bbar">
           <div className="tabs" role="tablist"><button type="button" role="tab" aria-selected={tab === 'knobs'} onClick={() => setTab('knobs')}>Knobs<i>{data?.knobs.length}</i></button><button type="button" role="tab" aria-selected={tab === 'numbers'} onClick={() => setTab('numbers')}>Every number</button></div>
           <SearchBox value={q} onChange={v => setQ(v)} placeholder={tab === 'knobs' ? 'What do you want to move? For example: peasants food' : 'Search the script: key, event, file or value'} />
-          {tab === 'knobs' && <><Sel label="Sort by" value={sort} onChange={setSort} options={[{ id: 'impact', label: 'Most impact first' }, { id: 'edits', label: 'Most often changed' }, { id: 'recent', label: 'Changed last' }, { id: 'name', label: 'By name' }]} /><Tick checked={only} onChange={setOnly}>Changed ({nCh})</Tick></>}<HelpLink page="Changing-numbers" what="changing numbers" />
+          {tab === 'knobs' && <><Sel label="Sort by" value={sort} onChange={setSort} options={[{ id: 'impact', label: 'Most impact first' }, { id: 'edits', label: 'Most often changed' }, { id: 'recent', label: 'Changed last' }, { id: 'name', label: 'By name' }]} /><Tick checked={only} onChange={setOnly}>Changed ({nCh})</Tick>{versus.size > 0 && <Tick checked={moved} title={`Only the knobs this version has set differently than ${against.base!.label}`} onChange={setMoved}>Different ({versus.size})</Tick>}</>}<HelpLink page="Changing-numbers" what="changing numbers" />
         </div>
         {tab === 'numbers' ? <Literals source={ref} knobs={data?.knobs ?? NO} q={q} waiting={waiting ? phaseName(prep) || 'Reading the script' : ''} /> : (
           <div className="bknobs">
             <nav aria-label="Groups"><button type="button" className={cx(!group && 'on')} onClick={() => setGroup(null)}>All<i>{data?.knobs.length}</i></button>{data?.groups.map(g => <button type="button" key={g.id} title={g.description} className={cx(group === g.id && 'on')} onClick={() => setGroup(g.id)}>{g.label}<i>{count.get(g.id) ?? 0}</i></button>)}</nav>
-            <div className={cx('scroll', isFetching && data && 'dim')}>{prep?.error && !data ? <Empty title="This version could not be read">{prep.error}</Empty> : error ? <Empty title="The knobs could not be loaded">{error.message}</Empty> : !data ? <div className="center"><Busy>{prep && !prep.error ? `${phaseName(prep)}. The knobs come with the script of this version` : ref || !sources ? 'Loading knobs' : 'Choose a source'}</Busy></div> : <KnobList groups={data.groups} knobs={data.knobs} q={q} group={group} sort={sort} onlyChanged={only} source={ref} onSweep={setSweep} onNumbers={() => setTab('numbers')} />}</div>
+            <div className={cx('scroll', isFetching && data && 'dim')}>{prep?.error && !data ? <Empty title="This version could not be read">{prep.error}</Empty> : error ? <Empty title="The knobs could not be loaded">{error.message}</Empty> : !data ? <div className="center"><Busy>{prep && !prep.error ? `${phaseName(prep)}. The knobs come with the script of this version` : ref || !sources ? 'Loading knobs' : 'Choose a source'}</Busy></div> : <KnobList groups={data.groups} knobs={data.knobs} q={q} group={group} sort={sort} onlyChanged={only} versus={versus} onlyMoved={moved && versus.size > 0} than={against.base?.id.startsWith('run:') ? 'A' : against.base?.label ?? ''} source={ref} onSweep={setSweep} onNumbers={() => setTab('numbers')} />}</div>
           </div>
         )}
       </div>
-      <Tray knobs={data?.knobs ?? []} />
+      <Tray knobs={data?.knobs ?? []} against={against} />
       {sweep && <SweepForm k={sweep} knobs={data?.knobs ?? []} onClose={() => setSweep(null)} />}
     </main>
   )

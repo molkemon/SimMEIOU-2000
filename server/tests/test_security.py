@@ -14,7 +14,7 @@ JSON = {'Content-Type': 'application/json'}
 
 # ---- login
 def test_login(lab):
-    code = lab.core.auth.invite('Ann')
+    code = lab.core.auth.admit('Ann')
     c = lab.anonymous()
     for path in ('/me', '/runs', '/sources', '/queue', '/status', '/queue/events', '/static?ref=x', '/nothing'):
         assert c.get(path).status_code == 401
@@ -54,7 +54,7 @@ def test_closed_door(lab):
 
 def test_open_door(make_lab):
     lab = make_lab(open=True)
-    code, c = lab.core.auth.invite('Bea'), lab.anonymous()
+    code, c = lab.core.auth.admit('Bea'), lab.anonymous()
     assert c.read('/login') == {'open': True} and c.get('/runs').status_code == 401
     r = knock(c, ' Ann ')
     assert r.json() == {'name': 'Ann', 'admin': False} and 'max-age=31536000' in r.headers['set-cookie'].lower()
@@ -72,7 +72,7 @@ def test_open_door(make_lab):
     t = lab.anonymous()
     t.headers['Authorization'] = f'Bearer {token}'
     assert t.get('/me').status_code == 200
-    lab.core.cfg.open = False                                                   # closed again: guests are out, the invited stay
+    lab.core.cfg.open = False                                                   # closed again: guests are out, those with a code stay
     assert c.get('/me').status_code == 401 and t.get('/me').status_code == 401 and x.get('/me').status_code == 200
     lab.core.cfg.open = True
     assert c.get('/me').status_code == 200
@@ -82,10 +82,10 @@ def test_open_door(make_lab):
 
 def test_nicknames(lab):
     for name in ('molkemon', 'xX_Dude_Xx', '_foo_', '[MEIOU] Bob', 'J\u00f6rg', "O'Neil", 'Mr. T!', '\u041c\u0438\u0448\u0430', '7'):
-        assert lab.core.auth.invite(name)
+        assert lab.core.auth.admit(name)
     for name in ('', '_', '__', ' a', 'a ', '=1+1', '+a', '-a', '@a', '<b>a', 'a"b', 'a\nb', 'a\n', 'a\u202eb', 'a\x00', 'a/b', 'x' * 41):
         with pytest.raises(Fail):
-            lab.core.auth.invite(name)
+            lab.core.auth.admit(name)
 
 
 def test_open_door_has_a_brake(make_lab):
@@ -98,7 +98,7 @@ def test_open_door_has_a_brake(make_lab):
 def test_new_code_ends_old_sessions(lab):
     c = lab.public('Ann')
     c.read('/me')
-    lab.core.auth.invite('Ann')
+    lab.core.auth.admit('Ann')
     assert c.get('/me').status_code == 401
 
 
@@ -109,7 +109,7 @@ def test_owner_has_no_code(lab):
 
 
 def test_guessing_is_slowed_down(lab):
-    code = lab.core.auth.invite('Ann')
+    code = lab.core.auth.admit('Ann')
     c = lab.anonymous()
 
     def attempt(ip, code='x'):
@@ -166,7 +166,7 @@ def test_tunnel_pointed_at_the_wrong_port(lab):
 
 def test_public_origin(make_lab):
     lab = make_lab(public_origin='https://sim.example.org')
-    p, code = lab.cfg.public_port, lab.core.auth.invite('Ann')
+    p, code = lab.cfg.public_port, lab.core.auth.admit('Ann')
     host = {'Host': 'sim.example.org'}
     body = json.dumps({'name': 'Ann', 'code': code}).encode()
     assert raw(p, 'GET', '/api/me', host)[0] == 401 and raw(p, 'GET', '/api/me', {'Host': f'127.0.0.1:{p}'})[0] == 421

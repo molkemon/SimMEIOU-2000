@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import type { GeoScope, KeyInfo } from '../api/types'
 import { signedPct } from '../lib/format'
-import { PRESETS, TEXT_FIELDS } from '../lib/keys'
+import { SAVINGS, PRESETS, TEXT_FIELDS } from '../lib/keys'
 import { change } from '../lib/movers'
 import { list as listC, number, oneOf } from '../lib/url'
 import { type Ctx, isEnsemble, type Pair, SCOPES, seedsOf, type Side, snap, useAllKeys, useColumnVersion, usePairs, useRuns, useSide, useSideOf, useWorld } from '../state/data'
@@ -28,7 +28,7 @@ import { goodsOf, goodsTable, industriesOf, industryTable } from './tables/entit
 type What = GeoScope | 'good' | 'industry'
 type Show = 'a' | 'b' | 'ab' | 'all'
 const whatC = oneOf<What>('province', 'area', 'region', 'superregion', 'continent', 'trade_node', 'country', 'good', 'industry'), showC = oneOf<Show>('a', 'b', 'ab', 'all'), exprsC = { read: (s: string) => s.split(' ; ').filter(Boolean), write: (v: string[]) => v.join(' ; ') }
-const DEFAULT = ['Class_Total', 'Class_Total * 1000 / km2', '100 * Class_Urban / Class_Total', 'Class_Wealth / Class_Total', 'TN_ProvPrc1', 'ProdT_Size']
+const DEFAULT = ['Class_Total', 'Class_Total * 1000 / km2', '100 * Class_Urban / Class_Total', `${SAVINGS} / Class_Total`, 'TN_ProvPrc1', 'ProdT_Size']
 const WHAT: { id: What; one: string; many: string }[] = [...SCOPES, { id: 'good', one: 'Good', many: 'Goods' }, { id: 'industry', one: 'Industry', many: 'Industries' }]
 const TEXTS: Partial<Record<What, string[]>> = { province: ['owner', 'region'], area: ['region'], region: ['continent'], country: ['continent'] }
 

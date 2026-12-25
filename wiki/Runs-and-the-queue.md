@@ -5,6 +5,8 @@
 ## Runs
 **Runs** lists everything that was simulated. Click one to see its settings, the changed numbers and a few curves of the world. While it runs, the curves grow. When it is done, the health checks stand at the top in one line.
 
+*This version* lists what its branch or pull request has changed against run A, or against `v3.0-dev`. *Changed in SimMEIOU* are the numbers somebody turned by hand for this run.
+
 **Table** shows one line per run with its changes and results, and how far they are from run A. Sort it when you have many.
 
 - **A** and **B**: every view shows run A. If B is set too, you can compare. The small buttons in the list put a run into a slot, `X` swaps them.

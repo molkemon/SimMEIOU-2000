@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api } from '../../api'
 import { axis, fmt, lit, steady } from '../../lib/format'
-import { PRESETS } from '../../lib/keys'
+import { SAVINGS, PRESETS } from '../../lib/keys'
 import { targetName } from '../../lib/number'
 import { critical } from '../../lib/signal'
 import { linearTicks } from '../../lib/scales'
@@ -24,7 +24,7 @@ import { tally } from '../../ui/Checks'
 import { SourceName } from '../../ui/SourcePicker'
 import { KeyInput } from '../../ui/KeyInput'
 
-const METRICS: [string, string][] = [['Food price', 'TN_ProvPrc1'], ['Consumer products price', 'TN_ProvPrc21'], ['Savings per 1000 people', 'Class_Wealth / Class_Total'], ['Industry size', 'ProdT_Size'], ['Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1']]
+const METRICS: [string, string][] = [['Food price', 'TN_ProvPrc1'], ['Consumer products price', 'TN_ProvPrc21'], ['Savings per 1000 people', `${SAVINGS} / Class_Total`], ['Industry size', 'ProdT_Size'], ['Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1']]
 /** Steps of one hue from faint to strong: the runs of a sweep are ordered. */
 const step = (i: number, n: number) => `color-mix(in oklab, var(--a) ${Math.round(30 + (70 * i) / Math.max(1, n - 1))}%, var(--ink3))`
 

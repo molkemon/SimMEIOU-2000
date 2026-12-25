@@ -59,6 +59,7 @@ class Jobs:
         self.runs_dir.mkdir(parents=True, exist_ok=True)
         self.work, self.waiting = {}, {}                        # result key -> Work; run id -> Task that prepares it
         self.shared_tasks, self.prep_state, self.held = {}, {}, {}
+        self.background, self.starting = set(), set()           # tasks: work nobody waits for; processes that are being started
         self.listeners = {}                                     # topic -> queues
         self.wake, self.ready = asyncio.Event(), asyncio.Event()
         self.engine = {'engine': 'unknown', 'version': '0', 'params': False}
@@ -100,7 +101,8 @@ class Jobs:
             try:
                 p = await self.spawn(self.command(['version'], self.trees.tmp, self.trees.src), self.memory(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, **FLAGS)
                 try:
-                    out, err = await asyncio.wait_for(p.communicate(), 60)
+                    async with asyncio.timeout(60):
+                        out, err = await p.communicate()
                 finally:
                     await self.end(p)
                 if self.sandbox and p.returncode:               # some systems do not allow it to normal users
@@ -125,12 +127,14 @@ class Jobs:
     async def stop(self):
         """ends every process; interrupted runs stay "running" in the database, which start() turns into waiting ones"""
         self.close_streams()
-        tasks = [self.loop_task, self.reread_task, *self.waiting.values(), *self.shared_tasks.values(), *(w.task for w in self.work.values())]
+        tasks = [self.loop_task, self.reread_task, *self.waiting.values(), *self.background, *self.shared_tasks.values(), *(w.task for w in self.work.values())]
         for t in tasks:
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         if self.cleaning:
             await asyncio.gather(self.cleaning, return_exceptions=True)
+        while self.starting:                                # who ends the event loop cancels all that is left, see spawn()
+            await asyncio.wait(self.starting)
 
     def close_streams(self):
         self.closing = True
@@ -530,7 +534,8 @@ class Jobs:
     async def process(self, cmd, what, timeout=WORKER_SECONDS):
         p = await self.spawn(cmd, WORKER_MEMORY.get(what.split()[-1], self.memory()), stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(ROOT / 'server'), **FLAGS)
         try:
-            out, err = await asyncio.wait_for(p.communicate(), timeout)
+            async with asyncio.timeout(timeout):
+                out, err = await p.communicate()
         except asyncio.TimeoutError:
             raise Fail(422, 'reading this source took too long') from None
         finally:
@@ -544,20 +549,26 @@ class Jobs:
     async def spawn(self, cmd, memory, creationflags=0, **kw):
         """a process that reads untrusted files; `memory` is for Windows, elsewhere the limits are part of the command. See end()"""
         kw = {'stdin': subprocess.DEVNULL, 'env': self.env(), **kw}
-        if not WINDOWS:                                     # a process group of its own, which end() can end as a whole
-            start = asyncio.ensure_future(asyncio.create_subprocess_exec(*cmd, **{**kw, 'start_new_session': True}))
-            try:
-                return await asyncio.shield(start)
-            except asyncio.CancelledError:                  # it runs already, and nobody else would end it
-                with suppress(OSError):
-                    await self.end(await start)
-                raise
         job = None
+        if WINDOWS:
+            try:
+                job = winjob.Job(memory)
+            except (OSError, AttributeError) as e:
+                log.warning('no memory limit for %s: %r', Path(cmd[0]).name, e)
+            kw['creationflags'] = creationflags | (winjob.SUSPENDED if job else 0)
+        else:                                               # a process group of its own, which end() can end as a whole
+            kw['start_new_session'] = True
+        start = asyncio.ensure_future(asyncio.create_subprocess_exec(*cmd, **kw))
+        self.starting.add(start)                            # never cancelled, nor the tasks asyncio has for it: Python 3.11 waits for ever then
+        start.add_done_callback(self.starting.discard)
         try:
-            job = winjob.Job(memory)
-        except (OSError, AttributeError) as e:
-            log.warning('no memory limit for %s: %r', Path(cmd[0]).name, e)
-        p = await asyncio.create_subprocess_exec(*cmd, creationflags=creationflags | (winjob.SUSPENDED if job else 0), **kw)
+            p = await asyncio.shield(start)
+        except asyncio.CancelledError:                      # it runs already, and nobody else would end it
+            with suppress(OSError):
+                p = await start
+                p.job = job
+                await self.end(p)
+            raise
         p.job = job
         if job:
             try:
@@ -724,15 +735,16 @@ class Jobs:
 
     async def loop(self):
         await self.ask_engine()
-        while True:
+        while not self.closing:
             self.wake.clear()
             try:
                 while not self.idle and self.paused() != 'all' and len(self.work) < self.cfg.parallel and self.start_next():
                     pass
             except Exception:
                 log.exception('queue')
-            with suppress(asyncio.TimeoutError):
-                await asyncio.wait_for(self.wake.wait(), 30)
+            with suppress(asyncio.TimeoutError):            # asyncio.wait_for of Python 3.11 can lose a cancel(): stop() would wait for ever
+                async with asyncio.timeout(30):
+                    await self.wake.wait()
 
     def queued(self):
         """waiting runs as queue jobs"""
@@ -943,16 +955,22 @@ class Jobs:
             with suppress(ProcessLookupError):
                 p.terminate()
             try:
-                await asyncio.wait_for(p.wait(), 3)
+                async with asyncio.timeout(3):
+                    await p.wait()
             except (asyncio.TimeoutError, asyncio.CancelledError):
                 with suppress(ProcessLookupError):
                     p.kill()
+                self.end_group(p)                           # before the wait: with Python 3.11 it lasts until nobody holds the pipes any more
                 await p.wait()
+        self.end_group(p)
+        if job := getattr(p, 'job', None):
+            job.close()
+
+    @staticmethod
+    def end_group(p):
         if not WINDOWS:                                     # bubblewrap ended while it sets up leaves its second process waiting for ever
             with suppress(OSError):
                 os.killpg(p.pid, signal.SIGKILL)
-        if job := getattr(p, 'job', None):
-            job.close()
 
     def each(self, work, event, data):
         if event == 'progress':

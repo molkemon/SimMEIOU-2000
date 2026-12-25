@@ -50,8 +50,9 @@ Price is `TN_ProvPrc` and the number, supply `TN_ProvSply`, demand `TN_ProvDmnd`
 |---|---|
 | `Class_Total` | people, in thousands. `SF_Total` only peasants |
 | `Class_Urban` | people in towns, in thousands |
-| `Class_Wealth` | savings, in ducats (¤) |
-| `Class_Wealth / Class_Total` | savings per 1000 people |
+| `SF_Wealth`, `NM_Wealth`, `RE_Wealth` … | savings of a class, in ducats (¤) |
+| `Class_Wealth` | all savings **and** the fund for infrastructure (`Infra_Wealth`) in one number. For the money of the people add up the six classes |
+| `SF_Wealth / SF_Total` | savings per 1000 peasants |
 | `SF_FillLifeC` | how well the needs of the peasants are met. **0.825 is the line**: above it they grow, below it they shrink. Also for the other classes |
 | `Prov_NOLoy` | loyalty of the nobles |
 | `ProdT_Size` | size of all industries together, farms included |

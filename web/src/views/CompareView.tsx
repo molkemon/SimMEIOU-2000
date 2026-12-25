@@ -1,22 +1,19 @@
-import { useQuery } from '@tanstack/react-query'
 import { Dices, FileDiff, FlaskConical, Map as MapIcon, TriangleAlert } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { api } from '../api'
 import type { GeoScope, Literal, Run } from '../api/types'
-import { fmt, lit, scaled, signed, signedPct } from '../lib/format'
-import { LOG_NOTE, needs, WORLD } from '../lib/keys'
+import { fmt, lit, short, signed } from '../lib/format'
+import { LOG_NOTE } from '../lib/keys'
 import { numberName, targetName } from '../lib/number'
 import { cssAt } from '../lib/palettes'
-import { change } from '../lib/movers'
 import { NOISE } from '../lib/signal'
 import { number, oneOf } from '../lib/url'
 import { useGeo } from '../map/geo'
 import { MiniMap } from '../map/MiniMap'
 import { FAINT, fillOf, usePaint, useView } from '../map/values'
-import { busy, type Ctx, type Sides, SCOPES, seedCount, useAllKeys, useClimateName, useKnobs, useNumbers, usePairs, usePatches, useRun, useSide, useWorld } from '../state/data'
+import { busy, type Ctx, type Sides, SCOPES, seedCount, useAllKeys, useClimateName, useKnobs, useNumbers, usePatches, useRun, useSide, useWorld } from '../state/data'
 import { cloneRun, draft, specOfRun } from '../state/draft'
 import { type Judged, useCourses, useSignals } from '../state/ensemble'
-import { whenRead } from '../state/ready'
 import { go, setParams, useParam, useText } from '../state/router'
 import { fail, isDark, toast, ui } from '../state/store'
 import { Badge, Bar, Btn, Busy, cx, Empty, SearchBox, Seg, Sel, Tick, useSize } from '../ui/base'
@@ -26,7 +23,7 @@ import { type Line, LineChart } from '../ui/Chart'
 import { HelpLink } from '../ui/HelpLink'
 import { KeepCourse, missing } from '../ui/Keep'
 import { KeyInput } from '../ui/KeyInput'
-import { Mark, NoiseBar, useNoiseMode } from '../ui/Noise'
+import { NoiseBar, useNoiseMode } from '../ui/Noise'
 import { flyTo } from '../ui/Palette'
 import { refreshQueue } from '../ui/Queue'
 import { ownChanges, SaveButton } from '../ui/Save'
@@ -34,6 +31,9 @@ import { RunMenu, useSides } from '../ui/Slots'
 import { Snippet } from '../ui/Source'
 import { SourceName } from '../ui/SourcePicker'
 import { Movers } from './compare/Movers'
+import { Infographic } from './compare/Share'
+import { FoldAll, useWorldValues, WorldTable } from './compare/World'
+import { filesOf, sameFiles, useVersionDiff } from '../state/versions'
 import { titleOf, unitOf } from './MapView'
 
 /** Something that answers to most knobs, and that everybody knows. */
@@ -44,10 +44,11 @@ function Settings({ a, b }: { a: Run; b: Run }) {
   const climate = useClimateName(), knobs = useKnobs(b.ref).data?.knobs, patches = usePatches(b.ref).data, numbers = useNumbers(b.ref, [...a.overrides, ...b.overrides].map(o => o.target))
   const oa = new Map(a.overrides.map(o => [o.target, o])), ob = new Map(b.overrides.map(o => [o.target, o])), seeds = (r: Run) => (Array.isArray(r.seeds) ? r.seeds.join(', ') : String(r.seeds ?? r.seed)), show = (t: string, o?: { op: string; value: number }) => { if (o) return `${o.op === 'scale' ? '×' : ''}${lit(o.value)}`; const was = targetName(t, knobs, numbers).was; return was == null ? 'default' : `${lit(was)} (default)` }
   const rows: [string, React.ReactNode, React.ReactNode, string?][] = []
-  if (a.ref !== b.ref || a.sha !== b.sha) rows.push(['Source', <SourceName key="a" id={a.ref} />, <SourceName key="b" id={b.ref} />])
+  if (a.ref !== b.ref || a.sha !== b.sha) { const same = a.ref === b.ref, name = (r: Run, k: string) => <Fragment key={k}><SourceName id={r.ref} />{same && <code> {short(r.sha)}</code>}</Fragment>; rows.push(['Source', name(a, 'a'), name(b, 'b')]) }
   const std = patches?.filter(p => p.default).map(p => p.id) ?? [], pa = a.patches ?? std, pb = b.patches ?? std
   for (const p of new Set([...pa, ...pb])) if (pa.includes(p) !== pb.includes(p)) rows.push([`Fix: ${patches?.find(x => x.id === p)?.title ?? p}`, pa.includes(p) ? 'on' : 'off', pb.includes(p) ? 'on' : 'off'])
   for (const t of new Set([...oa.keys(), ...ob.keys()])) if (show(t, oa.get(t)) !== show(t, ob.get(t))) { const n = targetName(t, knobs, numbers); rows.push([n.label, show(t, oa.get(t)), show(t, ob.get(t)), n.place]) }
+  if (a.engine && b.engine && a.engine !== b.engine) rows.push([`SimMEIOU`, ...[a, b].map(r => r.engine!.replace(/^\S+ /, '')) as [string, string], 'made with different versions of the program: run the older one again for a fair comparison'])
   if (a.iters !== b.iters) rows.push(['Iterations', a.iters, b.iters])
   if (seeds(a) !== seeds(b)) rows.push(['Seeds', seeds(a), seeds(b)])
   if ((a.rulers ?? 0) !== (b.rulers ?? 0)) rows.push(['First rulers', a.rulers || 'fixed set', b.rulers || 'fixed set'])
@@ -60,9 +61,9 @@ function Settings({ a, b }: { a: Run; b: Run }) {
 type Diff = Awaited<ReturnType<typeof api.sourceDiff>>['literals'][number]
 /** What the two versions themselves have different: numbers, lines, files. From here a number of A can be tried in B. */
 function SourceDiffPanel({ a, b }: { a: Run; b: Run }) {
-  const { data, error, isLoading } = useQuery({ queryKey: ['srcdiff', a.ref, a.sha, b.ref, b.sha], queryFn: () => whenRead(b.ref, () => whenRead(a.ref, () => api.sourceDiff(b.ref, a.ref))), enabled: a.ref !== b.ref, staleTime: Infinity }), [sel, setSel] = useState<string | null>(null), [on, setOn] = useState<ReadonlySet<string>>(new Set()), [q, setQ] = useState('')
-  const l = data?.literals ?? [], changed = l.filter(x => x.from != null && x.to != null), added = l.filter(x => x.from == null), gone = l.filter(x => x.to == null), cur = l.find(x => x.id === sel) ?? l[0], ref = cur?.to == null ? a.ref : b.ref, place = useNumbers(ref, cur ? [cur.id] : []).get(cur?.id ?? '')
-  if (a.ref === b.ref) return <p className="hintline">Both runs use the same source.</p>
+  const { data, error, isLoading } = useVersionDiff(sameFiles(a, b) ? '' : filesOf(b), filesOf(a)), [sel, setSel] = useState<string | null>(null), [on, setOn] = useState<ReadonlySet<string>>(new Set()), [q, setQ] = useState('')
+  const l = data?.literals ?? [], changed = l.filter(x => x.from != null && x.to != null), added = l.filter(x => x.from == null), gone = l.filter(x => x.to == null), cur = l.find(x => x.id === sel) ?? l[0], ref = filesOf(cur?.to == null ? a : b), place = useNumbers(ref, cur ? [cur.id] : []).get(cur?.id ?? '')
+  if (sameFiles(a, b)) return <p className="hintline">Both runs use the same source.</p>
   if (error) return <p className="note bad">{error.message}</p>
   if (isLoading || !data) return <Busy>Comparing the sources</Busy>
   if (data.files.length === 0 || data.files.every(f => /00-POP_Init/.test(typeof f === 'string' ? f : f.file))) return <p className="note">Both versions have the same script. {data.files.length ? 'Only the files with the result of a sim differ (00-POP_Init), and the simulation does not read them.' : ''}</p>
@@ -115,9 +116,8 @@ export default function CompareView() {
   const [look, { w }] = useSize<HTMLElement>(), own = ui.use(s => s.presets)
   const ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), ref = A?.run.ref ?? '', dark = isDark(), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list]), world = useWorld(ref).data, geo = useGeo(ref).data, sides = useMemo<Sides>(() => ({ a: A, b: B }), [A, B])
   const [expr, setExpr] = useText('v', START), [scope, setScope] = useParam('g', scopeC, 'province'), [by, setBy] = useParam('mb', byC, 'diff'), [iter, setIter] = useParam<number | null>('it', number as never, null), [noise] = useNoiseMode()
-  const groups = useMemo(() => [...WORLD, ...(own.length ? [{ title: 'Your measures', hint: 'Marked with the star on the map', rows: own as { label: string; expr: string; unit?: string }[] }] : [])].map(g => ({ ...g, rows: g.rows.filter(m => needs(m.expr).every(k => keys.has(k))) })).filter(g => g.rows.length), [keys, own]), metrics = useMemo(() => groups.flatMap(g => g.rows), [groups]), exprs = metrics.map(m => m.expr)
   const base = useMemo(() => (world && A && keys.size > 30 ? { world, agg: null, sides, iter, keys } : null), [world, A, sides, iter, keys]), wctx = useMemo<Ctx | null>(() => (base ? { ...base, rows: base.world.whole } : null), [base]), ctx = useMemo<Ctx | null>(() => (base ? { ...base, rows: base.world.rows(scope) } : null), [base, scope])
-  const pairs = usePairs(exprs, wctx), wsig = useSignals(B ? exprs : [], B ? wctx : null), view = useView(world, expr, scope, null, sides, iter, by, keys), judged = useSignals(B && !view?.error ? [expr] : [], B ? ctx : null), sig = judged.of[0] ?? null
+  const values = useWorldValues(A, B, iter, wctx, keys, own), view = useView(world, expr, scope, null, sides, iter, by, keys), judged = useSignals(B && !view?.error ? [expr] : [], B ? ctx : null), sig = judged.of[0] ?? null
   const paint = usePaint(view, by, { kind: 'auto', pal: '', rev: false, lo: null, hi: null, dark }), [ca] = useCourses(A, [expr], keys, world), [cb] = useCourses(B, [expr], keys, world)
   if (!ids.a) return <NoRun>A comparison needs two runs: MEIOU as it is, and one with a change.</NoRun>
   if (!ids.b) return <main className="center"><div className="chooseb"><h2>Compare “{A?.run.name}” with …</h2>{ids.lostB && <p className="note bad">The run B of this address does not exist (any more), or its author has not shared it.</p>}<RunMenu value="" onPick={v => v && setParams({ b: v }, true)} /></div></main>
@@ -125,7 +125,7 @@ export default function CompareView() {
   const lines: Line[] = [{ id: 'a', name: 'A', color: 'var(--a)', values: ca.values, x: ca.x, band: ca.band }, { id: 'b', name: 'B', color: 'var(--b)', values: cb.values, x: cb.x, band: cb.band }].filter(l => l.values.length)
   // what exists only at the end of a run is no mistake while it runs, only early
   const going = [A.run, B.run].filter(busy), common = Math.min(A.run.iter, B.run.iter), uneven = !going.length && A.run.iter !== B.run.iter, short = !going.length && Math.max(A.run.iter, B.run.iter) < 150
-  const all = metrics.map((m, i) => { const a = pairs[i]?.a.values?.[0] ?? NaN, b = pairs[i]?.b?.values?.[0] ?? NaN; return { m, a, b, p: change(a, b), s: wsig.of[i]?.[0], error: pairs[i]?.a.error ?? pairs[i]?.b?.error } }), top = Math.max(0.02, ...all.filter(x => x.s !== NOISE && Number.isFinite(x.p)).map(x => Math.abs(x.p))), lost = all.filter(x => x.error), early = going.length > 0 && !!view?.error && / is only kept for the end /.test(view.error), empty = going.length > 0 && lost.length === all.length
+  const early = going.length > 0 && !!view?.error && / is only kept for the end /.test(view.error), empty = going.length > 0 && !values.loading && ![...values.of.values()].some(x => !x.error && Number.isFinite(x.a))
   return (
     <main className="compare scroll">
       <section>
@@ -134,16 +134,15 @@ export default function CompareView() {
         <Settings a={A.run} b={B.run} />{(ownChanges(A.run) || ownChanges(B.run)) && <div className="row take">{ownChanges(B.run) && <SaveButton small of={{ run: B.run }} label={here => (here ? 'Take B’s numbers' : 'Download B’s numbers')} what={() => ({ run: B.run })} />}{ownChanges(A.run) && <SaveButton small kind="ghost" of={{ run: A.run }} label={here => (here ? 'Take A’s numbers' : 'Download A’s numbers')} what={() => ({ run: A.run })} />}</div>}
       </section>
       <section>
-        <h2>{iter == null ? 'The world at the end' : `The world at iteration ${iter}`} <HelpLink page="Comparing-runs" what="comparing runs" /></h2>
+        <div className="row"><h2>{iter == null ? 'The world at the end' : `The world at iteration ${iter}`} <HelpLink page="Comparing-runs" what="comparing runs" /></h2><span className="tools2"><FoldAll v={values} /><Infographic a={A.run} b={B.run} v={values} iter={iter} world={world} geo={geo} ctx={base ? { ...base, rows: base.world.whole } : null} refId={ref} /></span></div>
         {iter != null && <p className="note"><span>Both runs after iteration {iter}. <button type="button" className="lnk" onClick={() => setIter(null, true)}>Back to the end</button></span></p>}
         {short && !uneven && iter == null && <p className="note">After {common} iterations prices still move. Good for the direction, not for the size.</p>}
         <Verdict id={B.run.id} against={A.run.id} />
         {empty ? <p className="hintline">The values of the whole world come with the last iteration.</p> : <>
-        <table className="vals big"><thead><tr><th>Measure</th><th><i className="ka" />A</th><th><i className="kb" />B</th><th>Change</th><th title="Could the dice alone have done this?">More than dice?</th></tr></thead>
-          {groups.filter(g => all.some(x => !x.error && g.rows.includes(x.m))).map(g => <tbody key={g.title}>{g.title && <tr className="gh"><th colSpan={5} title={g.hint}>{g.title}{g.hint && <small> {g.hint.toLowerCase()}</small>}</th></tr>}{all.filter(x => g.rows.includes(x.m) && !x.error).map(({ m, a, b, p, s }) => { const u = scaled([a, b], m.unit); return <tr key={m.expr} className={cx(m.expr === expr && 'on', s === NOISE && noise !== 'show' && 'faint')}><th><button type="button" className="lnk" onClick={() => setExpr(m.expr)}>{m.label}</button> <small>{u.unit}</small></th><td>{u.f(a)}</td><td>{u.f(b)}</td><td className="chg" title={`B − A: ${signed(b - a)}`}>{Number.isFinite(p) && s !== NOISE && <u className={p < 0 ? 'neg' : 'pos'} style={{ width: `${Math.min(1, Math.abs(p) / top) * 46}%` }} />}<span>{m.unit === '%' ? `${signed(b - a)} points` : a === 0 ? signed(b - a) : signedPct(p)}</span></td><td><Mark s={s} /></td></tr> })}</tbody>)}</table>
-        {lost.length > 0 && <p className="hintline">{lost.length} measures have no value there: they are only kept for the end of a run.</p>}
+        <WorldTable v={values} expr={expr} onPick={setExpr} />
+        {values.lost > 0 && <p className="hintline">{values.lost} measures have no value there: they are only kept for the end of a run.</p>}
         <p className="sighelp"><b>clear</b>: more than the dice can do, however small. <b>weak</b>: perhaps. <b>noise</b>: the dice do as much by themselves.</p>
-        <p className="row"><small>{wsig.text}</small><MoreSeeds a={A.run} b={B.run} judged={wsig} /></p>
+        <p className="row"><small>{values.judged.text}</small><MoreSeeds a={A.run} b={B.run} judged={values.judged} /></p>
         </>}
         <p className="hintline">{LOG_NOTE}</p>
       </section>

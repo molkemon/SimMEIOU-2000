@@ -146,6 +146,16 @@ def _(p):
 def _(p):
     p.go('compare', 15000, a='base', b='wheat', v='TN_ProvPrc1', g='superregion', mb='ratio')
 
+@shot('infographic', w=1200, h=2300, clip='#picture')
+def _(p):
+    p.go('compare', 15000, a='base', b='wheat')
+    p.click('text=Copy infographic', 25000)
+    p.pg.evaluate('''async () => {
+        const store = await caches.open('simmeiou-infographic'), blob = await (await store.match((await store.keys())[0])).blob(), img = new Image()
+        img.id = 'picture'; img.style.cssText = 'display: block; width: 1000px'; img.src = URL.createObjectURL(blob); await img.decode()
+        document.body.style.overflow = 'visible'; document.body.replaceChildren(img)
+    }''')
+
 @shot('noise', h=1150, clip='.compare .look')
 def _(p):
     p.go('compare', 15000, a='base', b='wheat', v='TN_ProvPrc23', g='superregion', mb='ratio')

@@ -123,7 +123,7 @@ def test_expiry_and_ends(lab):
     assert a.get('/me').status_code == 401
     lab.core.db.run('update tokens set expires=null')
     a.read('/me')
-    lab.core.auth.invite('Ann')                                                         # a new code: somebody may have the old one
+    lab.core.auth.admit('Ann')                                                         # a new code: somebody may have the old one
     assert a.get('/me').status_code == 401
     b = lab.token('Ann')
     lab.core.auth.revoke('Ann')

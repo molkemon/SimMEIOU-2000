@@ -425,14 +425,15 @@ void subjectsAndAnswers() {
     EQUAL(n.aaa("b"), 0);
 }
 
-// trade_range: a straight line to the asking province, the shorter way around the map, or by sea from port to port; land behind the owner's port is free
+// trade_range: a straight line to the asking province, the shorter way around the map, or by sea from port to port; land connected with the owner's port is free
 void tradeRanges() {
     Lab l("every_province = { limit = { trade_range = FRA } set_province_flag = near }");
     World& w = l.w;
     w.mapWidth = 5000;
     w.seaNeighbors.assign(static_cast<size_t>(w.nProv), {});
     const auto at = [&](Ent p, int x, int y) { w.p(p).x = x; w.p(p).y = y; };
-    const auto own = [&](Ent p, Ent c) { for (Ent k = w.nProv; k < w.entities(); ++k) { auto& o = w.c(k).owned; o.erase(std::remove(o.begin(), o.end(), p), o.end()); } w.p(p).owner = c; if (c != NONE) w.c(c).owned.push_back(p); };
+    const auto own = [&](Ent p, Ent c) { for (Ent k = w.nProv; k < w.entities(); ++k) { auto& o = w.c(k).owned; o.erase(std::remove(o.begin(), o.end(), p), o.end()); } w.p(p).owner = w.p(p).controller = c; if (c != NONE) w.c(c).owned.push_back(p); };
+    w.neighbors.assign(static_cast<size_t>(w.nProv), {});
     for (Ent p = 1; p < 10; ++p) { own(p, NONE); w.p(p).cores.clear(); w.p(p).hasPort = false; at(p, 2500, 1500); }
     // 1 belongs to FRA with a core, port on the sea 8, next to 9
     own(1, 14); w.p(1).cores = {14}; at(1, 10, 0); w.p(1).hasPort = true; w.p(1).seaZone = 8;
@@ -444,7 +445,9 @@ void tradeRanges() {
     at(7, 71, 80);                                   // 100.6: whole pixels count
     at(4, 4910, 0);                                  // around the edge of the map
     own(5, 15); at(5, 210, 60); w.p(5).hasPort = true; w.p(5).seaZone = 9;       // by sea: 10 + 80 + 2 = 92
-    own(6, 15); at(6, 900, 900);                     // inland, owner's port is 5
+    own(6, 15); at(6, 900, 900);                     // inland, connected with the ports 3 and 5: the more developed one counts
+    own(3, 15); w.p(3).hasPort = true; w.p(3).seaZone = 9; w.p(3).baseTax = 1000; w.portIn[3] = 500000; w.p(5).baseTax = 2000;
+    w.neighbors[6] = {3, 5}; w.neighbors[3] = {6}; w.neighbors[5] = {6};
     const auto near = [&] {
         ++w.epoch;
         l.run();
@@ -456,11 +459,39 @@ void tradeRanges() {
     CHECK(near() == "124567");
     // flags stay, so the shorter range is asked in a world of its own
     Lab k("every_province = { limit = { trade_range = FRA } set_province_flag = near }");
-    k.w.prov = w.prov; k.w.country = w.country; k.w.seaNeighbors = w.seaNeighbors; k.w.seaCost = w.seaCost; k.w.portOut = w.portOut; k.w.portIn = w.portIn; k.w.mapWidth = w.mapWidth; k.w.epoch = 7;
+    k.w.prov = w.prov; k.w.country = w.country; k.w.seaNeighbors = w.seaNeighbors; k.w.neighbors = w.neighbors; k.w.seaCost = w.seaCost; k.w.portOut = w.portOut; k.w.portIn = w.portIn; k.w.mapWidth = w.mapWidth; k.w.epoch = 7;
     dynamic_cast<test::Ops&>(*k.ops).range = 91999;
     k.run();
     const Id id = k.p.flags.find("p:near");
     CHECK(k.m->flag(1, id)); CHECK(!k.m->flag(2, id)); CHECK(!k.m->flag(5, id)); CHECK(!k.m->flag(6, id));
+    // an occupied province is cut off from the port, and so is one that touches no land of its owner
+    for (const bool occupied : {true, false}) {
+        Lab o("every_province = { limit = { trade_range = FRA } set_province_flag = near }");
+        o.w.prov = w.prov; o.w.country = w.country; o.w.seaNeighbors = w.seaNeighbors; o.w.neighbors = w.neighbors; o.w.seaCost = w.seaCost; o.w.portOut = w.portOut; o.w.portIn = w.portIn; o.w.mapWidth = w.mapWidth; o.w.epoch = 9;
+        if (occupied) o.w.p(6).controller = 14; else o.w.neighbors.assign(static_cast<size_t>(w.nProv), {});
+        o.run();
+        const Id flag = o.p.flags.find("p:near");
+        CHECK(o.m->flag(5, flag)); CHECK(!o.m->flag(6, flag));
+    }
+}
+
+// The port of inland provinces: most developed one of the connected land under one control; chosen when provinces change hands, not when development does;
+// at equal development the first one met on a walk that takes the last neighbour first
+void harbours() {
+    Lab l("set_variable = { which = a value = 1 }");
+    World& w = l.w;
+    for (Ent k = w.nProv; k < w.entities(); ++k) w.c(k).owned.clear();
+    w.c(14).owned = {1, 2, 3, 4};
+    for (Ent p = 1; p < 10; ++p) { w.p(p).owner = w.p(p).controller = p < 5 ? 14 : NONE; w.p(p).hasPort = p == 2 || p == 3; w.p(p).baseTax = 1000; w.p(p).baseProduction = w.p(p).baseManpower = 0; }
+    w.neighbors.assign(10, {}); w.neighbors[1] = {2, 3, 4}; w.neighbors[2] = {1}; w.neighbors[3] = {1}; w.neighbors[4] = {1};
+    ++w.epoch;
+    EQUAL(harbourOf(w, 1), 3); EQUAL(harbourOf(w, 4), 3);                    // a tie: 3 is taken before 2
+    w.p(2).baseTax = 5000; ++w.epoch;
+    EQUAL(harbourOf(w, 1), 3);                                               // development alone changes nothing
+    w.p(4).controller = 15; ++w.epoch;
+    EQUAL(harbourOf(w, 1), 2); EQUAL(harbourOf(w, 4), NONE);                 // the control of 4 did, and cuts it off
+    w.p(3).controller = 15; w.neighbors[3] = {1, 4}; w.neighbors[4] = {1, 3}; ++w.epoch;
+    EQUAL(harbourOf(w, 4), 3); EQUAL(harbourOf(w, 1), 2);                    // what the occupier holds is a piece of its own
 }
 
 // remove_opinion takes the value of one modifier of the history out of the pair, for the direction and the modifier named, and never below -200
@@ -492,5 +523,6 @@ int main() {
     subjectsAndAnswers();
     opinionsRemoved();
     tradeRanges();
+    harbours();
     return test::report("script");
 }

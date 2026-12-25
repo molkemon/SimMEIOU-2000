@@ -2,7 +2,7 @@
 request can move it to the other side.
 
 local    only this machine: no login, the owner's rights, folders and local branches
-public   what a tunnel or reverse proxy may point at: invite codes; local sources and their runs do not exist"""
+public   what a tunnel or reverse proxy may point at: a name, or a personal code; local sources and their runs do not exist"""
 import asyncio, json, logging, os, re, secrets, time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, suppress
@@ -377,7 +377,8 @@ async def listen(jobs, topic, wait=15):
     try:
         while not jobs.closing:
             try:
-                item = await asyncio.wait_for(q.get(), wait)
+                async with asyncio.timeout(wait):
+                    item = await q.get()
             except asyncio.TimeoutError:
                 yield None
                 continue
@@ -503,19 +504,18 @@ async def prepare(request, c):
             done.set()
     ready = c.trees.has(tree) and (c.local or c.trees.is_public(tree))
     t = asyncio.create_task(work())
-    background.add(t)
-    t.add_done_callback(background.discard)
+    c.jobs.background.add(t)
+    t.add_done_callback(c.jobs.background.discard)
     if c.may_run:
         c.sources.used(c.user['id'], s)
     if wait and not ready:
         with suppress(asyncio.TimeoutError):
-            await asyncio.wait_for(done.wait(), wait)
+            async with asyncio.timeout(wait):
+                await done.wait()
             ready = True                                            # what fails later is only the map
             if bad and not (await in_thread(c.sources.get, id, c.side))['prepared']:
                 raise bad[0]
     return JSONResponse({**s, 'prepared': ready}, 202)
-
-background = set()
 
 
 async def source_events(request, c):
@@ -557,6 +557,9 @@ async def source_events(request, c):
 async def source_diff(request, c):
     a = await c.tree(request.path_params['id'])
     b = await c.tree(request.query_params.get('against', ''))
+    if request.query_params.get('as') == 'patch':
+        data = await in_thread(exports.between, c.trees, b, a)
+        return Response(data, media_type='text/x-diff', headers={'Content-Disposition': 'attachment; filename="simmeiou-versions.patch"'})
 
     def work():
         fa, fb = c.trees.files(a), c.trees.files(b)
@@ -568,7 +571,8 @@ async def source_diff(request, c):
                 if f not in fa or f not in fb or skeleton(c.trees.read(a, f)) != skeleton(c.trees.read(b, f)):
                     script = True
                     break
-        return {'files': files, 'literals': out[:20000], 'script_changes': script}
+        n = {'changed': sum(x['from'] is not None and x['to'] is not None for x in out), 'new': sum(x['from'] is None for x in out), 'gone': sum(x['to'] is None for x in out)}
+        return {'files': files, 'literals': out[:20000], 'counts': n, 'script_changes': script}
     return await in_thread(work)
 
 
@@ -1143,9 +1147,13 @@ async def compare_table(request, c):
 
 
 async def compare_world(request, c):
-    """last world values of both sides with signal; keys empty = all, the largest relative differences first"""
+    """world values of both sides with signal, the last ones or those of `iter`; keys empty = all, the largest relative differences first"""
     parts = await sides(request, c)
-    ks = words(request, 'keys', 1000)
+    ks, it = words(request, 'keys', 1000), number(request, 'iter', 0, 10000)
+
+    def at(iters, world):
+        n = -1 if it is None else next((i for i in range(len(iters) - 1, -1, -1) if iters[i] <= it), 0)
+        return {k: v[n] for k, v in world.items() if v and v[n] is not None}
 
     def work():
         ends = []
@@ -1154,7 +1162,7 @@ async def compare_world(request, c):
                 ends.append((None, None))
                 continue
             many, dice = members_of(p[1])
-            ends.append(([{k: v[-1] for k, v in m.world()[1].items() if v and v[-1] is not None} for m in many], dice))
+            ends.append(([at(*m.world()) for m in many], dice))
         (ea, sa), (eb, sb), (e0, _) = ends
         names = [k for k in (ks or ea[0]) if all(k in x for x in ea + eb)]
         if not names:

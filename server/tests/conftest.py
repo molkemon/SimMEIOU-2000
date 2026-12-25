@@ -1,6 +1,6 @@
 """A small synthetic mod, a fake GitHub made of local repositories, and a server with both listeners on free ports.
 Nothing here needs MEIOU, EU4 or the network (tests that do are skipped unless SIMLAB_TEST_ONLINE=1)."""
-import asyncio, json, os, socket, subprocess, sys, threading, time
+import asyncio, copy, json, os, shutil, socket, subprocess, sys, threading, time
 from pathlib import Path
 
 import httpx
@@ -101,6 +101,13 @@ class Hub:
             f'repos/hidden/{REPO_NAME}': {'fork': True, 'private': True, 'name': REPO_NAME, 'owner': {'login': 'hidden'}, 'source': {'id': OFFICIAL_ID}},
         }
 
+    def copy(self, root):
+        shutil.copytree(self.root, root)
+        new = copy.copy(self)
+        new.root, new.work, new.official, new.calls = root, root / 'work', root / OFFICIAL_OWNER / f'{REPO_NAME}.git', []
+        new.sha, new.api = dict(self.sha), copy.deepcopy(self.api)
+        return new
+
     def bare(self, owner):
         p = self.root / owner / f'{REPO_NAME}.git'
         p.mkdir(parents=True)
@@ -130,10 +137,17 @@ class Hub:
 
 
 
+@pytest.fixture(scope='session')
+def first_hub(tmp_path_factory):
+    """made once: 45 calls of git, which take seconds on Windows"""
+    return Hub(tmp_path_factory.mktemp('first') / 'hub')
+
+
 @pytest.fixture
-def hub(tmp_path, monkeypatch):
+def hub(tmp_path, monkeypatch, first_hub):
+    """a copy for this test alone"""
     monkeypatch.setitem(gitio.ENV, 'GIT_ALLOW_PROTOCOL', 'https:file')
-    return Hub(tmp_path / 'hub')
+    return first_hub.copy(tmp_path / 'hub')
 
 
 def free_port():
@@ -238,14 +252,14 @@ class Lab:
 
     def public(self, name='Visitor', admin=False):
         c = self.anonymous()
-        c.post('/login', {'name': name, 'code': self.core.auth.invite(name, admin)})
+        c.post('/login', {'name': name, 'code': self.core.auth.admit(name, admin)})
         return c
 
     def token(self, name='Visitor', scopes=('read', 'run'), local=False):
         """a client that sends an API token of this user and nothing else"""
         users, auth = self.core.db, self.core.auth
         if name != self.cfg.owner and not users.one('select 1 from users where name=?', name):
-            auth.invite(name)
+            auth.admit(name)
         user = auth.owner() if name == self.cfg.owner else users.one('select * from users where name=?', name)
         c = self.local() if local else self.anonymous()
         c.headers['Authorization'] = 'Bearer ' + self.core.tokens.create(user, {'name': 'test', 'scopes': list(scopes)})['token']
