@@ -1,0 +1,29 @@
+{
+ "about": "Seeds recovered from the start states MEIOU committed (docs/recon/F-ground-truth.md, tools/find_seed.py): the same dice as that sim.",
+ "seeds": [
+  {"seed": 174078378, "sha": "0e3c3aa4d", "date": "2026-12-23", "iters": 350},
+  {"seed": 250677945, "sha": "5d0c65be2", "date": "2026-12-22", "iters": 350},
+  {"seed": 263408987, "sha": "d47c39ef4", "date": "2026-12-20", "iters": 350},
+  {"seed": 298482829, "sha": "6bb495464", "date": "2026-12-20", "iters": 350},
+  {"seed": 402675869, "sha": "2d0b8b7ff", "date": "2026-12-19", "iters": 350},
+  {"seed": 726049424, "sha": "ae15cecaf", "date": "2026-12-18", "iters": 350},
+  {"seed": 1049820740, "sha": "a251532e4", "date": "2026-12-13", "iters": 350},
+  {"seed": 742999831, "sha": "296a610e9", "date": "2026-12-11", "iters": 350},
+  {"seed": 676166999, "sha": "e8bb039d8", "date": "2026-12-05", "iters": 350},
+  {"seed": 421180338, "sha": "4e44be15d", "date": "2026-11-15", "iters": 350},
+  {"seed": 468867026, "sha": "86123c892", "date": "2026-11-09", "iters": 350},
+  {"seed": 264993721, "sha": "cdaaba517", "date": "2026-11-07", "iters": 350},
+  {"seed": 336472518, "sha": "4dd16aba6", "date": "2026-11-05", "iters": 350},
+  {"seed": 585173186, "sha": "a478eb947", "date": "2026-10-26", "iters": 350},
+  {"seed": 686862881, "sha": "405d2ebdd", "date": "2026-10-25", "iters": 350},
+  {"seed": 501140836, "sha": "489900775", "date": "2026-10-22", "iters": 350},
+  {"seed": 442267388, "sha": "61aca7fda", "date": "2026-10-19", "iters": 350},
+  {"seed": 575344704, "sha": "4be31cf08", "date": "2026-10-10", "iters": 350},
+  {"seed": 974541318, "sha": "72c959ccb", "date": "2026-10-09", "iters": 350},
+  {"seed": 518039163, "sha": "7eebc8bbb", "date": "2026-10-06", "iters": 50},
+  {"seed": 299862378, "sha": "2c42b6ff6", "date": "2026-09-24", "iters": 350},
+  {"seed": 496156860, "sha": "4545b74db", "date": "2026-09-11", "iters": 350},
+  {"seed": 1006836984, "sha": "067d5d1e1", "date": "2026-08-30", "iters": 350},
+  {"seed": 841135367, "sha": "957699ba8", "date": "2026-08-22", "iters": 350}
+ ]
+}

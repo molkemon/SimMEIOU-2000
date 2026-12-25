@@ -1,0 +1,12 @@
+/data/
+/build/
+/engine/build*/
+/.venv/
+node_modules/
+/web/dist/
+__pycache__/
+*.pyc
+/config.local.json
+/secrets/
+.vite/
+/engine/bin/

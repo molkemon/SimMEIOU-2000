@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" role="img" aria-label="Disclaimer: 100% certified vibecode">
+<title>Disclaimer: 100% certified vibecode</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b0a4f"/><stop offset=".5" stop-color="#7a1fa2"/><stop offset="1" stop-color="#0d2b6b"/></linearGradient>
+<linearGradient id="rb" x1="0" x2="1200" gradientUnits="userSpaceOnUse" spreadMethod="repeat"><stop offset="0" stop-color="#ff6ec7"/><stop offset=".25" stop-color="#ffd166"/><stop offset=".5" stop-color="#7cffb2"/><stop offset=".75" stop-color="#6ecbff"/><stop offset="1" stop-color="#ff6ec7"/><animate attributeName="x1" from="0" to="-1200" dur="7s" repeatCount="indefinite"/><animate attributeName="x2" from="1200" to="0" dur="7s" repeatCount="indefinite"/></linearGradient>
+</defs>
+<style>.s{animation:t 2s ease-in-out infinite}@keyframes t{0%,100%{transform:scale(.25) rotate(0);opacity:.25}50%{transform:scale(1) rotate(45deg);opacity:1}}@media(prefers-reduced-motion:reduce){.s{animation:none}}</style>
+<rect width="1200" height="330" rx="26" fill="url(#bg)"/>
+<rect x="7" y="7" width="1186" height="316" rx="20" fill="none" stroke="url(#rb)" stroke-width="6"/>
+<g transform="translate(936 41)"><path class="s" style="animation-duration:2.95s;animation-delay:-0.63s" fill="#ff9de2" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(1112 188)"><path class="s" style="animation-duration:2.33s;animation-delay:-3.38s" fill="#c9a6ff" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(440 22)"><path class="s" style="animation-duration:2.94s;animation-delay:-0.68s" fill="#c9a6ff" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(155 33)"><path class="s" style="animation-duration:2.93s;animation-delay:-0.4s" fill="#8df0ff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(126 189)"><path class="s" style="animation-duration:1.83s;animation-delay:-1.64s" fill="#ffffff" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(106 45)"><path class="s" style="animation-duration:2.81s;animation-delay:-1.05s" fill="#ffe98a" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(1179 17)"><path class="s" style="animation-duration:1.64s;animation-delay:-1.8s" fill="#ffe98a" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(420 293)"><path class="s" style="animation-duration:1.67s;animation-delay:-0.52s" fill="#ffe98a" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(517 298)"><path class="s" style="animation-duration:3.37s;animation-delay:-1.89s" fill="#ffe98a" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(1048 290)"><path class="s" style="animation-duration:3.13s;animation-delay:-0.77s" fill="#ffffff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(31 242)"><path class="s" style="animation-duration:2.13s;animation-delay:-2.97s" fill="#ffe98a" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(1118 225)"><path class="s" style="animation-duration:1.72s;animation-delay:-0.66s" fill="#8df0ff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(484 21)"><path class="s" style="animation-duration:1.78s;animation-delay:-2.5s" fill="#8df0ff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(58 124)"><path class="s" style="animation-duration:2.82s;animation-delay:-1.38s" fill="#ff9de2" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(498 40)"><path class="s" style="animation-duration:3.46s;animation-delay:-2.08s" fill="#8df0ff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(635 38)"><path class="s" style="animation-duration:3.15s;animation-delay:-0.7s" fill="#ffe98a" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(880 35)"><path class="s" style="animation-duration:2.17s;animation-delay:-1.21s" fill="#ffffff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(1073 292)"><path class="s" style="animation-duration:2.26s;animation-delay:-3.44s" fill="#ffffff" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(410 305)"><path class="s" style="animation-duration:3.41s;animation-delay:-1.43s" fill="#ffffff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(33 59)"><path class="s" style="animation-duration:1.69s;animation-delay:-0.0s" fill="#ff9de2" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(1162 46)"><path class="s" style="animation-duration:2.8s;animation-delay:-2.52s" fill="#c9a6ff" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(165 16)"><path class="s" style="animation-duration:2.07s;animation-delay:-3.28s" fill="#8df0ff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(248 53)"><path class="s" style="animation-duration:2.6s;animation-delay:-2.51s" fill="#ffe98a" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(1075 253)"><path class="s" style="animation-duration:3.54s;animation-delay:-0.29s" fill="#ffe98a" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(1039 289)"><path class="s" style="animation-duration:3.06s;animation-delay:-1.85s" fill="#ff9de2" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(992 49)"><path class="s" style="animation-duration:1.46s;animation-delay:-0.25s" fill="#c9a6ff" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(39 178)"><path class="s" style="animation-duration:1.74s;animation-delay:-3.09s" fill="#c9a6ff" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(721 301)"><path class="s" style="animation-duration:3.55s;animation-delay:-0.5s" fill="#c9a6ff" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(659 297)"><path class="s" style="animation-duration:2.4s;animation-delay:-0.3s" fill="#c9a6ff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(423 17)"><path class="s" style="animation-duration:2.26s;animation-delay:-2.11s" fill="#ffffff" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(63 207)"><path class="s" style="animation-duration:1.92s;animation-delay:-0.58s" fill="#c9a6ff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(913 22)"><path class="s" style="animation-duration:1.74s;animation-delay:-0.54s" fill="#ffffff" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(1149 201)"><path class="s" style="animation-duration:3.45s;animation-delay:-1.27s" fill="#ffffff" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(571 288)"><path class="s" style="animation-duration:1.41s;animation-delay:-2.23s" fill="#ffe98a" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(727 56)"><path class="s" style="animation-duration:2.76s;animation-delay:-3.14s" fill="#c9a6ff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(658 53)"><path class="s" style="animation-duration:1.52s;animation-delay:-2.1s" fill="#ff9de2" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(773 300)"><path class="s" style="animation-duration:2.75s;animation-delay:-2.87s" fill="#ffe98a" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(1109 182)"><path class="s" style="animation-duration:3.49s;animation-delay:-1.66s" fill="#ff9de2" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(1045 17)"><path class="s" style="animation-duration:1.67s;animation-delay:-1.09s" fill="#8df0ff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(833 298)"><path class="s" style="animation-duration:1.47s;animation-delay:-1.42s" fill="#c9a6ff" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(915 20)"><path class="s" style="animation-duration:2.73s;animation-delay:-3.24s" fill="#c9a6ff" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(1093 203)"><path class="s" style="animation-duration:3.4s;animation-delay:-2.28s" fill="#8df0ff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(400 311)"><path class="s" style="animation-duration:1.64s;animation-delay:-1.61s" fill="#ffffff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(119 229)"><path class="s" style="animation-duration:2.3s;animation-delay:-2.25s" fill="#ff9de2" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(94 268)"><path class="s" style="animation-duration:3.21s;animation-delay:-3.48s" fill="#ffffff" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(589 51)"><path class="s" style="animation-duration:1.73s;animation-delay:-1.15s" fill="#c9a6ff" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(1167 108)"><path class="s" style="animation-duration:1.72s;animation-delay:-2.35s" fill="#8df0ff" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(122 107)"><path class="s" style="animation-duration:1.69s;animation-delay:-2.97s" fill="#8df0ff" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(115 256)"><path class="s" style="animation-duration:1.8s;animation-delay:-1.98s" fill="#c9a6ff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(43 122)"><path class="s" style="animation-duration:3.02s;animation-delay:-2.29s" fill="#ffffff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(203 20)"><path class="s" style="animation-duration:1.64s;animation-delay:-2.81s" fill="#c9a6ff" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(35 118)"><path class="s" style="animation-duration:3.56s;animation-delay:-2.35s" fill="#ffffff" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(19 139)"><path class="s" style="animation-duration:1.58s;animation-delay:-3.13s" fill="#ffe98a" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(1136 121)"><path class="s" style="animation-duration:2.82s;animation-delay:-1.44s" fill="#c9a6ff" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(918 25)"><path class="s" style="animation-duration:2.37s;animation-delay:-1.46s" fill="#ffe98a" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(1169 245)"><path class="s" style="animation-duration:3.14s;animation-delay:-1.16s" fill="#c9a6ff" d="M0 -9Q1.44 -1.44 9 0Q1.44 1.44 0 9Q-1.44 1.44 -9 0Q-1.44 -1.44 0 -9Z"/></g>
+<g transform="translate(340 23)"><path class="s" style="animation-duration:3.36s;animation-delay:-2.33s" fill="#ffffff" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(534 20)"><path class="s" style="animation-duration:2.97s;animation-delay:-0.65s" fill="#c9a6ff" d="M0 -7Q1.12 -1.12 7 0Q1.12 1.12 0 7Q-1.12 1.12 -7 0Q-1.12 -1.12 0 -7Z"/></g>
+<g transform="translate(111 310)"><path class="s" style="animation-duration:1.56s;animation-delay:-2.36s" fill="#8df0ff" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(471 302)"><path class="s" style="animation-duration:2.93s;animation-delay:-1.28s" fill="#ffffff" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<g transform="translate(1067 238)"><path class="s" style="animation-duration:3.08s;animation-delay:-2.39s" fill="#ffe98a" d="M0 -12Q1.92 -1.92 12 0Q1.92 1.92 0 12Q-1.92 1.92 -12 0Q-1.92 -1.92 0 -12Z"/></g>
+<g transform="translate(1177 203)"><path class="s" style="animation-duration:2.98s;animation-delay:-0.94s" fill="#ffe98a" d="M0 -17Q2.72 -2.72 17 0Q2.72 2.72 0 17Q-2.72 2.72 -17 0Q-2.72 -2.72 0 -17Z"/></g>
+<g transform="translate(1133 150)"><path class="s" style="animation-duration:3.29s;animation-delay:-0.83s" fill="#ffe98a" d="M0 -23Q3.68 -3.68 23 0Q3.68 3.68 0 23Q-3.68 3.68 -23 0Q-3.68 -3.68 0 -23Z"/></g>
+<g transform="translate(478 47)"><path class="s" style="animation-duration:3.55s;animation-delay:-2.06s" fill="#8df0ff" d="M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z"/></g>
+<text x="600" y="98" font-family="'Trebuchet MS','Segoe UI','DejaVu Sans',Verdana,sans-serif" text-anchor="middle" font-size="34" font-weight="700" letter-spacing="14" fill="#fff">DISCLAIMER</text>
+<text x="600" y="190" font-family="'Trebuchet MS','Segoe UI','DejaVu Sans',Verdana,sans-serif" text-anchor="middle" font-size="82" font-weight="900" fill="url(#rb)" stroke="#1a0533" stroke-width="7" paint-order="stroke">100% CERTIFIED</text>
+<text x="600" y="270" font-family="'Trebuchet MS','Segoe UI','DejaVu Sans',Verdana,sans-serif" text-anchor="middle" font-size="82" font-weight="900" fill="url(#rb)" stroke="#1a0533" stroke-width="7" paint-order="stroke">VIBECODE</text>
+</svg>

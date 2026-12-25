@@ -1,0 +1,49 @@
+# Mirrors wiki/ to the wiki of this repository, one way. Pull requests only get the checks.
+name: Wiki
+on:
+  push:
+    branches: [main]
+    paths: ['wiki/**', 'README.md', 'docs/**', 'web/src/**', tools/publish_wiki.py, .github/workflows/wiki.yml]
+  pull_request:
+    paths: ['wiki/**', 'README.md', 'docs/**', 'web/src/**', tools/publish_wiki.py, .github/workflows/wiki.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-${{ github.ref }}
+
+jobs:
+  check:
+    name: Links, headings and pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/publish_wiki.py --check
+
+  publish:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the wiki has no permission of its own; only this step gets the token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          python3 tools/publish_wiki.py --push || code=$?
+          if [ "$code" = 3 ]; then
+            echo "::warning title=The wiki does not exist yet::Open https://github.com/$GITHUB_REPOSITORY/wiki, press 'Create the first page' and save it, then run this workflow again."
+            exit 0
+          fi
+          exit "$code"

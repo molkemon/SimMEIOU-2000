@@ -1,0 +1,173 @@
+# Web app, engine and packages for both platforms. Used by ci.yml (which may package the mock engine) and release.yml (which may not).
+name: Build
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: refuse everything that is not fit for a release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: 0.14.0
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - run: python3 packaging/web_licenses.py
+      - run: tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 --exclude='*.map' -C web/dist -czf web-dist.tar.gz .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: web-dist.tar.gz
+          if-no-files-found: error
+
+  engine-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: quay.io/pypa/manylinux_2_28_x86_64@sha256:bebc4d849e2a03ded5255f6ab2bc20accf34e892eb2f2e5d9d8341acf8836058 # glibc 2.28: Debian 10, Ubuntu 18.10, RHEL 8 and newer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: hashFiles('engine/CMakeLists.txt') != ''
+        run: |
+          mkdir -p out
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DSIMLAB_STATIC=ON
+          cmake --build engine/build --parallel
+          ctest --test-dir engine/build --output-on-failure
+          newest=$(objdump -T engine/build/simlab-engine | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          echo "needs $newest"
+          test "$(printf '%s\nGLIBC_2.28\n' "$newest" | sort -V | tail -1)" = GLIBC_2.28
+          strip -o out/simlab-engine-linux-x64 engine/build/simlab-engine
+          /opt/python/cp313-cp313/bin/python tests/smoke/engine_identity.py run out/simlab-engine-linux-x64 out/identity-linux.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: hashFiles('engine/CMakeLists.txt') != ''
+        with:
+          name: engine-linux-x64
+          path: out/
+          if-no-files-found: error
+
+  engine-windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: hashFiles('engine/CMakeLists.txt') != ''
+        shell: bash
+        run: |
+          mkdir -p out
+          cmake -S engine -B engine/build -A x64 -DCMAKE_POLICY_DEFAULT_CMP0091=NEW '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded'
+          cmake --build engine/build --config Release --parallel
+          ctest --test-dir engine/build -C Release --output-on-failure
+          cp engine/build/Release/simlab-engine.exe out/simlab-engine-windows-x64.exe
+          python tests/smoke/engine_identity.py run out/simlab-engine-windows-x64.exe out/identity-windows.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: hashFiles('engine/CMakeLists.txt') != ''
+        with:
+          name: engine-windows-x64
+          path: out/
+          if-no-files-found: error
+
+  identical-results:
+    needs: [engine-linux, engine-windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: hashFiles('engine/CMakeLists.txt') != ''
+        with:
+          pattern: engine-*
+          path: engines
+          merge-multiple: true
+      - if: hashFiles('engine/CMakeLists.txt') != ''
+        run: python3 tests/smoke/engine_identity.py compare engines/identity-linux.json engines/identity-windows.json
+      - if: hashFiles('engine/CMakeLists.txt') == ''
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          echo "::warning::There is no engine source yet. The packages of this run contain the mock engine."
+          test "$RELEASE" != true
+
+  package:
+    needs: [web, identical-results]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux-x64
+            engine: simlab-engine-linux-x64
+          - os: windows-2025
+            platform: windows-x64
+            engine: simlab-engine-windows-x64.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      ENGINE: engines/${{ matrix.engine }}
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: hashFiles('engine/CMakeLists.txt') != ''
+        with:
+          name: engine-${{ matrix.platform }}
+          path: engines
+      - name: Build the package
+        run: |
+          mkdir -p web/dist && tar -xzf web-dist.tar.gz -C web/dist
+          args=(--platform "$PLATFORM" --out packages)
+          if [ -f "$ENGINE" ]; then args+=(--engine "$ENGINE"); elif [ "$RELEASE" != true ]; then args+=(--allow-mock); fi
+          python packaging/build_release.py "${args[@]}"
+      - name: Unpack it, start it, simulate
+        run: |
+          args=()
+          if [ ! -f "$ENGINE" ] && [ "$RELEASE" != true ]; then args+=(--allow-mock); fi
+          python tests/smoke/smoke.py packages/SimMEIOU-2000-* "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.platform }}
+          path: packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

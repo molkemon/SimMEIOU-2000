@@ -1,0 +1,114 @@
+import { ChartLine, FileArchive, FileDiff, Map as MapIcon, Sheet, TriangleAlert } from 'lucide-react'
+import { Fragment, useMemo, useState } from 'react'
+import { api } from '../api'
+import type { Check, Run, Scope } from '../api/types'
+import { fmt } from '../lib/format'
+import { isEnsemble, useAllKeys, useKnobs, usePatches, useRun } from '../state/data'
+import { go } from '../state/router'
+import { fail, toast, ui } from '../state/store'
+import { Badge, Btn, Busy, cx, download, Empty, Sel } from '../ui/base'
+import { NoRun } from '../ui/Blank'
+import { markBeside, markOf, newlyWrong } from '../lib/checks'
+import { Early, MARK, tally, Tally, useChecks } from '../ui/Checks'
+import { HelpLink } from '../ui/HelpLink'
+import { KeyInput } from '../ui/KeyInput'
+import { hasChanges, ownChanges, SaveButton, useSavable } from '../ui/Save'
+import { useSides } from '../ui/Slots'
+import { refName } from '../ui/SourcePicker'
+
+/** Ranges and values in one style of numbers. */
+const show = (v: unknown): string => (typeof v === 'number' ? fmt(v, 4) : v == null ? '–' : Array.isArray(v) ? (v[0] == null ? `up to ${show(v[1])}` : v[1] == null ? `from ${show(v[0])}` : `${show(v[0])} to ${show(v[1])}`) : String(v))
+/** Values of the log that a map can show too. */
+const ON_MAP: Record<string, string> = { 'Global Food Price': 'TN_ProvPrc1', 'Total Wealth': 'Class_Wealth / Class_Total', 'Food Production': 'TN_ProvSply1 / TN_ProvDmnd1', 'Fulfil SF Life': 'SF_FillLife', 'Fulfil RE Life': 'RE_FillLife', 'Fulfil NM Life': 'NM_FillLife', 'Class Pop Total': 'Class_Total' }
+/** Commits named in an explanation lead to the comparison with what was before. */
+const Said = ({ text }: { text: string }) => <>{text.split(/\b([0-9a-f]{9})\b/).map((x, i) => (i % 2 ? <button type="button" key={i} className="lnk" title="Look at this commit, or simulate it against the sim before" onClick={() => ui.set({ panel: 'source', ask: x })}>{x}</button> : x))}</>
+
+/** From a check to its cause: where on the map, since when, and what moves it. */
+function Causes({ c, r, b }: { c: Check; r: Run; b: string }) {
+  const knobs = useKnobs(r.ref).data?.knobs, key = c.where?.key ?? c.log?.map(x => ON_MAP[x]).find(Boolean) ?? '', first = key.match(/[A-Z][A-Za-z]*_\w+/)?.[0] ?? ''
+  const movers = useMemo(() => (first ? knobs?.filter(k => k.available !== false && k.affects.some(a => a === first || (a.includes('*') && new RegExp(`^${a.replace(/\*/g, '.*')}$`).test(first)))).sort((x, y) => (y.impact ?? 0) - (x.impact ?? 0)).slice(0, 4) : undefined) ?? [], [knobs, first])
+  if (!key && !c.log) return null
+  return (
+    <p className="row causes">
+      {key && <Btn small icon={<MapIcon size={14} />} onClick={() => go('map', '', { v: key, f: c.where?.filter ?? null, m: b ? 'diff' : null, g: null, dom: null, br: null, it: null })}>{c.where ? 'Where: these provinces' : 'Where'}</Btn>}
+      {c.log && <Btn small icon={<ChartLine size={14} />} onClick={() => go('charts', 'own', { cx: c.log!.slice(0, 4).map(x => `{${x}}`).join(' ; '), cs: null, ci: null, ct: null })}>Since when: its course</Btn>}
+      {movers.length > 0 && <span>Knobs that move it: {movers.map((k, i) => <Fragment key={k.id}>{i > 0 && ', '}<button type="button" className="lnk" onClick={() => go('build', '', { kq: k.label, bt: null, kg: null })}>{k.label}</button></Fragment>)}</span>}
+    </p>
+  )
+}
+
+function Checks({ a, b }: { a: Run; b?: Run }) {
+  const { data, error } = useChecks(a), other = useChecks(b).data, [open, setOpen] = useState('')
+  if (a.state !== 'done') return <Empty title="This run is not finished">Its checks come with its last iteration.</Empty>
+  if (error) return <Empty title="The checks could not be run">{error.message}</Empty>
+  if (!data) return <Busy>Checking</Busy>
+  const groups = [...new Set(data.map(c => c.group ?? ''))], worst = (c: Check) => Math.min(MARK[markOf(c)].rank, ...(other?.filter(o => o.id === c.id).map(o => MARK[markOf(o)].rank) ?? []))
+  if (!data.length) return <Empty title="No checks">There are none for this source.</Empty>
+  const early = [a, b].find((r, i) => r && tally(i ? other : data, 'early') > 0), alike = a.iters === b?.iters, newly = other ? newlyWrong(other, data, alike) : []
+  return (
+    <>
+      <p className="lead">{b && <i className="ka" />}<Tally l={data} />.</p>
+      {b && other && <p className="lead"><i className="kb" /><Tally l={other} />.{newly.length > 0 ? <> Newly wrong against A: <b>{newly.map(c => c.label).join('; ')}</b>.</> : ' Nothing is newly wrong against A.'}</p>}
+      {early && <Early r={early} />}
+      <p className="hintline">Click a line to see why it matters and where it comes from. Only land that belongs to a country counts here, as in MEIOU’s own log.</p>
+      <div className={cx('checkhead', b && 'two')}><span /><span>Run A</span>{b && <span>Run B</span>}<span>Expected</span></div>
+      {groups.map(g => (
+        <section key={g}>{g && <h3>{g}</h3>}
+          <ul className="checks">{data.filter(c => (c.group ?? '') === g).sort((x, y) => worst(x) - worst(y)).map(c => {
+            const o = other?.find(x => x.id === c.id), m = markBeside(c, o, alike), n = o && markBeside(o, c, alike), text = [c.detail, c.why ?? 'No explanation yet.'].filter(Boolean).join('. ')
+            return (
+              <li key={c.id} className={cx(m, newly.some(x => x.id === c.id) && 'newly')}>
+                <button type="button" className={cx(b && 'two')} aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}><b>{c.label}{c.unit && c.unit !== 'x' && <small title={/¤/.test(c.unit) ? '¤ is the ducat of the simulation. “x100”: counted in hundreds, as in MEIOU’s own log' : undefined}> {c.unit}</small>}</b><span className="v" title={MARK[m].word}>{MARK[m].icon}{show(c.value)}</span>{b && <span className="v" title={n && MARK[n].word}>{o && <>{MARK[n!].icon}{show(o.value)}</>}</span>}<small className="x">{c.expected != null && show(c.expected)}</small></button>
+                {open === c.id && <div className="why"><p>{(m === 'early' || n === 'early') && <b>{MARK.early.word}. </b>}{newly.some(x => x.id === c.id) && o?.early && <b>Early, but run A of the same length is inside the range. </b>}<Said text={text} /></p><Causes c={c} r={a} b={b?.id ?? ''} /></div>}
+              </li>
+            )
+          })}</ul>
+        </section>
+      ))}
+    </>
+  )
+}
+
+export default function OutputView() {
+  const { a, b } = useSides(), r = useRun(a), rb = useRun(b), patches = usePatches(r?.ref ?? '').data, checks = useChecks(r).data, here = useSavable(r ? { run: r } : null), list = useAllKeys(r?.ref ?? ''), plain = useMemo(() => list.filter(k => k.group !== 'Province fields'), [list]), [scope, setScope] = useState<Scope>('province'), [cols, setCols] = useState<string[]>(['Class_Total', 'Class_Wealth', 'TN_ProvPrc1']), [busy, setBusy] = useState('')
+  if (!r) return a ? <main className="center"><Busy>Loading the run</Busy></main> : <NoRun>Checks and exports are for run A.</NoRun>
+  const get = async (what: 'popinit' | 'csv', name: string, q?: Record<string, string>) => {
+    setBusy(what)
+    try {
+      const x = await fetch(api.exportUrl(r.id, what, q), { credentials: 'same-origin' })
+      if (!x.ok) { let m = `The export failed (${x.status})`; try { m = (await x.json()).error ?? m } catch { /* no JSON body */ } throw new Error(m) }
+      download(name, await x.blob()); toast(`${name} saved`, 'ok')
+    } catch (e) { fail(e) } finally { setBusy('') }
+  }
+  const fixes = (r.patches ?? patches?.filter(p => p.default).map(p => p.id) ?? []).map(id => patches?.find(p => p.id === id)?.title).filter(Boolean), own = ownChanges(r), base = `simmeiou-${r.id}`, done = r.state === 'done', many = isEnsemble(r), add = (v: string) => { if (!v) return; if (!plain.some(k => k.key === v)) toast('Only plain keys can be exported here. For formulas use the CSV button in Tables.'); else if (!cols.includes(v)) setCols([...cols, v]) }
+  return (
+    <main className="output">
+      <div className="scroll"><h2>Checks: {r.name} <HelpLink page="Health-checks" what="health checks" /></h2><Checks a={r} b={rb} /></div>
+      <div className="scroll">
+        <h2>Export{rb && ` of run A, “${r.name}”`} <HelpLink page="Export-and-Save-to-src" what="export and Save to src" /></h2>
+        <section>
+          <h3><FileArchive size={16} />Sim files for the game</h3>
+          <p>The files 00-POP_Init-0 to 2, ready for <code>src/events</code> of {refName(r)}. They hold the state of every province and country after the last iteration.</p>
+          {!done && <p className="note warn"><TriangleAlert size={14} />Only a finished run can be exported.</p>}
+          {many && <p className="note warn"><TriangleAlert size={14} />A median is no state of the world, so the files are those of the most typical seed of this ensemble.</p>}
+          {done && !r.finalise && <p className="note warn"><TriangleAlert size={14} />This run was not finalised. The game expects the finalised state.</p>}
+          {done && tally(checks, 'early') > 0 && <p className="note warn"><TriangleAlert size={14} />Only {r.iters} iterations: prices still move in it. Good for a test, not as a start of a campaign.</p>}
+          {fixes.length > 0 && <p className="note"><TriangleAlert size={14} />The run used a fix that is not in MEIOU yet: {fixes.join(', ')}.</p>}
+          {r.overrides.length > 0 && <p className="note"><TriangleAlert size={14} />The run changed {r.overrides.length} number{r.overrides.length > 1 ? 's' : ''}. Save them too (below), or the game goes on with other numbers than the sim.</p>}
+          <Btn kind="primary" disabled={!done || !!busy} onClick={() => void get('popinit', `${base}-POP_Init.zip`)}>{busy === 'popinit' ? 'Preparing' : 'Download the zip'}</Btn>
+        </section>
+        <section>
+          <h3><FileDiff size={16} />Changed numbers</h3>
+          <p>{here ? 'Writes them back into the MEIOU folder of this run, constants.txt included. You see every line before, and nothing is committed.' : 'The numbers of this run in the script files, constants.txt included: to look at, as a patch for '}{!here && <><code>git apply</code>, or as the changed files.</>}</p>
+          <div className="row"><SaveButton of={{ run: r }} kind={here && own ? 'primary' : 'plain'} disabled={!hasChanges(r)} label={() => (own ? (here ? 'Save to src' : 'Look at the changes') : hasChanges(r) ? 'Nothing of your own, look at the fix' : 'Nothing was changed')} what={() => ({ run: r })} /></div>
+        </section>
+        <section>
+          <h3><Sheet size={16} />Values as CSV</h3>
+          <div className="row"><Sel label="Rows" value={scope} onChange={setScope} options={[{ id: 'province', label: 'Provinces' }, { id: 'country', label: 'Countries' }, { id: 'region', label: 'Regions' }, { id: 'area', label: 'Areas' }, { id: 'trade_node', label: 'Trade nodes' }]} />{cols.map(c => <Badge key={c}>{c}<button type="button" aria-label={`Remove ${c}`} onClick={() => setCols(cols.filter(x => x !== c))}>×</button></Badge>)}</div>
+          <KeyInput label="Add a key" placeholder="Add a key" keys={plain} value="" onCommit={add} />
+          <Btn disabled={!cols.length || !!busy || r.iter === 0} onClick={() => void get('csv', `${base}-${scope}.csv`, { scope, keys: cols.join(',') })}>Download the CSV</Btn>
+        </section>
+      </div>
+    </main>
+  )
+}

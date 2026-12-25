@@ -1,0 +1,17 @@
+import { parse, refs } from '../lib/expr'
+import type { Side } from '../state/data'
+import { draft, recordAlso } from '../state/draft'
+import { go } from '../state/router'
+import { toast } from '../state/store'
+
+/** Keys of a formula whose course a run did not keep. */
+export function missing(expr: string, s: Side | undefined): string[] {
+  if (!s?.kept) return []
+  try { return [...new Set(refs(parse(expr)).map(r => r.name))].filter(k => s.province.has(k) && !s.kept!.has(k)) } catch { return [] }
+}
+/** Only about 45 values are kept over the iterations. Here one says which others he wants from the next run on. */
+export function KeepCourse({ expr, side }: { expr: string; side: Side | undefined }) {
+  const keys = missing(expr, side), also = draft.use(s => s.also), have = keys.every(k => also?.includes(k))
+  if (!keys.length) return null
+  return <p className="hintline keep"><span>{keys.join(', ')} {keys.length > 1 ? 'were' : 'was'} only kept for the end of this run, so there is no course. {have ? 'Your next runs keep it.' : <button type="button" className="lnk" onClick={() => { recordAlso(keys); toast(`Your next runs keep the course of ${keys.join(', ')}`, 'ok', { label: 'Build', run: () => go('build') }) }}>Keep it in the next runs</button>}</span></p>
+}

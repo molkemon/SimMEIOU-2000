@@ -1,0 +1,56 @@
+# A tag v1.2.3 makes a DRAFT release with the packages of both platforms. A person looks at it and publishes it (docs/RELEASING.md).
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The tag is the version of this commit
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+      - run: python3 tools/check_public.py --history
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+    with:
+      release: true
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # the only job that may: it creates the draft
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+      - name: Checksums, and nothing that is not meant to be there
+        working-directory: files
+        run: |
+          rm -f identity-*.json
+          version=${GITHUB_REF_NAME#v}
+          printf '%s\n' "SimMEIOU-2000-$version-linux-x64.tar.gz" "SimMEIOU-2000-$version-windows-x64.zip" \
+            simlab-engine-linux-x64 simlab-engine-windows-x64.exe web-dist.tar.gz | sort > ../expected
+          find . -type f -printf '%P\n' | sort | diff ../expected -
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Draft release
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes \
+            --title "SimMEIOU 2000 ${GITHUB_REF_NAME#v}" -- *

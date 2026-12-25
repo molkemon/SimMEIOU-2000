@@ -1,0 +1,995 @@
+{
+ "version": 1,
+ "verified_with": {
+  "map": "4fb3367871b8da19312ba161fe466c7b94bbefd5",
+  "start_state": "0e3c3aa4d"
+ },
+ "about": "What history can answer and how the same thing is read from a finished start simulation. README.md has the proofs of the units.",
+ "value": "value(place) = scale * sum(num) / sum(den) over the provinces of the place; without den: scale * sum(num). corrections multiply num of the named provinces first.",
+ "expression": {
+  "names": "MEIOU keys of a province, decimal values as shown in the game (stored thousandths / 1000)",
+  "km2": "true area of the province",
+  "operators": "+ - * / and brackets",
+  "slots": "slots('IncomeProd') = sum of Prod_S0IncomeProd ... Prod_S15IncomeProd",
+  "slot": "slot(18,'IncomeGold') = the same sum, only over slots whose industry id (Prod_S0 ... Prod_S15) is 18",
+  "provinces": "all = every land province of the place, owned = only provinces with an owner at the start (without 5154). The simulation runs in owned provinces only; prices elsewhere are placeholders."
+ },
+ "comparability": {
+  "direct": "The numbers themselves are compared.",
+  "relative": "Only relations count. Rows that share metric, source (or evidence), basis and period form a set of at least three places. Numbers in a common physical unit (across_sources) form one set over all sources; one common factor per set is fitted (weighted mean of log(sim/history)), the verdict is about what remains. rel and share rows need no factor.",
+  "context": "Shown next to each other, never scored."
+ },
+ "role": {
+  "input": "The start script prescribes it, the run hardly changes it: a miss is a matter for the start data.",
+  "result": "Comes out of the simulation: a miss is a matter for the balance."
+ },
+ "near": "Outside low..high but still near: within this factor of the range, or within this many units (kind add). Judgement, not measured.",
+ "scoring": {
+  "default_period": [
+   1340,
+   1380
+  ],
+  "confidence_weight": {
+   "A": 1.0,
+   "B": 0.7,
+   "C": 0.4,
+   "D": 0.15
+  },
+  "time_weight": "1 for 1351-1365, 0.7 for 1366-1375, 0.5 for 1376-1380 (the English poll tax of 1377 is among the best counts there are), 0.3 for 1340-1350 (0 for people counted before the plague came, basis pre_plague), 0 outside. For a row with year_to use the middle.",
+  "one_vote": "All rows of one metric and place share one vote: divide each weight by their sum when it is above 1.",
+  "size": "Give people metrics also weighted by the square root of the population, so that villages do not decide.",
+  "never": "No single total score. Show coverage and the spread with every summary."
+ },
+ "metrics": [
+  {
+   "id": "population",
+   "label": "Population",
+   "group": "People",
+   "unit": "thousand",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Everybody living in the place, all classes and ages.",
+   "sim": {
+    "num": "Class_Total",
+    "den": null,
+    "scale": 1,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.25
+   },
+   "weight": 1.0,
+   "range": [
+    0.1,
+    2000000
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "People, not hearths or taxpayers. If the source counts hearths, give the converted figure and the factor in basis (hearths*4.5)."
+  },
+  {
+   "id": "rural_population",
+   "label": "Rural population",
+   "group": "People",
+   "unit": "thousand",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "People outside towns, nobles and clergy included in proportion.",
+   "sim": {
+    "num": "Class_Total - Class_Total * RE_Total / (SF_Total + NM_Total + RE_Total)",
+    "den": null,
+    "scale": 1,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.25
+   },
+   "weight": 0.5,
+   "range": [
+    0.1,
+    2000000
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Only when the source itself separates town and country. Name its town threshold in basis (towns>=5000)."
+  },
+  {
+   "id": "urban_population",
+   "label": "Urban population",
+   "group": "People",
+   "unit": "thousand",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "People in towns, with their share of nobles and clergy.",
+   "sim": {
+    "num": "Class_Total * RE_Total / (SF_Total + NM_Total + RE_Total)",
+    "den": null,
+    "scale": 1,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.35
+   },
+   "weight": 1.0,
+   "range": [
+    0.1,
+    100000
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "For regions and countries. Name the town threshold in basis; 2,000 to 5,000 fits the sim best.",
+   "watch": "In the sim every owned province with peasants gets 1 % of them (at most 1,000) as townspeople on top of the table, and a town below 2,500 is raised to 2,500."
+  },
+  {
+   "id": "city_population",
+   "label": "City population",
+   "group": "People",
+   "unit": "thousand",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "place",
+   "description": "People in the one city (all towns of its province in the sim).",
+   "sim": {
+    "num": "Class_Total * RE_Total / (SF_Total + NM_Total + RE_Total)",
+    "den": null,
+    "scale": 1,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.35
+   },
+   "weight": 1.0,
+   "range": [
+    0.3,
+    2000
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "The city with its suburbs. Basis: walls, city or city+suburbs, and pre_plague or post_plague for 1340 to 1370.",
+   "watch": "The sim knows one urban number per province. When the province holds further towns the sim should be higher."
+  },
+  {
+   "id": "urban_share",
+   "label": "Urban share",
+   "group": "People",
+   "unit": "%",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Townspeople in percent of all people.",
+   "sim": {
+    "num": "Class_Total * RE_Total / (SF_Total + NM_Total + RE_Total)",
+    "den": "Class_Total",
+    "scale": 100,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.35
+   },
+   "weight": 1.0,
+   "range": [
+    0,
+    100
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Name the town threshold in basis (towns>=5000, towns>=10000).",
+   "watch": "A threshold of 10,000 misses most small towns: expect the sim to be higher."
+  },
+  {
+   "id": "population_density",
+   "label": "Population density",
+   "group": "People",
+   "unit": "people/km2",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "People per square kilometre of the provinces.",
+   "sim": {
+    "num": "Class_Total",
+    "den": "km2",
+    "scale": 1000,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.25
+   },
+   "weight": 0,
+   "range": [
+    0.01,
+    3000
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Only when a source gives nothing but densities.",
+   "watch": "Weight 0: the same evidence as population. The sim area leaves out wasteland, so compare only where map_km2 and reference_km2 agree."
+  },
+  {
+   "id": "plague_mortality",
+   "label": "Plague mortality of the first wave",
+   "group": "People",
+   "unit": "%",
+   "comparability": "context",
+   "role": "input",
+   "scope": "any",
+   "description": "Share of the people who died in the plague of 1346 to 1353.",
+   "sim": {
+    "num": "Class_Total * (1 - POP_DeathFactor)",
+    "den": "Class_Total",
+    "scale": 100,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.25
+   },
+   "weight": 1.0,
+   "range": [
+    0,
+    100
+   ],
+   "years": [
+    1330,
+    1400
+   ],
+   "collect": "Deaths in percent of the people before the plague. Not benefices, not taxpayers, unless converted.",
+   "watch": "Shown, never scored: POP_DeathFactor is an assumption of the start script. It is taken off the 1350 table only in Europe and East Africa (rural: factor - 0.02, urban: factor + 0.02); elsewhere it only sets devastation. In England the 1350 table already holds a loss of 22 % against 1300, in France, Italy and Germany next to none (README)."
+  },
+  {
+   "id": "noble_share",
+   "label": "Nobles",
+   "group": "Classes",
+   "unit": "%",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Nobles with their families in percent of all people.",
+   "sim": {
+    "num": "NO_Total",
+    "den": "Class_Total",
+    "scale": 100,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.6
+   },
+   "weight": 0.5,
+   "range": [
+    0,
+    30
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Persons including families. If the source counts heads or households, multiply (4 to 5) and say so in basis.",
+   "watch": "In non-European societies say in basis which group is meant (samurai, pipiltin, mansabdars ...)."
+  },
+  {
+   "id": "clergy_share",
+   "label": "Clergy",
+   "group": "Classes",
+   "unit": "%",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Clergy, monks and nuns in percent of all people.",
+   "sim": {
+    "num": "CL_Total",
+    "den": "Class_Total",
+    "scale": 100,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.6
+   },
+   "weight": 0.5,
+   "range": [
+    0,
+    30
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Secular and regular clergy, monks, ulama families, brahmins only when they lived from religion. Say in basis what is counted."
+  },
+  {
+   "id": "burgher_share",
+   "label": "Merchants and town elite",
+   "group": "Classes",
+   "unit": "%",
+   "comparability": "context",
+   "role": "result",
+   "scope": "any",
+   "description": "Merchants and employers in percent of the townspeople.",
+   "sim": {
+    "num": "BG_Total",
+    "den": "Class_Total * RE_Total / (SF_Total + NM_Total + RE_Total)",
+    "scale": 100,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.25
+   },
+   "weight": 1.0,
+   "range": [
+    0,
+    60
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Members of merchant guilds or the top tax groups with families, in percent of townspeople.",
+   "watch": "The class is far narrower than \"citizens\" (0.1 % of all people in the sim). Shown, not scored."
+  },
+  {
+   "id": "grain_price",
+   "label": "Grain price between places",
+   "group": "Prices",
+   "unit": "source unit",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "Price of the main bread grain or rice, compared between places.",
+   "sim": {
+    "num": "TN_ProvPrc1 * Class_Total",
+    "den": "Class_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.4
+   },
+   "weight": 1.0,
+   "range": null,
+   "years": [
+    1000,
+    1900
+   ],
+   "across_sources": {
+    "g Ag/hl wheat": "g Ag/hl wheat",
+    "g Ag/hl rye": "g Ag/hl rye"
+   },
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "The main grain of the place in grams of silver per hectolitre or per 100 kg, average of 10 to 25 years. The basis must be the same text for all places you want compared: abs:g Ag/hl wheat.",
+   "watch": "MEIOU money has no exchange rate. Only the relation between places counts."
+  },
+  {
+   "id": "salt_grain_ratio",
+   "label": "Salt price in grain",
+   "group": "Prices",
+   "unit": "kg grain/kg",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "How many kilograms of grain one kilogram of salt costs.",
+   "sim": {
+    "num": "TN_ProvPrc2 * Class_Total",
+    "den": "TN_ProvPrc1 * Class_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.6
+   },
+   "weight": 1.0,
+   "range": [
+    0.01,
+    200
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "Both prices from the same town and years. basis abs:kg grain/kg.",
+   "watch": "At the place of sale, tax included; say when a salt tax (gabelle, Chinese monopoly) is in it."
+  },
+  {
+   "id": "iron_grain_ratio",
+   "label": "Iron price in grain",
+   "group": "Prices",
+   "unit": "kg grain/kg",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "How many kilograms of grain one kilogram of bar iron costs.",
+   "sim": {
+    "num": "TN_ProvPrc6 * Class_Total",
+    "den": "TN_ProvPrc1 * Class_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.6
+   },
+   "weight": 0.7,
+   "range": [
+    0.05,
+    500
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "Bar iron, not nails or tools.",
+   "watch": "The good of the sim is all raw materials: metal, stone, marble."
+  },
+  {
+   "id": "cloth_grain_ratio",
+   "label": "Cloth price in grain",
+   "group": "Prices",
+   "unit": "kg grain/m",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "How many kilograms of grain one metre of cheap cloth costs.",
+   "sim": {
+    "num": "TN_ProvPrc21 * Class_Total",
+    "den": "TN_ProvPrc1 * Class_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.6
+   },
+   "weight": 0.7,
+   "range": [
+    0.05,
+    2000
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "The common cloth of ordinary people. Put the kind in basis: abs:kg grain/m linen.",
+   "watch": "The good of the sim is all consumer products: cloth, pots, furniture."
+  },
+  {
+   "id": "rural_wage_grain",
+   "label": "Farm wage in grain",
+   "group": "Wages",
+   "unit": "kg grain/day",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "What a farm labourer's day buys in grain.",
+   "sim": {
+    "num": "Class_PR * SF_Total",
+    "den": "TN_ProvPrc1 * SF_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.5
+   },
+   "weight": 1.0,
+   "range": [
+    0.3,
+    100
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "across_sources": {
+    "kg grain/day": "kg main grain a day",
+    "kg grain/day main grain": "kg main grain a day"
+   },
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "Men, day wage without food, kg of the main grain. State added food or beer in basis.",
+   "watch": "The labour unit of the sim is not a day of work, therefore only relations between places."
+  },
+  {
+   "id": "urban_wage_grain",
+   "label": "Town labourer's wage in grain",
+   "group": "Wages",
+   "unit": "kg grain/day",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "What an unskilled building labourer's day buys in grain.",
+   "sim": {
+    "num": "Class_PUL * RE_Total",
+    "den": "TN_ProvPrc1 * RE_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.5
+   },
+   "weight": 1.0,
+   "range": [
+    0.3,
+    100
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "across_sources": {
+    "kg grain/day": "kg main grain a day",
+    "kg grain/day main grain": "kg main grain a day"
+   },
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "Unskilled building labourers. Masters belong in the note."
+  },
+  {
+   "id": "gdp_per_head",
+   "label": "Product per head",
+   "group": "Wealth",
+   "unit": "source unit",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "Output per head after local prices, in multiples of a basic yearly basket.",
+   "sim": {
+    "num": "slots('IncomeProd') + slots('IncomeGold') - slots('SpendProd')",
+    "den": "Class_Total * (0.11*TN_ProvPrc1 + 0.018*TN_ProvPrc2 + 0.03*TN_ProvPrc4 + 0.01*TN_ProvPrc5 + 0.02*TN_ProvPrc21)",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.4
+   },
+   "weight": 1.0,
+   "range": null,
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "GDP per head from national accounts, abs:1990 Int$ or abs:2011 Int$. Always the same price year inside one basis.",
+   "watch": "Sim: value added of all industries (sales and bullion minus materials) divided by the cost of the food, salt, fibre, fuel and consumer goods that 1,000 common people need according to the script."
+  },
+  {
+   "id": "salt_output",
+   "label": "Salt output",
+   "group": "Output",
+   "unit": "t/year",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "Yearly salt from sea and rock or brine.",
+   "sim": {
+    "num": "slot(9,'Sply2') + slot(10,'Sply2')",
+    "den": null,
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 2.0
+   },
+   "weight": 0.7,
+   "range": null,
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel",
+    "share"
+   ],
+   "collect": "Tonnes a year. Name the works and the kind of salt in the note."
+  },
+  {
+   "id": "silver_output",
+   "label": "Silver output",
+   "group": "Output",
+   "unit": "kg/year",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "Yearly silver of the mines.",
+   "sim": {
+    "num": "slot(18,'IncomeGold')",
+    "den": null,
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 2.0
+   },
+   "weight": 0.7,
+   "range": null,
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel",
+    "share"
+   ],
+   "collect": "Kilograms of fine silver a year, average of ten years or more. For gold use the note and basis abs:kg gold/year (not compared yet).",
+   "watch": "The sim runs silver mines in Zacatecas, Taxco and Potosi in 1356, about 190 years early."
+  },
+  {
+   "id": "iron_output",
+   "label": "Iron output",
+   "group": "Output",
+   "unit": "t/year",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "Yearly output of metal mines and smelters.",
+   "sim": {
+    "num": "slot(15,'Sply6')",
+    "den": null,
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 2.0
+   },
+   "weight": 0.5,
+   "range": null,
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel",
+    "share"
+   ],
+   "collect": "Tonnes of iron a year. Other metals (copper, tin) with their own basis."
+  },
+  {
+   "id": "cloth_output",
+   "label": "Cloth output",
+   "group": "Output",
+   "unit": "pieces/year",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "Yearly output of urban cloth making.",
+   "sim": {
+    "num": "slot(25,'Sply21') + slot(34,'Sply21') + slot(39,'Sply21') + slot(39,'Sply25') + slot(44,'Sply25')",
+    "den": null,
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 2.0
+   },
+   "weight": 0.5,
+   "range": null,
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel",
+    "share"
+   ],
+   "collect": "Pieces a year with the size of the piece in the basis, or people working in cloth making (abs:workers).",
+   "watch": "Village spinning and weaving is cottage industry in the sim and not in here."
+  },
+  {
+   "id": "state_revenue_per_head",
+   "label": "State revenue per head",
+   "group": "State",
+   "unit": "source unit",
+   "comparability": "relative",
+   "role": "result",
+   "scope": "any",
+   "description": "Yearly income of the state per person.",
+   "sim": {
+    "num": "BU_Income",
+    "den": "Class_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.5
+   },
+   "weight": 1.0,
+   "range": null,
+   "years": [
+    1000,
+    1900
+   ],
+   "basis_kinds": [
+    "abs",
+    "rel"
+   ],
+   "collect": "Ordinary revenue of the ruler in grams of silver per head (abs:g Ag). For whole realms.",
+   "watch": "Region totals add up every state that owns a province there. Local taxes kept by lords and towns are not state revenue."
+  },
+  {
+   "id": "state_revenue_share",
+   "label": "State revenue in percent of output",
+   "group": "State",
+   "unit": "%",
+   "comparability": "direct",
+   "role": "result",
+   "scope": "any",
+   "description": "Yearly income of the state in percent of the output.",
+   "sim": {
+    "num": "BU_Income",
+    "den": "slots('IncomeProd') + slots('IncomeGold') - slots('SpendProd')",
+    "scale": 100,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.6
+   },
+   "weight": 0.5,
+   "range": [
+    0,
+    60
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Only from sources that estimate both sides."
+  },
+  {
+   "id": "soldiers",
+   "label": "Soldiers a realm keeps ready",
+   "group": "State",
+   "unit": "thousand",
+   "comparability": "direct",
+   "role": "result",
+   "scope": "any",
+   "description": "Men of the state, the nobles, the towns and the clans who can be called to arms at once.",
+   "sim": {
+    "num": "BU_MPMaint + NO_MPMaint + BG_MPMaint + TR_MPMaint",
+    "den": null,
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 2.0
+   },
+   "weight": 0.4,
+   "range": [
+    0.05,
+    5000
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Paid army and feudal host a realm could field in one year. Basis: field_army, host or paper_strength.",
+   "watch": "Paper strengths belong in high, not in best."
+  },
+  {
+   "id": "literacy",
+   "label": "Literacy and schooling",
+   "group": "Knowledge",
+   "unit": "%",
+   "comparability": "context",
+   "role": "result",
+   "scope": "any",
+   "description": "Share of adults who can read, or a stand-in (schools, signatures).",
+   "sim": {
+    "num": "RE_FillKnowledgeD * RE_Total",
+    "den": "RE_Total",
+    "scale": 1,
+    "provinces": "owned"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.25
+   },
+   "weight": 1.0,
+   "range": [
+    0,
+    100
+   ],
+   "years": [
+    1000,
+    1900
+   ],
+   "collect": "Percent of adults; men only: say so in basis.",
+   "watch": "The sim has no literacy: literati are fixed at 1 % of the townspeople. Its value is how far townspeople meet their wish for knowledge. Never scored."
+  },
+  {
+   "id": "temperature_annual",
+   "label": "Mean yearly temperature",
+   "group": "Climate",
+   "unit": "degC",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Mean air temperature of the year.",
+   "sim": {
+    "num": "Land_AvgTemp * km2",
+    "den": "km2",
+    "scale": 1,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "add",
+    "value": 1.5
+   },
+   "weight": 1.0,
+   "range": [
+    -25,
+    35
+   ],
+   "years": [
+    1000,
+    2025
+   ],
+   "collect": "Absolute values with the period in basis (baseline=1961-1990). Reconstructed anomalies belong in climate/, not here.",
+   "watch": "The map of the sim is off by -2 to +5 degC at single places (README): check a place against 1961-1990 first, then talk about 1356."
+  },
+  {
+   "id": "temperature_warm_season",
+   "label": "Warmest quarter",
+   "group": "Climate",
+   "unit": "degC",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Mean temperature of the three warmest months.",
+   "sim": {
+    "num": "(Land_TempJun + Land_TempJul + Land_TempAug) / 3 * km2",
+    "den": "km2",
+    "scale": 1,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "add",
+    "value": 1.5
+   },
+   "weight": 0.5,
+   "range": [
+    -20,
+    45
+   ],
+   "years": [
+    1000,
+    2025
+   ],
+   "collect": "June to August in the north, December to February in the south.",
+   "watch": "The script calls the warmest month July everywhere, also south of the equator."
+  },
+  {
+   "id": "temperature_cold_season",
+   "label": "Coldest quarter",
+   "group": "Climate",
+   "unit": "degC",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Mean temperature of the three coldest months.",
+   "sim": {
+    "num": "(Land_TempDec + Land_TempJan + Land_TempFeb) / 3 * km2",
+    "den": "km2",
+    "scale": 1,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "add",
+    "value": 2.0
+   },
+   "weight": 0.5,
+   "range": [
+    -55,
+    35
+   ],
+   "years": [
+    1000,
+    2025
+   ],
+   "collect": "December to February in the north, June to August in the south.",
+   "watch": "The script makes winters too mild on purpose or by accident: January is mean - 0.4 x range, July mean + 0.5 x range."
+  },
+  {
+   "id": "rainfall_annual",
+   "label": "Yearly rainfall",
+   "group": "Climate",
+   "unit": "mm",
+   "comparability": "direct",
+   "role": "input",
+   "scope": "any",
+   "description": "Rain and snow in a year.",
+   "sim": {
+    "num": "Land_Rain * km2",
+    "den": "km2",
+    "scale": 4000,
+    "provinces": "all"
+   },
+   "near": {
+    "kind": "factor",
+    "value": 1.3
+   },
+   "weight": 0.5,
+   "range": [
+    0,
+    9000
+   ],
+   "years": [
+    1000,
+    2025
+   ],
+   "corrections": [
+    {
+     "members": [
+      "superregion:west_africa_superregion"
+     ],
+     "factor": 0.8333
+    },
+    {
+     "members": [
+      "area:yucatan_area",
+      "area:mayapan_area"
+     ],
+     "factor": 1.6667
+    }
+   ],
+   "collect": "Millimetres a year with the period in basis.",
+   "watch": "1.0 = 4000 mm is printed on the scale picture of the rain map (climate/README.md)."
+  }
+ ]
+}
