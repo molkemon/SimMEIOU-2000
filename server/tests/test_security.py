@@ -246,9 +246,14 @@ def leaky(make_lab, tmp_path, monkeypatch):
     return lab, hidden, words
 
 
+def forms(w):
+    """a Windows path is written in several ways: as it is, in JSON, with slashes"""
+    return {w, json.dumps(w)[1:-1], w.replace('\\', '/')}
+
+
 def check(r, words, asked=''):
     seen = r.text + str(dict(r.headers))
-    for w in words:
+    for w in {f for w in words for f in forms(w)}:
         assert w not in seen, f'{w!r} is visible in {asked}: {seen[:600]}'
 
 
@@ -258,7 +263,7 @@ def test_no_leaks_anywhere(leaky, who, monkeypatch):
     lab, h, words = leaky
     here = lab.local()                                      # the words are good bait: this side shows them
     seen = here.get('/runs').text + here.get('/sources').text + here.get('/queue').text + here.get('/folders').text + here.get(f"/ensembles/{h['many']}").text
-    assert [w for w in words if w not in seen] == []
+    assert [w for w in words if not any(f in seen for f in forms(w))] == []
     # same person, logged in from outside: still nothing
     owner, admin, token = who.startswith('owner'), who in ('owner', 'admin'), who.endswith('token')
     if not owner:                                           # private runs of public versions: the owner sees them from outside too, nobody else does
@@ -447,8 +452,8 @@ def test_private_runs_in_the_queue(make_lab, monkeypatch):
     lab = make_lab(parallel=1)
     ann, bob, owner = lab.public('Ann'), lab.public('Bob'), lab.public('Owner')
     first = ann.run(BRANCH, False, iters=300, visibility='private', name='secret plan')
+    ann.until(first['id'], 'running')                       # else the second one may be ready before it
     second = ann.run(BRANCH, False, iters=299, visibility='private', name='second plan')
-    ann.until(first['id'], 'running')
     ann.until(second['id'], 'queued')
     q = bob.read('/queue')
     assert [set(j) >= {'private', 'label'} and 'run_id' not in j and not j['mine'] for j in q['running'] + q['waiting']] == [True, True] and 'plan' not in json.dumps(q)
@@ -559,3 +564,12 @@ def test_redact(monkeypatch):
     assert redact(r'C:\Users\me\x.txt is bad') == '<path> is bad' and redact('events/a.txt line 5') == 'events/a.txt line 5' and '/tmp' not in redact('in "/tmp/a b"')
 
 
+@pytest.mark.parametrize('path', [r'C:\Users\Jane Doe\mods\x.txt', 'C:/Users/Jane Doe/mods/x.txt', 'c:/users/jane doe/mods/x.txt', r'C:\\Users\\Jane Doe\\mods\\x.txt',
+                                  r'D:\mods\x.txt', 'D:/mods/x.txt', r'\\nas\mods\x.txt'])
+def test_redact_on_windows(monkeypatch, path):
+    """git and Python write them in different ways, and names hold blanks"""
+    from simlab import gitio
+    monkeypatch.setattr(gitio, 'HOME', r'C:\Users\Jane Doe')
+    monkeypatch.setattr(gitio, 'WINDOWS', True)
+    assert gitio.redact(f"cannot open '{path}': no") == "cannot open '<path>': no"
+    assert gitio.redact('see https://example.org/a or file:3') == 'see https://example.org/a or file:3'

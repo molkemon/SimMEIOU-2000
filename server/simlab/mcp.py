@@ -10,6 +10,7 @@ import json, os, re, sys, threading
 
 from . import __version__
 from .client import ENDED, ApiError, Lab
+from .files import create
 from .gitio import visible
 from .openapi import guide
 
@@ -234,7 +235,7 @@ def export(lab, folder, a):
     for n in range(1, 100):                                     # never overwrites, never leaves the folder
         path = os.path.join(folder, f"{stem}{'' if n == 1 else f'-{n}'}.{end}")
         try:
-            with open(path, 'xb') as f:
+            with create(path) as f:
                 f.write(data)
             break
         except FileExistsError:

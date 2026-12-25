@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .config import OFFICIAL_ID, OFFICIAL_OWNER, REPO_NAME
 from .errors import Fail
+from .files import delete
 from .links import FULL, OWNER, SHA, ref_ok
 
 WINDOWS = os.name == 'nt'
@@ -53,8 +54,8 @@ def git(repo, *args, data=None, timeout=60, net=False, most=MAX_OUT, env=None):
     try:
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL if data is None else subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              env={**ENV, **(env or {})}, **({} if WINDOWS else {'start_new_session': True}), **FLAGS)
-    except FileNotFoundError:
-        raise GitError('git is not installed') from None
+    except OSError as e:
+        raise GitError('git is not installed' if isinstance(e, FileNotFoundError) else f'git does not start: {e.strerror}') from None
     got, why = {'out': [], 'err': []}, []
 
     def pull(f, name, limit):
@@ -98,8 +99,12 @@ def git(repo, *args, data=None, timeout=60, net=False, most=MAX_OUT, env=None):
 
 def stop(p):
     """ends git and the helpers it started"""
-    with suppress(OSError):
-        p.kill() if WINDOWS else os.killpg(p.pid, signal.SIGKILL)
+    with suppress(OSError, subprocess.TimeoutExpired):
+        if WINDOWS:                         # git.exe on the PATH only starts the real one, and that its helpers
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(p.pid)], stdin=subprocess.DEVNULL, capture_output=True, timeout=10, **FLAGS)
+            p.kill()
+        else:
+            os.killpg(p.pid, signal.SIGKILL)
     with suppress(subprocess.TimeoutExpired):
         p.wait(5)
 
@@ -290,7 +295,7 @@ class Mirror(Repo):
                 if not self.loading:
                     for p in (self.path / 'objects' / 'pack').glob('tmp_*'):
                         with suppress(OSError):
-                            p.unlink()
+                            delete(p)
 
     def size(self):
         """bytes of the downloaded packs"""
@@ -308,8 +313,8 @@ class Mirror(Repo):
             with suppress(OSError, GitError):
                 have = {x.split()[1] for x in self.git('show-index', data=idx.read_bytes()).decode().split('\n')[:-1]}
                 if have <= oids:
-                    for p in [idx, *idx.parent.glob(idx.stem + '.*')]:
-                        p.unlink(missing_ok=True)
+                    for p in {idx, *idx.parent.glob(idx.stem + '.*')}:
+                        delete(p)
 
     def owners(self):
         """official first, then the forks in use"""
@@ -395,6 +400,10 @@ class Mirror(Repo):
         return self.fetch(owner, 'refs', max_age, f'+refs/heads/*:refs/r/{owner}/heads/*',
                           f'+refs/tags/*:refs/r/{owner}/tags/*', timeout=timeout)
 
+    def first(self, owner):
+        """the branches of an owner in use were not asked for yet, or they are on their way"""
+        return owner in self.owners() and not {(owner, 'refs')} & {*self.fetched, *self.failed}
+
     def fetch_pr(self, owner, n, merge=False, max_age=20):
         self.check_owner(owner)
         kind = 'merge' if merge else 'head'
@@ -447,8 +456,8 @@ OURS = {}                       # name -> folder of this installation (Core): th
 def redact(text):
     """no local paths in anything stored with a run or sent to a browser"""
     text = str(text)
-    for p in sorted({x for x in OURS.values() if len(x) > 3}, key=len, reverse=True):
+    for p in sorted({x for x in (*OURS.values(), HOME) if len(x) > 3}, key=len, reverse=True):
         for form in {p, p.replace('\\', '/'), p.replace('\\', '\\\\')}:
             text = re.sub(re.escape(form) + r'[^\s\'",;)]*', '<path>', text, flags=re.I if WINDOWS else 0)
-    text = text.replace(HOME, '~')
-    return re.sub(r'(?<![\w.:/])(?:~|/(?:home|Users|tmp|usr|var|root|run|mnt|media|etc|opt|proc|dev))[/\\][^\s\'",;)]*|[A-Za-z]:\\[^\s\'",;)]*', '<path>', text)
+    return re.sub(r'(?<![\w.:/])(?:~|/(?:home|Users|tmp|usr|var|root|run|mnt|media|etc|opt|proc|dev))[/\\][^\s\'",;)]*'
+                  r'|(?<![A-Za-z])[A-Za-z]:(?:\\|/(?!/))[^\s\'",;)]*|\\\\[\w.$?-]+\\[^\s\'",;)]*', '<path>', text)

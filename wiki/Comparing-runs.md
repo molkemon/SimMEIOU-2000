@@ -16,6 +16,14 @@ Put the old run into slot **A** and the new one into slot **B**, open **Compare*
 
 *Clear*, *weak* and *noise* are explained in [Dice and noise](Dice-and-noise.md).
 
+## Against the sims from the game
+Click slot **A** or **B** and choose the tab **In-game sims**. There is every sim that somebody ran in EU4 and committed to MEIOU, back to 2023. Choose one, and after some seconds it stands in the slot like any other run: map, tables, comparison, infographic.
+
+- The **flask** beside a sim answers "how close is SimMEIOU?": it puts the game's sim into A and our own of the same version into B. If nobody has computed that one yet, it starts it for you.
+- Two sims from the game next to each other show what really changed between them.
+- Only the end of such a sim is known. So it has no curves over the years, and MEIOU's own log is missing too (prices of single cities, *What else changed the most*).
+- It is one throw of the dice. Single provinces differ a lot between two sims, in the game too.
+
 ## Show it to others
 **Copy infographic** puts the whole comparison into your clipboard as one picture: the big numbers, a map of who gets richer and poorer, all classes and prices, and what was changed. Paste it into Discord with `Ctrl V`.
 The first time takes a few seconds, after that it is there at once. If your browser does not allow it, you get the picture as a file.

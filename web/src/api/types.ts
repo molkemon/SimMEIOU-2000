@@ -17,6 +17,8 @@ export interface Folder { id: string; label: string; path?: string }
 /** stale: the server could not fetch from GitHub, the list is the last known state. */
 export interface SourceList { items: Source[]; repos: Repo[]; folders: Folder[]; stale?: { since?: string; error?: string } | boolean | null }
 export interface PrepareEvent { phase: string; progress: number; error?: string; warning?: string }
+/** A sim that somebody ran in the game and committed. run: its id as a run, state: how far it is, null = nobody has opened it yet. */
+export interface GameSim { sha: string; date: string; author: string; subject: string; run: string; state: RunState | null }
 /** A value of MEIOU's own log in two runs. */
 export interface WorldItem { key: string; a: number | null; b: number | null; diff: number | null; rel: number | null; signal: 'unknown' | 'noise' | 'weak' | 'clear' }
 export interface SourceDiff { files: (string | { file: string; added?: number; removed?: number })[]; /** from null: new, to null: gone. */ literals: { id: string; from: number | null; to: number | null; key?: string | null; file?: string; line?: number; def?: string; stmt?: string; of?: string }[]; /** All of them, also those a long list leaves out. */ counts?: { changed: number; new: number; gone: number }; script_changes: boolean }
@@ -60,6 +62,8 @@ export interface Run extends RunSpec {
   source?: Source; moved?: boolean | string | null
   /** Name and version of the program that computed it. */
   engine?: string | null
+  /** Made in the game itself, not here: only the end state is known. */
+  ingame?: boolean
   /** On the machine itself: own work on a folder or branch of this machine, so its numbers can go back into src. */
   savable?: boolean
   /** The entry stands for several runs that differ only in the seed. */
@@ -192,6 +196,9 @@ export interface Api {
   members(id: string): Promise<Run[]>
   /** The ensemble that says how large plain dice noise is, if one was chosen. */
   baseline(): Promise<Run | null>
+  gameSims(): Promise<GameSim[]>
+  /** Has the server read a sim of the game. The run is there at once, its values follow after some seconds. */
+  openSim(sha: string): Promise<Run>
   setBaseline(id: string | null): Promise<void>
   historyMetrics(): Promise<HistoryMetric[]>
   historySources(): Promise<HistorySource[]>

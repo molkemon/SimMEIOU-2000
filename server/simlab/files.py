@@ -1,5 +1,5 @@
 """File helpers that mean the same on Linux and Windows."""
-import contextlib, os, time
+import contextlib, errno, os, stat, time
 from pathlib import Path
 
 try:
@@ -67,6 +67,25 @@ def replace(a, b, tries=20):
             if os.name != 'nt' or n == tries - 1:
                 raise
             time.sleep(0.1)
+
+
+def create(path):
+    """a new file to write into, never one that is there. A link that leads nowhere counts: Windows would make a file at its end"""
+    if os.path.lexists(path):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(path))
+    return open(path, 'xb')
+
+
+def delete(path):
+    """also a read-only file, as git makes them: Windows refuses that. One that is gone already is fine"""
+    with contextlib.suppress(FileNotFoundError):
+        try:
+            os.unlink(path)
+        except PermissionError:
+            if os.name != 'nt':
+                raise
+            os.chmod(path, stat.S_IWRITE)
+            os.unlink(path)
 
 
 def used(st):

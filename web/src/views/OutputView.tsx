@@ -42,6 +42,7 @@ function Causes({ c, r, b }: { c: Check; r: Run; b: string }) {
 
 function Checks({ a, b }: { a: Run; b?: Run }) {
   const { data, error } = useChecks(a), other = useChecks(b).data, [open, setOpen] = useState('')
+  if (a.ingame) return <Empty title="No checks for a sim of the game">They need the log that MEIOU writes in every iteration, and the committed files hold only the end state. Compare it with a run of SimMEIOU instead.</Empty>
   if (a.state !== 'done') return <Empty title="This run is not finished">Its checks come with its last iteration.</Empty>
   if (error) return <Empty title="The checks could not be run">{error.message}</Empty>
   if (!data) return <Busy>Checking</Busy>
@@ -93,19 +94,20 @@ export default function OutputView() {
   const fixes = (r.patches ?? patches?.filter(p => p.default).map(p => p.id) ?? []).map(id => patches?.find(p => p.id === id)?.title).filter(Boolean), own = ownChanges(r), base = `simmeiou-${r.id}`, done = r.state === 'done', many = isEnsemble(r), add = (v: string) => { if (!v) return; if (!plain.some(k => k.key === v)) toast('Only plain keys can be exported here. For formulas use the CSV button in Tables.'); else if (!cols.includes(v)) setCols([...cols, v]) }
   return (
     <main className="output">
-      <div className="scroll"><h2>Checks: {r.name} <HelpLink page="Health-checks" what="health checks" /></h2><Checks a={r} b={rb} /></div>
+      <div className="scroll"><h2>Checks: {r.name} <HelpLink page="Health-checks" what="health checks" /></h2><Checks a={r} b={rb?.ingame ? undefined : rb} /></div>
       <div className="scroll">
         <h2>Export{rb && ` of run A, “${r.name}”`} <HelpLink page="Export-and-Save-to-src" what="export and Save to src" /></h2>
         <section>
           <h3><FileArchive size={16} />Sim files for the game</h3>
           <p>The files 00-POP_Init-0 to 2, ready for <code>src/events</code> of {refName(r)}. They hold the state of every province and country after the last iteration.</p>
+          {r.ingame && <p className="note">This sim was made in the game: its files are in its commit already, {refName(r)}.</p>}
           {!done && <p className="note warn"><TriangleAlert size={14} />Only a finished run can be exported.</p>}
           {many && <p className="note warn"><TriangleAlert size={14} />A median is no state of the world, so the files are those of the most typical seed of this ensemble.</p>}
           {done && !r.finalise && <p className="note warn"><TriangleAlert size={14} />This run was not finalised. The game expects the finalised state.</p>}
           {done && tally(checks, 'early') > 0 && <p className="note warn"><TriangleAlert size={14} />Only {r.iters} iterations: prices still move in it. Good for a test, not as a start of a campaign.</p>}
           {fixes.length > 0 && <p className="note"><TriangleAlert size={14} />The run used a fix that is not in MEIOU yet: {fixes.join(', ')}.</p>}
           {r.overrides.length > 0 && <p className="note"><TriangleAlert size={14} />The run changed {r.overrides.length} number{r.overrides.length > 1 ? 's' : ''}. Save them too (below), or the game goes on with other numbers than the sim.</p>}
-          <Btn kind="primary" disabled={!done || !!busy} onClick={() => void get('popinit', `${base}-POP_Init.zip`)}>{busy === 'popinit' ? 'Preparing' : 'Download the zip'}</Btn>
+          <Btn kind="primary" disabled={!done || !!busy || r.ingame} onClick={() => void get('popinit', `${base}-POP_Init.zip`)}>{busy === 'popinit' ? 'Preparing' : 'Download the zip'}</Btn>
         </section>
         <section>
           <h3><FileDiff size={16} />Numbers you changed in SimMEIOU</h3>

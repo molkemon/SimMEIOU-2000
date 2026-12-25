@@ -12,10 +12,11 @@ A run waits (queued) until its source is prepared, which happens beside the queu
 whose turn it is."""
 import asyncio, hashlib, json, logging, math, os, secrets, shutil, signal, subprocess, sys, time, zlib
 from contextlib import suppress
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
-from . import ensembles, history, plugins, queueing, specs, winjob
+from . import ensembles, history, ingame, plugins, queueing, specs, winjob
 from .config import ROOT
 from .auth import Side
 from .errors import Fail
@@ -30,7 +31,7 @@ ROWS = 'select runs.*, users.name as author_name from runs join users on users.i
 QUEUE_ROWS = ROWS.replace('runs.*', ', '.join('runs.' + x for x in (                # without the long texts: read every second
     'id', 'author', 'name', 'source', 'tree', 'result', 'state', 'phase', 'iter', 'created', 'sweep', 'visibility', 'ensemble')))
 NOTABLE = ('Total Wealth', 'Global Food Price', 'Expected Wealth Change', 'Industry Sales', 'Pop Consumption', 'Total Wage', 'Trade Balance', 'Infra Funding')
-WORKER_MEMORY = {'index': 3 << 30, 'static': 6 << 30, 'climate': 2 << 30}   # address space; MEIOU needs 0.3 and 4 GB
+WORKER_MEMORY = {'index': 3 << 30, 'static': 6 << 30, 'climate': 2 << 30, 'ingame': 4 << 30}   # address space; MEIOU needs 0.3 and 4 GB
 WORKER_SECONDS = 400
 
 
@@ -68,6 +69,7 @@ class Jobs:
         self.idle = False                       # True: nothing starts (a command line that only reads, client.Direct)
         self.changed, self.plan_cache = 0, None
         self.reader = plugins.reader(cfg.tools)
+        self.dice = json.loads((Path(__file__).parent / 'seeds.json').read_text(encoding='utf-8'))['seeds']     # of committed sims
         self.group = {r['id']: r['ensemble'] for r in db.all('select id, ensemble from runs where ensemble is not null')}
         self.cleaning, self.trees_seen, self.problem = None, None, None
         self.briefs = {}                                        # run id -> (iterations, seed)
@@ -227,6 +229,8 @@ class Jobs:
             out.update(ensemble=True, members={'total': len(many), **{x: states.count(x) for x in ('queued', 'running', 'done', 'failed', 'cancelled')}})
         elif r['ensemble']:
             out['ensemble_id'] = r['ensemble']
+        if spec.get('ingame'):
+            out['author'] = src.get('author') or out['author']                 # who ran it, not who looked at it first
         if spec['base_run'] and not self.visible(self.row(spec['base_run']), local):
             out['base_run'] = None
         who = Side.of(local)
@@ -268,7 +272,7 @@ class Jobs:
 
     def list(self, user, local, q='', mine=False, pinned=False, sweep=None, limit=500, offset=0):
         side = Side.of(local)
-        cond, args = ['runs.ensemble is null'], []
+        cond, args = ['runs.ensemble is null', "runs.id not like 'sim%'"], []       # sims of the game have a list of their own
         if not side.here:                                                       # the same rule as Side.sees
             cond.append("(runs.visibility='shared' or runs.visibility='private' and (? or runs.author=?))")
             args += [side.owner, side.user]
@@ -657,6 +661,8 @@ class Jobs:
                 tree = await self.prepare(source, r['tree'] if source['kind'] == 'folder' else None)
             self.hold(id, tree)
             self.trees.touch(tree)
+            if json.loads(self.row(id)['spec']).get('ingame'):
+                return await self.import_sim(id, source, tree)
             await self.climate(json.loads(self.row(id)['spec']), tree)
             key = await in_thread(self.result_key, self.row(id), tree)
             self.db.run('update runs set tree=?, result=?, phase=null where id=?', tree, key, id)
@@ -676,6 +682,52 @@ class Jobs:
             self.fail(id, 'internal error')
         self.touch_queue()
         self.wake.set()
+
+    # ---- sims of the game (ingame.py)
+    async def open_sim(self, sha, owner):
+        """the run of a sim that was made in the game; its files are read when somebody wants to see it for the first time"""
+        id, c = ingame.run_id(sha), next((c for c in await in_thread(self.sources.sims) if c['sha'] == sha), None)
+        if not c:
+            raise Fail(404, 'there is no such sim on GitHub')
+        old = self.row(id)
+        if old and (id in self.waiting or old['state'] == 'done' and self.stored(old)):
+            return old
+        known = next((s for s in self.dice if sha.startswith(s['sha'])), {})
+        name = f"In-game sim {c['date'][:10]}"
+        spec = {**specs.check({'ref': f'commit:{sha}', 'iters': known.get('iters', 350), 'seed': known.get('seed', 0), 'patches': []}), 'ingame': True}
+        source, tree = await in_thread(self.sources.freeze, spec['ref'], False)
+        if not self.row(id):
+            source = {k: v for k, v in source.items() if k not in ('alternatives', 'path', 'prepared', 'used')}
+            self.db.run('insert or ignore into runs(id, seq, pos, author, name, spec, source, tree, state, created, notes, tags, visibility) values(?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                        id, owner['id'], name, json.dumps(spec), json.dumps(source), tree, 'running', datetime.fromisoformat(c['date']).timestamp(), '', '[]', 'shared')
+        self.db.run("update runs set state='running', phase='prepare', error=null, finished=null, iter=0 where id=?", id)      # not in the queue: nothing is computed
+        if id not in self.waiting:
+            self.make_ready(id)
+        return self.row(id)
+
+    async def import_sim(self, id, source, tree):
+        sha = source['sha']
+        key = hashlib.sha256(json.dumps(['ingame', ingame.FORMAT, sha]).encode()).hexdigest()[:40]
+        self.db.run("update runs set state='running', tree=?, phase='read' where id=?", tree, id)
+        if not self.finished(key):
+            part = self.runs_dir / f'{key}.part'
+            await in_thread(shutil.rmtree, part, True)
+            try:
+                await in_thread(self.sources.sim_files, sha, part / 'raw')
+                await self.worker('ingame', self.trees.path(tree), part, self.cfg.tools, write=part)
+                await in_thread(shutil.rmtree, part / 'raw')
+                d = await in_thread(RunData, part)
+                await in_thread(d.check)
+                size, now = sum(f.stat().st_size for f in part.iterdir()), time.time()
+                (part / 'done').write_text(json.dumps({'iters': d.index['iters'], 'seconds': None, 'bytes': size, 'summary': {}, 'engine': d.index['engine']}), encoding='utf-8')
+                shutil.rmtree(self.runs_dir / key, ignore_errors=True)
+                await in_thread(replace, part, self.runs_dir / key)
+                self.db.run('insert or replace into results values(?,?,?,?)', key, size, now, now)
+            finally:
+                await in_thread(shutil.rmtree, part, True)
+        n = json.loads((self.runs_dir / key / 'done').read_text(encoding='utf-8'))['iters']
+        self.db.run('update runs set spec=? where id=?', json.dumps({**json.loads(self.row(id)['spec']), 'iters': n}), id)
+        self.complete(id, key)
 
     def hold(self, id, tree):
         """keeps the files of an unfinished run"""

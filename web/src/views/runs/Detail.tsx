@@ -95,15 +95,15 @@ export function Detail({ r }: { r: Run }) {
         {mine && !busy(r) && <Btn small kind="danger" icon={<Trash2 size={14} />} onClick={() => { if (!sure) return setSure(true); api.deleteRun(r.id).then(() => { const p = getLoc().params; setParams({ ...(p.a === r.id && { a: null }), ...(p.b === r.id && { b: null }) }); go('runs'); void again() }, fail) }} onBlur={() => setSure(false)}>{sure ? 'Really delete?' : 'Delete'}</Btn>}
       </div>
       {r.error && <div className="note bad"><TriangleAlert size={15} /><div><b>{r.iter ? `Stopped at iteration ${r.iter} of ${r.iters}` : 'Stopped before the first iteration'}</b><p>{r.error}</p></div></div>}
-      {r.state === 'done' && <Verdict id={r.id} />}{r.state === 'done' && tally(checks, 'early') > 0 && <Early r={r} />}
+      {r.state === 'done' && !r.ingame && <Verdict id={r.id} />}{r.state === 'done' && tally(checks, 'early') > 0 && <Early r={r} />}
       {busy(r) && <div className="prog"><Bar value={iter / r.iters} busy={r.state === 'running'} /><p><b>{iter}</b> of {r.iters} iterations{many && ', mean of all seeds'}{step(p?.phase)}{r.state === 'queued' ? ', waiting for its turn' : `, ${doneIn(p?.eta_s)}`}</p></div>}
       {live.length > 0 && <div className="multiples">{live.map(([k, v]) => <LineChart key={k} title={LOG[k] ?? k} x={samples.x} lines={[{ id: k, name: k, color: 'var(--a)', values: v }]} height={120} range={[0, r.iters]} label={k} />)}</div>}
-      {(r.state === 'done' || (busy(r) && r.iter > 5 && !live.length)) && <div className="multiples two">{['prices', 'wealth_per_lower'].map(g => <LogGraph key={g} r={r} id={g} />)}</div>}
+      {!r.ingame && (r.state === 'done' || (busy(r) && r.iter > 5 && !live.length)) && <div className="multiples two">{['prices', 'wealth_per_lower'].map(g => <LogGraph key={g} r={r} id={g} />)}</div>}
       {many && r.state === 'done' && <p className="hintline">Every line is the median of {seedCount(r)} seeds.</p>}
       <div className="cols2">
         <section><h3>Set-up</h3><dl className="facts">
           <div><dt>Source</dt><dd><SourceName id={r.ref} />{r.sha && <code> {short(r.sha)}</code>}</dd></div>{moved && <div><dt /><dd className="hintline"><TriangleAlert size={13} />The branch has moved since, to {short(src!.sha)}</dd></div>}
-          <div><dt>Iterations</dt><dd>{r.iters}{r.finalise ? ', finalised' : ', not finalised'}</dd></div><div><dt>{many ? 'Seeds' : 'Seed'}</dt><dd>{Array.isArray(r.seeds) ? r.seeds.join(', ') : many ? `${seedCount(r)}, from ${r.seed}` : r.seed}</dd></div><div><dt>Fixes</dt><dd title="Repairs of the script that are not in MEIOU yet">{fixes.join(', ') || 'none'}</dd></div>
+          <div><dt>Iterations</dt><dd>{r.iters}{r.finalise ? ', finalised' : ', not finalised'}</dd></div>{!r.ingame && <div><dt>{many ? 'Seeds' : 'Seed'}</dt><dd>{Array.isArray(r.seeds) ? r.seeds.join(', ') : many ? `${seedCount(r)}, from ${r.seed}` : r.seed}</dd></div>}{!r.ingame && <div><dt>Fixes</dt><dd title="Repairs of the script that are not in MEIOU yet">{fixes.join(', ') || 'none'}</dd></div>}{r.ingame && <div><dt>Made in</dt><dd>the game itself: only the end state is known</dd></div>}
           {r.climate && <div><dt>Climate</dt><dd>{climate(r.climate)}</dd></div>}
           <div><dt>By</dt><dd>{r.author}, {ago(r.created)}</dd></div>{r.seconds ? <div><dt>Took</dt><dd>{took(r)}</dd></div> : null}{r.sweep_id && <div><dt>Sweep</dt><dd><button type="button" className="lnk" onClick={() => go('runs', `sweep:${r.sweep_id}`)}>Show all its runs</button></dd></div>}
         </dl></section>

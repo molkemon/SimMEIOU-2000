@@ -48,10 +48,11 @@ function Settings({ a, b }: { a: Run; b: Run }) {
   const std = patches?.filter(p => p.default).map(p => p.id) ?? [], pa = a.patches ?? std, pb = b.patches ?? std
   for (const p of new Set([...pa, ...pb])) if (pa.includes(p) !== pb.includes(p)) rows.push([`Fix: ${patches?.find(x => x.id === p)?.title ?? p}`, pa.includes(p) ? 'on' : 'off', pb.includes(p) ? 'on' : 'off'])
   for (const t of new Set([...oa.keys(), ...ob.keys()])) if (show(t, oa.get(t)) !== show(t, ob.get(t))) { const n = targetName(t, knobs, numbers); rows.push([n.label, show(t, oa.get(t)), show(t, ob.get(t)), n.place]) }
-  if (a.engine && b.engine && a.engine !== b.engine) rows.push([`SimMEIOU`, ...[a, b].map(r => r.engine!.replace(/^\S+ /, '')) as [string, string], 'made with different versions of the program: run the older one again for a fair comparison'])
+  if (a.ingame !== b.ingame) rows.push(['Simulated by', a.ingame ? 'the game' : 'SimMEIOU', b.ingame ? 'the game' : 'SimMEIOU'])
+  else if (a.engine && b.engine && a.engine.split('+').at(-1) !== b.engine.split('+').at(-1)) rows.push([`SimMEIOU`, ...[a, b].map(r => r.engine!.replace(/^\S+ /, '')) as [string, string], 'made with different versions of the program: run the older one again for a fair comparison'])
   if (a.iters !== b.iters) rows.push(['Iterations', a.iters, b.iters])
-  if (seeds(a) !== seeds(b)) rows.push(['Seeds', seeds(a), seeds(b)])
-  if ((a.rulers ?? 0) !== (b.rulers ?? 0)) rows.push(['First rulers', a.rulers || 'fixed set', b.rulers || 'fixed set'])
+  if (seeds(a) !== seeds(b) && !a.ingame && !b.ingame) rows.push(['Seeds', seeds(a), seeds(b)])
+  if ((a.rulers ?? 0) !== (b.rulers ?? 0) && !a.ingame && !b.ingame) rows.push(['First rulers', a.rulers || 'fixed set', b.rulers || 'fixed set'])
   if ((a.climate ?? '') !== (b.climate ?? '')) rows.push(['Climate', climate(a.climate), climate(b.climate)])
   if (a.finalise !== b.finalise) rows.push(['Finalised', a.finalise ? 'yes' : 'no', b.finalise ? 'yes' : 'no'])
   if (!rows.length) return <p className="hintline">Both runs have the same source and settings.</p>
@@ -93,7 +94,7 @@ function SourceDiffPanel({ a, b }: { a: Run; b: Run }) {
 /** With one throw of the dice on a side a difference can hardly be judged: the way out is one click away. */
 function MoreSeeds({ a, b, judged }: { a: Run; b: Run; judged: Judged }) {
   const [wait, setWait] = useState(false), have = Math.min(seedCount(a), seedCount(b)), n = have < 4 ? 4 : 8
-  if (have >= 8 || a.state !== 'done' || b.state !== 'done' || judged.loading || a.iters !== b.iters) return null
+  if (have >= 8 || a.ingame || b.ingame || a.state !== 'done' || b.state !== 'done' || judged.loading || a.iters !== b.iters) return null
   const run = () => {
     setWait(true)
     Promise.all([a, b].map(r => api.createRun({ ...specOfRun(r), seed: a.seed, seeds: n }))).then(([x, y]) => { refreshQueue(); toast(`Both are queued with ${n} seeds each`, 'ok'); go('compare', '', { a: x.id, b: y.id }) }, fail).finally(() => setWait(false))
@@ -137,7 +138,7 @@ export default function CompareView() {
         <div className="row"><h2>{iter == null ? 'The world at the end' : `The world at iteration ${iter}`} <HelpLink page="Comparing-runs" what="comparing runs" /></h2><span className="tools2"><FoldAll v={values} /><Infographic a={A.run} b={B.run} v={values} iter={iter} world={world} geo={geo} ctx={base ? { ...base, rows: base.world.whole } : null} refId={ref} /></span></div>
         {iter != null && <p className="note"><span>Both runs after iteration {iter}. <button type="button" className="lnk" onClick={() => setIter(null, true)}>Back to the end</button></span></p>}
         {short && !uneven && iter == null && <p className="note">After {common} iterations prices still move. Good for the direction, not for the size.</p>}
-        <Verdict id={B.run.id} against={A.run.id} />
+        {!A.run.ingame && !B.run.ingame && <Verdict id={B.run.id} against={A.run.id} />}
         {empty ? <p className="hintline">The values of the whole world come with the last iteration.</p> : <>
         <WorldTable v={values} expr={expr} onPick={setExpr} />
         {values.lost > 0 && <p className="hintline">{values.lost} measures have no value there: they are only kept for the end of a run.</p>}

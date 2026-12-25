@@ -2,6 +2,12 @@
 
 What changes for users. The newest version is on top.
 
+## 0.1.2 (25 December 2026, in the evening)
+- **In-game sims**: every sim that somebody ran in EU4 and committed to MEIOU, about 150 since 2023, can be chosen as A or B. One click compares it with SimMEIOU's own sim of the same version.
+- Error messages could name a folder of a Windows PC. They no longer do.
+- Right after a start a branch could be "unknown" until GitHub had answered. Now SimMEIOU waits for the answer.
+- A version that cannot be read says so at once. Sometimes the progress stood still for ever.
+
 ## 0.1.1 (25 December 2026, later that day)
 - **Compare** shows more, in groups that open: savings, income, needs and population of every class, prices in ten cities, what the state earns and spends. *What else changed the most* finds the rest.
 - **Copy infographic** in Compare: the whole comparison as one picture for Discord.

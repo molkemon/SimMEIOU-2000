@@ -1,10 +1,12 @@
-import { ArrowLeftRight, Check, Lock, Pin, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
-import type { Run } from '../api/types'
+import { ArrowLeftRight, Check, FlaskConical, LoaderCircle, Lock, Pin, X } from 'lucide-react'
+import { Fragment, useMemo, useRef, useState } from 'react'
+import type { GameSim, Run } from '../api/types'
 import { ago } from '../lib/format'
 import { seedCount, useRun, useRuns, useRunState } from '../state/data'
 import { go, setParams, useLoc } from '../state/router'
-import { Btn, cx, Pop, SearchBox } from './base'
+import { againstOurs, openSim, useGameSims } from '../state/sims'
+import { fail } from '../state/store'
+import { Btn, Busy, cx, Pop, SearchBox, Seg } from './base'
 import { refName } from './SourcePicker'
 
 /** The newest finished run, pinned ones first: what a fresh visit shows. */
@@ -18,21 +20,43 @@ export function useSides(): { a: string; b: string; lostA: boolean; lostB: boole
   return useMemo(() => ({ a: lostA ? '' : a || (defaultRun(runs)?.id ?? ''), b: lostB ? '' : b, lostA, lostB }), [a, b, runs, lostA, lostB])
 }
 /** The set-up of a run in a few lines, for titles. */
-export const setup = (r: Run) => [r.name, `${refName(r)}, ${r.iters} iterations, ${seedCount(r)} seed${seedCount(r) > 1 ? 's' : ''}`, r.overrides.length ? `${r.overrides.length} number${r.overrides.length > 1 ? 's' : ''} or knobs changed` : 'No number changed', r.climate && `Climate: ${r.climate}`, r.notes].filter(Boolean).join('\n')
-export function RunMenu({ onPick, value, none }: { onPick: (id: string | null) => void; value: string; none?: boolean }) {
-  const runs = useRuns().data ?? [], [q, setQ] = useState(''), w = q.toLowerCase().split(/\s+/).filter(Boolean)
+export const setup = (r: Run) => (r.ingame ? [r.name, `${refName(r)}, ${r.iters} iterations`, 'Made in the game itself: only its end state is known'] : [r.name, `${refName(r)}, ${r.iters} iterations, ${seedCount(r)} seed${seedCount(r) > 1 ? 's' : ''}`, r.overrides.length ? `${r.overrides.length} number${r.overrides.length > 1 ? 's' : ''} or knobs changed` : 'No number changed', r.climate && `Climate: ${r.climate}`, r.notes]).filter(Boolean).join('\n')
+/** Sims from the game itself: every result MEIOU has ever committed. */
+function SimList({ onPick, value, q }: { onPick: (id: string) => void; value: string; q: string }) {
+  const { data, error } = useGameSims(), runs = useRuns().data ?? [], [wait, setWait] = useState(''), w = q.toLowerCase().split(/\s+/).filter(Boolean)
+  if (error) return <p>{error.message}</p>
+  if (!data) return <p><Busy>Looking for the sims on GitHub</Busy></p>
+  const list = data.filter(s => w.every(x => `${s.date.slice(0, 10)} ${s.author} ${s.subject} ${s.sha}`.toLowerCase().includes(x))), year = (s: GameSim) => s.date.slice(0, 4), open = (s: GameSim, f: () => Promise<void>) => { setWait(s.sha); f().catch(fail).finally(() => setWait('')) }
+  return <>
+    {list.map((s, i) => <Fragment key={s.sha}>
+      {(i === 0 || year(s) !== year(list[i - 1])) && <h4>{year(s)}</h4>}
+      <div className={cx('sim', s.run === value && 'on')}>
+        <button type="button" disabled={!!wait} title={`${s.subject}\n${s.sha.slice(0, 9)}, ${s.author}, ${s.date.slice(0, 16).replace('T', ' ')}`} onClick={() => open(s, async () => onPick((await openSim(s.sha)).id))}>
+          <span className="n">{wait === s.sha ? <LoaderCircle size={14} className="spin" /> : s.run === value ? <Check size={14} /> : null}</span>
+          <span className="t"><b>{s.date.slice(0, 10)} {s.subject}</b><small>{s.author} · {s.sha.slice(0, 9)}</small></span>
+        </button>
+        <Btn small kind="ghost" disabled={!!wait} icon={<FlaskConical size={14} />} aria-label={`Compare the sim of ${s.date.slice(0, 10)} with SimMEIOU`} title="Compare it with SimMEIOU: the game's sim as A, our sim of the same version as B. If there is none yet, it is computed first" onClick={() => open(s, () => againstOurs(s, runs))} />
+      </div>
+    </Fragment>)}
+    {!list.length && <p>{data.length ? 'No sim matches.' : 'No sim was found. The list needs the MEIOU repository from GitHub.'}</p>}
+  </>
+}
+/** sims: whether sims of the game can be chosen too. They have no courses over the iterations. */
+export function RunMenu({ onPick, value, none, sims = true }: { onPick: (id: string | null) => void; value: string; none?: boolean; sims?: boolean }) {
+  const runs = useRuns().data ?? [], [q, setQ] = useState(''), [tab, setTab] = useState<'ours' | 'game'>(sims && value.startsWith('sim') ? 'game' : 'ours'), w = q.toLowerCase().split(/\s+/).filter(Boolean), game = sims && tab === 'game'
   const list = runs.filter(r => r.iter > 0 && w.every(x => `${r.name} ${r.id} ${r.author} ${r.ref} ${r.tags.join(' ')}`.toLowerCase().includes(x))).sort((x, y) => Number(y.pinned) - Number(x.pinned) || y.created.localeCompare(x.created))
   return (
     <div className="runmenu">
-      <SearchBox autoFocus value={q} onChange={setQ} placeholder="Find a run" onKeyDown={e => { if (e.key === 'Enter' && list[0]) onPick(list[0].id) }} />
+      {sims && <Seg label="Whose sims" value={tab} onChange={setTab} options={[{ id: 'ours', label: 'SimMEIOU', title: 'Runs that were computed here' }, { id: 'game', label: 'In-game sims', title: 'Sims that somebody ran in the game and committed to MEIOU' }]} />}
+      <SearchBox key={tab} autoFocus value={q} onChange={setQ} placeholder={game ? 'Date, author, text or commit' : 'Find a run'} onKeyDown={e => { if (e.key === 'Enter' && !game && list[0]) onPick(list[0].id) }} />
       <div>
         {none && value && <button type="button" onClick={() => onPick(null)}><X size={14} />No second run</button>}
-        {list.map(r => <button type="button" key={r.id} title={setup(r)} className={cx(r.id === value && 'on')} onClick={() => onPick(r.id)}>
+        {game ? <SimList onPick={onPick} value={value} q={q} /> : <>{list.map(r => <button type="button" key={r.id} title={setup(r)} className={cx(r.id === value && 'on')} onClick={() => onPick(r.id)}>
           <span className="n">{r.id === value ? <Check size={14} /> : r.pinned ? <Pin size={13} /> : null}</span>
           <span className="t"><b>{r.name}</b><small>{refName(r)} · {r.author} · {ago(r.created)}</small></span>
           {r.visibility === 'local' && <Lock size={13} aria-label="Only on this machine" />}{r.visibility === 'private' && <Lock size={13} aria-label="Only for me" />}{r.state !== 'done' && <small className={r.state}>{r.state} at {r.iter}</small>}
         </button>)}
-        {!list.length && <p>No run matches.</p>}
+        {!list.length && <p>No run matches.</p>}</>}
       </div>
     </div>
   )

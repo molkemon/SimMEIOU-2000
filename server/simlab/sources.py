@@ -14,11 +14,12 @@ from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import ingame
 from .config import OFFICIAL_OWNER, REPO_NAME
 from .errors import Fail, NotPrepared
 from .gitio import GitError, GitHub, Mirror, Repo, Unreachable, have_git, visible
 from .links import FULL, HINT, bad, owner_ok, parse, ref_ok
-from .trees import tree_key
+from .trees import SRC, tree_key
 
 KINDS = {'folder': 'folder', 'local': 'local_branch', 'remote': 'remote_branch', 'tag': 'tag', 'pr': 'pr', 'commit': 'commit'}
 POP_INIT = 'MEIOUandTaxes1/src/events/00-POP_Init-0.txt'
@@ -213,6 +214,18 @@ class Sources:
             s['warnings'].append(STALE)
         return s
 
+    def look(self, id, local):
+        """get() for an id somebody asks for, maybe before the first download since the start has ended: then after it"""
+        kind, owner, *_ = split_id(id)
+        first = kind in ('remote', 'tag') and self.mirror.first(owner)          # asked before: it may end meanwhile
+        try:
+            return self.get(id, local)
+        except Fail as e:
+            if e.status != 404 or not first:
+                raise
+        self.refresh_soft(owner, 20)
+        return self.get(id, local)
+
     def refresh_soft(self, owner, max_age):
         """fetches an owner's branches; True when GitHub could not be reached and the old state has to do"""
         self.mirror.check_owner(owner)
@@ -399,6 +412,21 @@ class Sources:
             c['before'] = {'base_sha': old['sha'], 'base_label': f"the sim before ({old['sha'][:9]})", 'commits': quiet(lambda: self.mirror.count(old['sha'], c['sha']), None)} if old else {
                 'base_sha': (c['parents'] or [None])[0]}
         return rows
+
+    def sims(self):
+        """every sim somebody made in the game and committed (ingame.py)"""
+        return self.remember('ingame', 120, lambda: ingame.commits(self.mirror))
+
+    def sim_files(self, sha, folder):
+        """the start state of a commit as files in a new folder"""
+        rows = [(oid, path) for mode, oid, path in self.mirror.tree(sha, SRC) if re.fullmatch(re.escape(ingame.FILES) + r'\d{1,2}\.txt', path) and mode.startswith('100')]
+        if not rows:
+            raise Fail(422, 'this commit holds no sim')
+        entries = [(path, oid) for oid, path in rows]
+        self.trees.fill(entries, [], self.mirror, lambda *a: None)
+        folder.mkdir(parents=True)
+        for path, oid in entries:
+            (folder / path.split('/')[-1]).write_bytes(self.trees.blob(oid).read_bytes())
 
     def before(self, sha, parents):
         """what a commit is compared with: its parent. A commit that holds nothing but the result of a sim has the same script as its parent, so

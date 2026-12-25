@@ -2,7 +2,8 @@
 
     python -m simlab.work index <src> <meta dir> <tools dir> <literals of the engine, or ''>
     python -m simlab.work static <src> <data/static> <EU4 folder, or ''>        prints the folder
-    python -m simlab.work climate <src> <meta dir> <tools dir>"""
+    python -m simlab.work climate <src> <meta dir> <tools dir>
+    python -m simlab.work ingame <src> <result dir with the files in raw/> <tools dir>"""
 import json, os, sys, traceback
 from pathlib import Path
 
@@ -48,5 +49,10 @@ def climate(src, meta, tools):
     build_climate(Path(src), Path(meta), Path(tools))
 
 
+def ingame(src, out, tools):
+    from .ingame import import_files
+    import_files(src, out, tools)
+
+
 if __name__ == '__main__':
-    {'index': index, 'static': static, 'climate': climate}[sys.argv[1]](*sys.argv[2:])
+    {'index': index, 'static': static, 'climate': climate, 'ingame': ingame}[sys.argv[1]](*sys.argv[2:])

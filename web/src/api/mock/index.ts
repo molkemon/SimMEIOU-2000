@@ -308,6 +308,8 @@ export async function createMock(mode: string): Promise<Api> {
     async tokens() { return clone(tokens) },
     async createToken(t) { const x: Token = { id: `t${tokens.length + 1}`, name: t.name, scopes: t.scopes, created: new Date().toISOString(), expires: t.expires_days ? new Date(Date.now() + t.expires_days * 864e5).toISOString() : null, last_used: null }; tokens.push(x); return { ...x, token: `demo_${hash(x.id + x.created).toString(36)}${hash(x.created).toString(36)}` } },
     async revokeToken(id) { tokens.splice(tokens.findIndex(t => t.id === id), 1) },
+    async gameSims() { return [{ sha: '0e3c3aa4dbeb8dc4bc0701d8417d229c2854edfa', date: '2026-12-23T21:56:52+01:00', author: 'Corlis', subject: 'new SIM', run: 'r-0107', state: 'done' }, { sha: '5d0c65be2f4e4823caddac52afc73a5486e9fcd4', date: '2026-12-22T16:16:00+01:00', author: 'Corlis', subject: 'new SIM', run: 'r-0108', state: null }] },
+    async openSim(sha) { await wait(900); return clone(runs.find(r => r.id === (sha.startsWith('0') ? 'r-0107' : 'r-0108'))!) },
     async baseline() { return runs.find(r => r.id === base0) ?? null },
     async setBaseline(id) { base0 = id },
     async seeds() { return [{ seed: 174078378, sha: '0e3c3aa4d', date: '2026-12-23', iters: 350 }, { seed: 250677945, sha: '5d0c65be2', date: '2026-12-22', iters: 350 }] },

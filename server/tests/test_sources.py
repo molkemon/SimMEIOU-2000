@@ -1,9 +1,10 @@
 """Finding versions of the mod: GitHub for everybody, folders and local branches only on the local listener."""
-import json, os, time
+import json, os, threading, time
 
 import pytest
 
 from conftest import ADD, FILES, MUL, SRC, commit, git, prod, write
+from simlab import gitio
 from simlab.config import OFFICIAL_OWNER as O
 
 U = f'https://github.com/{O}/MEIOUandTaxes'
@@ -194,7 +195,7 @@ def test_folder_with_uncommitted_edits(lab, tmp_path):
     patch = c.read(f"/runs/{r['id']}/export/patch").text
     assert '-\tchange_key = { lhs = SF_Total value = 2 } # two\n+\tchange_key = { lhs = SF_Total value = 3 } # two\n' in patch
     git(p, 'checkout', '-q', '.')
-    (tmp_path / 'x.patch').write_text(patch)
+    (tmp_path / 'x.patch').write_text(patch, newline='')
     git(p, 'apply', str(tmp_path / 'x.patch'))
     assert not git(lab.cfg.data / 'mirror.git', 'for-each-ref', '--contains', sha) if lab.core.sources.mirror.sha(sha) else True
     # a clean folder has the content of its commit: same tree, nothing stored twice
@@ -328,3 +329,27 @@ def test_long_lines_and_classes_have_their_own_names(tmp_path):
     assert (r['key'], r['stmt'], r['stmt'][r['at']:][:4]) == ('Land_Key12', 'set_key = { lhs = Land_Key12 value = 12.5 }', '12.5')
     assert [(i['key'], i['of']) for i in x.search('Get.')['items']] == [('Food', 'SF'), ('Life', 'SF'), ('Food', 'NM'), ('Life', 'NM')]
     assert [i['key'] for i in x.search('nm food')['items']][0] == 'Food' and x.search('nm food')['items'][0]['of'] == 'NM'
+
+
+def test_an_id_before_the_first_download_has_ended(make_lab, monkeypatch):
+    """the command line asks for a complete id at once: "unknown source" on a server that had just started"""
+    real = gitio.git
+
+    def slow(repo, *args, **kw):
+        if 'fetch' in args:
+            time.sleep(1)
+        return real(repo, *args, **kw)
+    monkeypatch.setattr(gitio, 'git', slow)
+    c = make_lab().public()
+    assert c.read(f'/sources/{BRANCH}')['id'] == BRANCH
+    begun = time.time()
+    assert c.read(f'/sources/remote:{O}:nothing', 404)['error'] == 'unknown source' and time.time() - begun < 0.9         # now it is known what there is
+
+
+def test_a_failure_is_told_even_when_its_task_is_still_listed(lab):
+    c, jobs = lab.public(), lab.core.jobs
+    s = ask(c, 'feature/slash')
+    jobs.prep_state[s['sha']] = {'phase': 'failed', 'progress': 0, 'error': 'broken'}
+    jobs.shared_tasks[f"prepare:{s['sha']}"] = None
+    threading.Timer(1, jobs.shared_tasks.pop, [f"prepare:{s['sha']}"]).start()
+    assert c.events(f"/sources/{s['id']}/events", lambda e, d: d['phase'] == 'failed', 5)[-1][1]['error'] == 'broken'

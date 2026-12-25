@@ -87,14 +87,16 @@ def starts(lab, ids):
     return [r['id'] for r in lab.core.db.all('select id from runs order by started, pos') if r['id'] in ids]
 
 
-def test_sweep_and_two_guests(make_lab):
+def test_sweep_and_two_guests(make_lab, monkeypatch):
     lab = make_lab(parallel=1)
     a, b, c = lab.public('Ann'), lab.public('Bob'), lab.public('Cid')
     a.run(BRANCH, iters=1)
+    monkeypatch.setenv('MOCK_ITER', '0.2')                  # the first one takes until the others wait and were looked at
     sweep = a.post('/sweeps', {'base': {'ref': BRANCH, 'iters': 20, 'name': 's'}, 'knob': ADD, 'values': [3, 4, 5, 6, 7, 8]})
     ids = [r['id'] for r in sweep['runs']]
     one, two = b.run(BRANCH, False, iters=20), c.run(BRANCH, False, iters=21)
     q = b.read('/queue')
+    monkeypatch.setenv('MOCK_ITER', '0.01')
     assert q['slots'] == 1 and q['totals']['waiting'] >= 6 and [j['pos'] for j in q['waiting']] == list(range(1, len(q['waiting']) + 1))
     assert q['you']['waiting'] == 1 and sum(j['mine'] for j in q['waiting']) == 1 and q['waiting'][0]['author'] in ('Bob', 'Cid')
     for x in [*ids, one['id'], two['id']]:

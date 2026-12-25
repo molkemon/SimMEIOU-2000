@@ -1,5 +1,5 @@
 import { decodeTable } from '../lib/binary'
-import { type Api, ApiError, type ClimateScenario, type Detected, type HistoryMetric, type HistoryPlace, type HistorySource, type Literal, type Observation, type Token, type Run, type RunProgress, type RunState, type SeedPreset, type Setup, type SweepRaw, type WorldItem } from './types'
+import { type Api, ApiError, type ClimateScenario, type Detected, type GameSim, type HistoryMetric, type HistoryPlace, type HistorySource, type Literal, type Observation, type Token, type Run, type RunProgress, type RunState, type SeedPreset, type Setup, type SweepRaw, type WorldItem } from './types'
 
 const q = (o: Record<string, string | number | undefined>) => {
   const p = new URLSearchParams()
@@ -91,6 +91,8 @@ export const http: Api = {
   run: id => get(`/runs/${e(id)}`),
   members: async id => (await get<{ runs: Run[] }>(`/ensembles/${e(id)}`)).runs,
   baseline: async () => { try { return (await get<{ baseline: Run | null }>('/baseline')).baseline } catch { return null } },
+  gameSims: async () => (await get<{ items: GameSim[] }>('/ingame')).items,
+  openSim: sha => write('POST', '/ingame', { sha }),
   historyMetrics: async () => items(await maybe(get<HistoryMetric[] | { items: HistoryMetric[] }>('/history/metrics'), [])),
   historySources: async () => items(await maybe(get<HistorySource[] | { items: HistorySource[] }>('/history/sources'), [])),
   historyPlaces: async ref => items(await maybe(get<{ items: HistoryPlace[] }>(`/history/places${q({ ref })}`), { items: [] })),

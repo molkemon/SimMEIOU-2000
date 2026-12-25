@@ -2,6 +2,7 @@
 import argparse, contextlib, json, logging, os, re, sys, time
 
 from ..client import ENDED, ApiError, Lab, connect, values
+from ..files import create
 from . import schema, text
 
 PROG = os.environ.get('SIMMEIOU_PROG') or 'python -m simlab.cli'           # how it was started, for examples that can be copied
@@ -384,7 +385,7 @@ def export(lab, a):
     if os.path.isdir(name):
         name = os.path.join(name, m[1] if m else f'{id}.{a.what}')
     try:
-        with open(name, 'wb' if a.force else 'xb') as f:
+        with open(name, 'wb') if a.force else create(name) as f:
             f.write(data)
     except FileExistsError:
         raise ApiError(422, f'{name} is there already', '--force overwrites it') from None

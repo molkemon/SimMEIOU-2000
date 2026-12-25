@@ -111,6 +111,8 @@ def test_real_answers_fit(make_lab, tmp_path):
             continue
         if k == 'POST /apply':
             bodies[k] = {'token': c.post('/apply/preview', bodies['POST /apply/preview'])['token']}
+        if k == 'POST /ingame':
+            bodies[k] = {'sha': c.read('/ingame')['items'][0]['sha']}
         if k == 'POST /apply/undo':
             bodies[k] = {'id': c.read('/apply')['saves'][0]['id']}
         method, path = k.split()

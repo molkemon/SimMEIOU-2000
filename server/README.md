@@ -99,6 +99,7 @@ is never written. The same tree, numbers, iterations and seed are never calculat
 - Ensembles: a run with `seeds` > 1 has `ensemble: true`, `seeds`, `members {total, queued, running, done, failed, cancelled}`; its jobs carry `ensemble_id` and `seed`. Its members:
   `GET /ensembles/:id {ensemble, runs}`. `band=1`: `low`/`high` per series and graph line; in tables two more blocks of columns (`X-Spread: low,high`). Checks: median value and `members` per mark. POP_Init of an ensemble: its
   most typical member. `rulers` = seed of the rolled rulers, 0 = the standard set. `GET /seeds`: standard list and seeds of committed sims.
+  `GET /ingame`, `POST /ingame {sha}`: sims made in the game, read from the POP_Init files of their commits (`ingame.py`): runs with `ingame: true`, ids `sim...`, only an end state.
 - `GET /compare?a=&b=&scope=&keys=&iter=`: like /table with the blocks `X-Blocks: a,b,diff,spread,signal` (signal = place in `X-Signals`), `X-Basis: paired|groups|baseline|none;n=`.
   `GET /compare/world` and `GET /compare/movers?scope=&keys=<one>&limit=&hide=noise`: JSON. The rule is at the top of `simlab/ensembles.py`.
   `GET/POST /baseline {id}`: the ensemble that measures plain dice noise for comparisons of single runs (admin).

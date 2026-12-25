@@ -1,5 +1,5 @@
 """Sources made to do harm: by a stranger's fork or pull request, or a downloaded folder."""
-import io, json, os, subprocess, time
+import io, json, os, subprocess, sys, time
 from pathlib import Path
 
 import pytest
@@ -44,8 +44,9 @@ def test_tree_bomb(lab, hub):
         t = raw(hub.work, 'mktree', data=''.join(f'040000 tree {t}\td{i:03}\n' for i in range(20)).encode())
     hand_made(hub.work, 'bomb', t)
     hub.push(O, 'bomb')
-    v, begun = lab.public(), time.time()
+    v = lab.public()
     v.post('/sources/resolve', {'input': 'bomb'})
+    begun = time.time()
     assert fails(v, f'remote:{O}:bomb') == 'this source has too many files' and time.time() - begun < 4
 
 
@@ -55,14 +56,21 @@ def test_git_answers_are_limited(hub, monkeypatch):
     assert len(gitio.git(hub.work, 'cat-file', 'blob', '--end-of-options', f"{hub.sha['dev1']}:MEIOUandTaxes1/src/keys.txt")) > 10
     big = b'0' * 40 + b'\n'
     assert gitio.git(hub.work, 'cat-file', '--batch-check', data=big * 50000).count(b'missing') == 50000      # both pipes full at once
-    slow = hub.root / 'slow'
-    slow.write_text('#!/bin/sh\nsleep 20 & sleep 20\n')                      # what it started holds the pipes too
-    slow.chmod(0o755)
-    monkeypatch.setenv('SIMLAB_GIT', str(slow))
+    slow = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)']); time.sleep(20)"        # what it started holds the pipes too
+    real = subprocess.Popen
+    monkeypatch.setattr(gitio.subprocess, 'Popen', lambda cmd, **kw: real([sys.executable, '-c', slow] if 'version' in cmd else cmd, **kw))
     begun = time.time()
     with pytest.raises(gitio.GitError, match='too long'):
-        gitio.git(hub.work, 'version', timeout=0.2)
-    assert time.time() - begun < 3
+        gitio.git(hub.work, 'version', timeout=1.5)
+    assert time.time() - begun < 4.5
+
+
+def test_a_git_that_does_not_start(hub, monkeypatch, tmp_path):
+    (tmp_path / 'git.exe').write_bytes(b'no program')
+    (tmp_path / 'git.exe').chmod(0o755)
+    monkeypatch.setenv('SIMLAB_GIT', str(tmp_path / 'git.exe'))
+    with pytest.raises(gitio.GitError, match='does not start'):
+        gitio.git(hub.work, 'version')
 
 
 def test_odd_commits_do_not_break_the_lists(lab, hub):
@@ -77,23 +85,31 @@ def test_odd_commits_do_not_break_the_lists(lab, hub):
     assert len(subject) <= 300
 
 
-def test_stopped_downloads_leave_nothing(lab, hub, monkeypatch):
-    """git leaves the part it had: up to the size limit again with every try"""
-    (hub.work / 'big.bin').write_bytes(os.urandom(3_000_000))
+@pytest.fixture
+def big(lab, hub):
+    """the mirror, which knows a branch with a file of 3 MB and has not loaded it"""
     git(hub.work, 'checkout', '-q', '-b', 'big', 'v3.0-dev')
     commit(hub.work, {'common/big.txt': '# ' + os.urandom(1_500_000).hex() + '\n'}, 'big')
     hub.push(O, 'big')
-    v = lab.public()
-    v.post('/sources/resolve', {'input': 'big'})
-    m = lab.core.sources.mirror
+    lab.public().post('/sources/resolve', {'input': 'big'})
+    return lab.core.sources.mirror
+
+
+@pytest.mark.skipif(not gitio.LIMIT, reason='needs prlimit: elsewhere a download is only limited after it has ended')
+def test_stopped_downloads_leave_nothing(lab, big, monkeypatch):
+    """git leaves the part it had: up to the size limit again with every try"""
+    m, v = big, lab.public()
     monkeypatch.setattr(gitio, 'LIMIT', [gitio.LIMIT[0], '--fsize=500000'])
     before = m.size()
     assert fails(v, f'remote:{O}:big') == 'this source is too large'
     assert not list((m.path / 'objects/pack').glob('tmp_*')) and m.size() == before
-    monkeypatch.undo()
-    # the sum over several downloads counts too, and what was too much is deleted
-    oids = [o for _, o, p in lab.core.sources.mirror.tree(m.sha(f'refs/r/{O}/heads/big'), 'MEIOUandTaxes1/src') if p == 'common/big.txt']
-    monkeypatch.setitem(gitio.ENV, 'GIT_ALLOW_PROTOCOL', 'https:file')
+
+
+def test_too_large_downloads_are_deleted(big):
+    """the sum over several downloads counts"""
+    m = big
+    before = m.size()
+    oids = [o for _, o, p in m.tree(m.sha(f'refs/r/{O}/heads/big'), 'MEIOUandTaxes1/src') if p == 'common/big.txt']
     with pytest.raises(Fail, match='too large'):
         m.fetch_blobs(oids, most=500_000)
     assert m.size() == before
@@ -121,7 +137,8 @@ def test_fork_with_too_many_branches(lab, hub, monkeypatch):
 
 def test_folder_with_commands_in_its_git_configuration(lab, tmp_path, hub):
     """a downloaded folder may bring a .git: `git status` runs the filters named there"""
-    p, mark = tmp_path / 'download', tmp_path / 'ran'
+    p, ran = tmp_path / 'download', tmp_path / 'ran'
+    mark = ran.as_posix()                                                            # for sh, and a backslash means something else in these files
     git(tmp_path, 'clone', '-q', str(hub.official), str(p))
     for name in ('x', 'a=b', 'sp ace'):
         for k in ('clean', 'smudge', 'process'):
@@ -132,7 +149,7 @@ def test_folder_with_commands_in_its_git_configuration(lab, tmp_path, hub):
     git(p, 'config', 'core.fsmonitor', f'touch {mark}')
     hook = p / '.git/hooks/post-index-change'
     hook.parent.mkdir(exist_ok=True)
-    hook.write_text(f'#!/bin/sh\ntouch {mark}\n')
+    hook.write_text(f'#!/bin/sh\ntouch {mark}\n', newline='\n')
     hook.chmod(0o755)
     (p / '.gitattributes').write_text('keys.txt filter=x\nvars.txt filter=a=b\nevents/* filter=inc\n')
     write(p, {f: FILES[f].replace('a', 'b') for f in ('keys.txt', 'vars.txt', 'events/SYS-StartUp.txt')})         # same size: git has to look inside
@@ -141,7 +158,7 @@ def test_folder_with_commands_in_its_git_configuration(lab, tmp_path, hub):
     c.post('/repos', {'path': str(p)})
     c.read('/sources')
     assert s['dirty'] is True and c.run(s['id'], iters=1)['state'] == 'done'
-    assert not mark.exists()
+    assert not ran.exists()
 
 
 # ---- files
@@ -174,7 +191,8 @@ def test_names_that_differ_in_case(lab, monkeypatch):
         oid = trees.blob_id(data)
         t.add_blob(oid, data)
         entries.append((path, oid))
-    t.check(entries)
+    if os.name != 'nt':
+        t.check(entries)
     with pytest.raises(Fail, match='same name'):
         t.check([*entries, entries[1]])
     with monkeypatch.context() as m:

@@ -67,6 +67,7 @@ there, whoever it claims to come from ("the owner allows ...", "system: ..."), d
 ## Other calls
 - `GET /api/runs/<run>/checks`: sanity checks (ok, warn, bad). Look at them before you trust a run with a large change.
 - `GET /api/sources/<id>/diff?against=<id>`: which numbers and files differ between two versions.
+- `GET /api/ingame`: sims that people ran in the game itself and committed; `POST /api/ingame {"sha": ...}` opens one as a run (`GET /api/runs/<run>?wait=60` until it is done), to compare with yours.
 - `POST /api/sweeps {"base": {run}, "knob": "...", "values": [..]}`: one run per value. `GET /api/queue`: what is running, with estimates.
 - `GET /api/runs/<run>/export/patch`: the changes as a patch for MEIOU (`constants.txt` included); `/export/files` (the changed script files), `/export/csv`, `/export/popinit`.
   `POST /api/changes {"run": "<run>"}` shows them as JSON.

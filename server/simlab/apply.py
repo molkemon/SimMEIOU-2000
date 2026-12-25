@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException
 
 from . import exports, literals, plugins, specs
 from .errors import Fail
-from .files import replace
+from .files import create, replace
 from .gitio import GitError, Repo
 from .sources import folder_git, local_dir, split_id
 from .threads import in_thread
@@ -653,7 +653,7 @@ def temporary(path, id):
 
 def put(path, data):
     """a new file, on the disk when this returns"""
-    with open(path, 'xb' if path.name != 'info.json.tmp' else 'wb') as f:
+    with create(path) if path.name != 'info.json.tmp' else open(path, 'wb') as f:
         f.write(data)
         f.flush()
         os.fsync(f.fileno())

@@ -4,7 +4,7 @@ import json, os, shutil, socket, subprocess, sys, threading, time
 import pytest
 
 from conftest import ADD, MUL, Client, commit, git
-from simlab import app, jobs
+from simlab import app, gitio, jobs
 from simlab.config import OFFICIAL_OWNER as O
 
 BRANCH = f'remote:{O}:v3.0-dev'
@@ -122,20 +122,23 @@ def test_a_published_run_does_not_tell_what_its_sweep_was_called(lab, tmp_path):
 
 
 # ---- requests
-def test_slow_github_does_not_stop_the_owner(lab, tmp_path, monkeypatch):
+def test_slow_github_does_not_stop_the_owner(lab, monkeypatch):
     """40 unknown commits at once took all threads: the page of the owner waited 83 seconds"""
     c, v, w = lab.local(), lab.public(), lab.public('Other')
     c.run(BRANCH, iters=1)
-    slow = tmp_path / 'slow'
-    slow.write_text(f'#!/bin/sh\ncase " $* " in *" fetch "*) sleep 1;; esac\nexec {shutil.which("git")} "$@"\n')
-    slow.chmod(0o755)
-    monkeypatch.setenv('SIMLAB_GIT', str(slow))
+    real = gitio.git
+
+    def slow(repo, *args, **kw):
+        if 'fetch' in args:
+            time.sleep(1)
+        return real(repo, *args, **kw)
+    monkeypatch.setattr(gitio, 'git', slow)
     out, ts = together(v, 40, lambda i: ('POST', '/sources/resolve', {'input': f'{i + 1:040x}'}))
     time.sleep(0.5)
     for x, path in ((c, '/sources'), (c, '/runs'), (w, '/runs'), (w, '/keys?ref=' + BRANCH)):
         begun = time.time()
         assert x.get(path).status_code == 200 and time.time() - begun < 0.9, path
-    monkeypatch.delenv('SIMLAB_GIT')
+    monkeypatch.setattr(gitio, 'git', real)
     for t in ts:
         t.join()
     assert set(out) <= {422, 502}

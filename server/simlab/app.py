@@ -27,6 +27,7 @@ from .ensembles import SIGNALS, EnsembleData, compare, lists, members_of, middle
 from .errors import Fail, NotPrepared
 from .files import hold
 from .gitio import OURS, GitError, have_git
+from .ingame import run_id
 from .jobs import Jobs, Text
 from .cache import Cache
 from .literals import changes as number_changes, load as literals_of, skeleton
@@ -481,7 +482,7 @@ async def refresh(request, c):
 
 
 async def source(request, c):
-    return await in_thread(c.sources.get, request.path_params['id'], c.side)
+    return await in_thread(c.sources.look, request.path_params['id'], c.side)
 
 
 async def prepare(request, c):
@@ -540,12 +541,14 @@ async def source_events(request, c):
                 return
             now = jobs.prep_state.get(topic)
             if now and now != last:
-                last = now
-                if now['phase'] == 'failed' and f'prepare:{topic}' not in jobs.shared_tasks:
-                    yield 'progress', now
-                    return
-                if now['phase'] not in ('done', 'failed'):
-                    yield 'progress', {**now, 'progress': min(now['progress'], 0.99)}
+                if now['phase'] == 'failed':                    # of this try, when its task has ended; else of the one before
+                    if f'prepare:{topic}' not in jobs.shared_tasks:
+                        yield 'progress', now
+                        return
+                else:
+                    last = now
+                    if now['phase'] != 'done':
+                        yield 'progress', {**now, 'progress': min(now['progress'], 0.99)}
             if jobs.closing:
                 return
             if not c.alive():
@@ -1025,6 +1028,8 @@ async def export_popinit(request, c):
     """start state files; of an ensemble: those of its most typical member, because medians are no state of the world"""
     r, d = await data_of(request, c)
     c.limit('popinit', 10, 60)
+    if json.loads(r['spec']).get('ingame'):
+        raise Fail(422, 'this sim was made in the game: its files are in its commit', f"events/00-POP_Init-*.txt of {json.loads(r['source'])['sha'][:9]}")
     if not d.done:
         raise Fail(409, 'this run is not finished')
     if not c.trees.has(r['tree']):
@@ -1060,6 +1065,20 @@ async def seeds(request, c):
     """presets for `seed`: the dice of sims that MEIOU committed"""
     d = json.loads((Path(__file__).parent / 'seeds.json').read_text(encoding='utf-8'))
     return {'standard': specs.ensembles.seed_list(specs.ensembles.STANDARD, specs.ensembles.MOST), 'presets': d['seeds'], 'about': d['about']}
+
+
+async def ingame(request, c):
+    """GET: the sims people ran in the game and committed; `run` is there once somebody has opened it. POST {sha}: opens one as a run"""
+    if request.method == 'POST':
+        c.limit('prepare', 30, 60)
+        b = await body(request)
+        sha = b.get('sha') if isinstance(b, dict) else None
+        if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{7,40}', sha):
+            raise Fail(422, 'sha (the commit of the sim) is missing')
+        full = [s['sha'] for s in await in_thread(c.sources.sims) if s['sha'].startswith(sha)]
+        return c.jobs.view(await c.jobs.open_sim(full[0] if len(full) == 1 else sha, c.core.auth.owner()), c.side)
+    have = {r['id']: r['state'] for r in c.core.db.all("select id, state from runs where id like 'sim%'")}
+    return {'items': [{**s, 'run': run_id(s['sha']), 'state': have.get(run_id(s['sha']))} for s in await in_thread(c.sources.sims)]}
 
 
 async def baseline(request, c):
@@ -1320,7 +1339,7 @@ async def crashed(request, e):
 # what needs a turn (TURNS): git and GitHub, much memory and processor time, downloads, the map
 from . import agents, apply  # noqa: E402    (they use the functions above)
 
-COST = {**dict.fromkeys((sources, refs, resolve, refresh, source, runs, sweeps), 'net'),
+COST = {**dict.fromkeys((sources, refs, resolve, refresh, source, runs, sweeps, ingame), 'net'),
         **dict.fromkeys((source_diff, source_text, literals, run_series, run_table, run_graph, run_checks, compare_table, compare_world, compare_movers,
                          agents.search, agents.knob, agents.run_query, agents.run_metric, agents.compare_query, agents.compare_metric,
                          agents.run_history, agents.history_observations, agents.history_metrics, agents.history_sources, agents.history_places, climates), 'heavy'),
@@ -1342,7 +1361,7 @@ ROUTES = [
     api('/runs/{id}/series', run_series), api('/runs/{id}/table', run_table), api('/runs/{id}/graphs', run_graphs),
     api('/runs/{id}/graphs/{gid}', run_graph), api('/runs/{id}/checks', run_checks), api('/runs/{id}/export/csv', export_csv),
     api('/runs/{id}/export/popinit', export_popinit),
-    api('/ensembles/{id}', ensemble), api('/history/climate', climates), api('/seeds', seeds), api('/baseline', baseline, 'GET', 'POST'),
+    api('/ensembles/{id}', ensemble), api('/history/climate', climates), api('/seeds', seeds), api('/ingame', ingame, 'GET', 'POST'), api('/baseline', baseline, 'GET', 'POST'),
     api('/compare', compare_table), api('/compare/world', compare_world), api('/compare/movers', compare_movers),
     api('/sweeps', sweeps, 'POST'), api('/sweeps/{id}', sweep),
     api('/queue', queue), api('/queue/events', queue_events), api('/queue/estimate', queue_estimate, 'GET', 'POST'), api('/queue/order', queue_order, 'POST'), api('/queue/pause', queue_pause, 'POST'),
