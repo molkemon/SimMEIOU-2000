@@ -5,6 +5,7 @@ import pytest
 
 from conftest import commit, git
 from simlab import savegame as S
+from simlab.gitio import GitError
 from simlab.config import OFFICIAL_OWNER as O, ROOT
 
 spec = importlib.util.spec_from_file_location('popinit_of_the_save_tests', ROOT / 'tools/popinit.py')
@@ -288,3 +289,22 @@ def test_games_without_meiou_are_left_out(game):
     c.post('/refs/fetch')
     assert [x['name'] for x in c.read('/saves')['items']] == ['autosave']
     assert c.until(c.post('/saves', {'newest': 'auto'})['id'])['save']['file'] == 'autosave.eu4'
+
+
+def test_right_after_the_first_start(game, monkeypatch):
+    """nothing was loaded from GitHub yet: a save waits for it, and says so when it cannot be reached"""
+    lab, _ = game
+    c, mirror = lab.local(), lab.core.sources.mirror
+    c.post('/refs/fetch')                                                                                             # so that the server's own first look is over
+    for ref in mirror.git('for-each-ref', '--format=%(refname)', f'refs/r/{O}').decode().split():
+        mirror.git('update-ref', '-d', ref)
+    mirror.fetched.clear()
+    assert not lab.core.sources.fetched()
+
+    def gone(*a, **k):
+        raise GitError('no network')
+    with monkeypatch.context() as m:
+        m.setattr(mirror, 'refresh', gone)
+        assert 'could not be loaded from GitHub' in c.post('/saves', {'newest': 'auto'}, 422)['error']
+    r = c.until(c.post('/saves', {'newest': 'auto'})['id'])
+    assert r['state'] == 'done' and lab.core.sources.fetched()

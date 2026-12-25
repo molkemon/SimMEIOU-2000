@@ -763,6 +763,8 @@ class Jobs:
             how = savegame.fit(rows, read.parse_keys(keys))
             if how > best[0] + 1e-6:
                 best = how, ref
+        if best[0] < 0.9 and not self.sources.fetched():
+            raise savegame.Unreadable('MEIOU could not be loaded from GitHub, and without it nobody knows what the numbers in a save mean. Try it again when GitHub can be reached')
         if best[0] < 0.9:
             raise savegame.Unreadable('no version of MEIOU fits this save. It may be from another mod')
         return best[1]

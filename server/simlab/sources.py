@@ -421,6 +421,8 @@ class Sources:
                 src = self.trees.find_src(Path(r['path'])).resolve()
                 if any(src in (b, b.parent / 'src') for b in built):
                     yield f"folder:{r['id']}", (src / 'keys.txt').read_text(encoding='latin-1')
+        if not self.fetched():                                      # right after the very first start
+            self.refresh_soft(OFFICIAL_OWNER, 20)
         day = datetime.fromtimestamp(when, timezone.utc).isoformat()
         for args in ((f'--before={day}',), ()):
             for branch in dict.fromkeys((self.cfg.base_branch, 'master')):
@@ -435,6 +437,13 @@ class Sources:
             for sha, oid in files:
                 if oid:
                     yield f'commit:{sha}', self.trees.blob(oid).read_text(encoding='latin-1')
+
+    def fetched(self):
+        """whether the branches of MEIOU were ever loaded from GitHub"""
+        try:
+            return bool(self.mirror.git('rev-parse', '--verify', '-q', f'refs/r/{OFFICIAL_OWNER}/heads/{self.cfg.base_branch}').strip())
+        except GitError:
+            return False
 
     def keys_of(self, sha):
         """text of keys.txt in a commit"""
