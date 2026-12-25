@@ -174,7 +174,7 @@ class Auth:
         sid = secrets.token_urlsafe(32)
         now = time.time()
         self.db.run('insert into sessions values(?,?,?,?)', self.mac('session', sid), u['id'], now, now + self.days(u) * 86400)
-        self.db.run('delete from sessions where user=? and token not in (select token from sessions where user=? order by created desc limit 20)', u['id'], u['id'])
+        self.db.run('delete from sessions where user=? and token not in (select token from sessions where user=? order by created desc, rowid desc limit 20)', u['id'], u['id'])
         return f"{sid}.{self.mac('cookie', sid)[:32]}"
 
     def session(self, cookie):

@@ -4,7 +4,7 @@ import json, os, shutil, socket, subprocess, sys, threading, time
 import pytest
 
 from conftest import ADD, MUL, Client, commit, git
-from simlab import app, gitio, jobs
+from simlab import app, auth, gitio, jobs
 from simlab.config import OFFICIAL_OWNER as O
 
 BRANCH = f'remote:{O}:v3.0-dev'
@@ -245,7 +245,11 @@ def test_no_websockets_and_no_search_engines(lab):
     assert 'x-robots-tag' not in lab.local().get('/me').headers
 
 
-def test_login_list_does_not_grow(lab):
+@pytest.mark.parametrize('coarse', [False, True])
+def test_login_list_does_not_grow(lab, monkeypatch, coarse):
+    if coarse:                                                      # the clock of Windows stands still for up to 16 ms
+        now = time.time()
+        monkeypatch.setattr(auth.time, 'time', lambda: now)
     code = lab.core.auth.admit('Ann')
     first = lab.core.auth.login('Ann', code, 'x')[1]
     last = [lab.core.auth.login('Ann', code, 'x')[1] for _ in range(25)][-1]
