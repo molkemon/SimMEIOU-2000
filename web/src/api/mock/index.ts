@@ -308,7 +308,7 @@ export async function createMock(mode: string): Promise<Api> {
     async tokens() { return clone(tokens) },
     async createToken(t) { const x: Token = { id: `t${tokens.length + 1}`, name: t.name, scopes: t.scopes, created: new Date().toISOString(), expires: t.expires_days ? new Date(Date.now() + t.expires_days * 864e5).toISOString() : null, last_used: null }; tokens.push(x); return { ...x, token: `demo_${hash(x.id + x.created).toString(36)}${hash(x.created).toString(36)}` } },
     async revokeToken(id) { tokens.splice(tokens.findIndex(t => t.id === id), 1) },
-    async gameSaves() { return { items: [], folders: [], open: [] } },
+    async gameSaves() { return { items: [], installs: [], open: [] } },
     async openSave() { throw new ApiError('no saved games in the demo', 404) },
     async uploadSave() { throw new ApiError('no saved games in the demo', 404) },
     async politics() { throw new ApiError('only a saved game has this', 404) },

@@ -256,7 +256,7 @@ One click from "I like these numbers" to the files where they are used.
 | POST /changes {run or draft, patches?, climate?, choices?} | everybody: {files, numbers, already, open, conflicts, warnings, parts}. What the numbers do to the files of their own version |
 | POST /changes/patch, /changes/files | the same as `git apply` patch or zip; GET /runs/:id/export/patch and /export/files for a run |
 | POST /apply/start | this machine only: {run} shows what the start state of the run would replace in its folder, {token} writes events/00-POP_Init-*.txt with a backup (undo as above; the two newest are kept). 409 when keys.txt of the folder is another one |
-| GET, POST /saves; POST /saves/upload | this machine only: list of saved games; {path} or {newest: "auto" or "any"} opens one as a run `save...` (visibility local, `save` = date, player, country, file); upload takes the file itself. The 12 newest stay |
+| GET, POST /saves; POST /saves/upload | this machine only: list of saved games, each with its `install`, and `installs` (Windows version first); {path} or {newest: "auto" or "any"} (of the first install that has one) opens one as a run `save...` (visibility local, `save` = date, player, country, file); upload takes the file itself. The 12 newest stay |
 | GET /runs/:id/politics | of a saved game: owners, cultures and religions now, and every change with its day |
 | GET /apply | this machine only: {saves: the last 20 with `can_undo`} |
 | POST /apply/preview {...} | as /changes, against the folder the numbers came from as it is now, plus {token (1 hour), folder, differs: {total, files} = other files that differ from the run's version}. `folder` may be sent (`folder:<n>`, `repo:<id>`, path): another one than that is refused |

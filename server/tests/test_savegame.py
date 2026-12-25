@@ -82,7 +82,7 @@ def test_the_list(tmp_path):
         (tmp_path / x).parent.mkdir(exist_ok=True)
         (tmp_path / x).write_bytes(packed())
         os.utime(tmp_path / x, (1000 + n, 1000 + n))
-    got = S.saves([tmp_path])
+    got = S.saves({'Linux': tmp_path})
     assert [(x['folder'], x['name'], x['auto']) for x in got] == [('sub', 'Deep', False), ('', 'autosave', True), ('', 'Mine', False), ('', 'old_autosave', True)]
 
 
@@ -95,7 +95,7 @@ def game(hub, make_lab, tmp_path, monkeypatch):
     d = tmp_path / 'docs' / 'save games'
     d.mkdir(parents=True)
     (d / 'autosave.eu4').write_bytes(packed())
-    monkeypatch.setattr(S, 'places', lambda: [d])
+    monkeypatch.setattr(S, 'places', lambda: {'Linux': d})
     return make_lab(), d
 
 
@@ -234,3 +234,47 @@ def test_odd_files_do_not_spoil_the_list(game):
     c.post('/refs/fetch')
     c.post('/saves', {'path': str(d / 'month13.eu4')}, 422)
     assert not list(lab.core.jobs.runs_dir.glob('*.eu4'))
+
+
+def test_several_installed_games(tmp_path, monkeypatch):
+    """the Windows version first, also when it has no save; the same folder reached twice counts once"""
+    home, docs = tmp_path / 'home', 'Paradox Interactive/Europa Universalis IV/save games'
+    steam, other = home / '.local/share/Steam', tmp_path / 'disk'
+    pfx = 'steamapps/compatdata/236850/pfx/drive_c/users/steamuser/Documents'
+    for p in (steam / pfx, other / pfx, home / '.local/share'):
+        (p / docs).mkdir(parents=True)
+    (home / '.steam').mkdir()
+    (home / '.steam/steam').symlink_to(steam, target_is_directory=True)
+    monkeypatch.setattr(S.Path, 'home', lambda: home)
+    monkeypatch.setattr(S, 'steam_folders', lambda: [home / '.steam/steam', steam, other])
+    got = S.places()
+    assert list(got) == ['Windows (Proton)', 'Windows (Proton) #2', 'Linux'] and got['Linux'] == home / '.local/share' / docs
+    (got['Linux'] / 'autosave.eu4').write_bytes(packed())
+    (got['Windows (Proton)'] / 'mine.eu4').write_bytes(packed())
+    assert {x['name']: x['install'] for x in S.saves()} == {'autosave': 'Linux', 'mine': 'Windows (Proton)'}
+    assert len(S.saves(most=1)) == 2                                                                                 # many saves of one do not hide the other's
+    if os.name == 'nt':
+        return
+    mods = got['Windows (Proton)'].parent / 'mod'                                                                    # paths as Windows writes them
+    mods.mkdir()
+    for name, path in (('a', 'C:/users/steamuser/Documents/x'), ('b', f'Z:{tmp_path}/y'), ('c', 'mod/z')):
+        (mods / f'{name}.mod').write_text(f'name="{name}"\npath="{path}"\n')
+    real = os.path.realpath
+    assert S.mod_folders(['mod/a.mod', 'mod/b.mod', 'mod/c.mod']) == [S.Path(real(x)) for x in (steam / pfx / 'x', tmp_path / 'y', mods / 'z')]
+
+
+def test_the_default_game_counts(game, monkeypatch):
+    from test_cli import Cli
+    lab, d = game
+    win = d.parent / 'win'
+    win.mkdir()
+    monkeypatch.setattr(S, 'places', lambda: {'Windows (Proton)': win, 'Linux': d})
+    c = lab.local()
+    c.post('/refs/fetch')
+    assert [x['name'] for x in c.read('/saves')['installs']] == ['Windows (Proton)', 'Linux']
+    assert c.until(c.post('/saves', {'newest': 'auto'})['id'])['save']['date'] == '1454.1.11'                          # none there yet: the other one
+    (win / 'autosave.eu4').write_bytes(packed(meta=META.replace('1454.1.11', '1455.2.3')))
+    os.utime(win / 'autosave.eu4', (1000, 1000))                                                                      # older, but of the default game
+    assert c.until(c.post('/saves', {'newest': 'auto'})['id'])['save']['date'] == '1455.2.3'
+    sm = Cli('--server', f'http://127.0.0.1:{lab.cfg.port}')
+    assert sm(['saves', '--open', 'autosave'])['save']['date'] == '1455.2.3' and sm(['saves', '--open', 'linux/auto'])['save']['date'] == '1454.1.11'

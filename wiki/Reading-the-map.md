@@ -22,7 +22,7 @@ Top left is the **value** on the map. Click one of the buttons (*Food price*, *U
 The bar at the bottom is time: drag it to see the world after 50, 100 or 200 iterations. The curve in it is the world value of what you are looking at.
 
 ## Your own campaign
-On your own PC there is **Open save** at the top. *Newest autosave* shows the game you are just playing. Below it are all your saves, and *Choose a file* takes any other one. After about ten seconds the map shows your world: borders, people, prices, communication efficiency, everything MEIOU knows about a province. Tables and Compare work too, for example an old save as **A** and a new one as **B**.
+On your own PC there is **Open save** at the top. *Newest autosave* shows the game you are just playing. Below it are all your saves, and *Choose a file* takes any other one. If you have EU4 for Windows (Proton) and for Linux, each has its own tab. After about ten seconds the map shows your world: borders, people, prices, communication efficiency, everything MEIOU knows about a province. Tables and Compare work too, for example an old save as **A** and a new one as **B**.
 
 The bar at the bottom now counts years. Press `Space` and watch who conquered whom. The curve is the number of provinces of your country, or of the country you have selected. EU4 keeps owners, cultures and religions of the past in a save. Numbers like prices or population it only knows for the date of the save.
 

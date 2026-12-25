@@ -59,7 +59,7 @@ export interface Politics {
   countries: Record<string, { name?: string; color?: string; overlord?: string }>; history: Record<'owner' | 'culture' | 'religion', [number, number | null, string][]>
 }
 /** A saved game on this machine. run: it was opened before. */
-export interface SaveFile { path: string; name: string; folder: string; bytes: number; time: string; auto: boolean; date?: string; country?: string; meiou?: boolean; error?: string; run?: string | null }
+export interface SaveFile { path: string; name: string; /** Which installed game it belongs to. */ install: string; folder: string; bytes: number; time: string; auto: boolean; date?: string; country?: string; meiou?: boolean; error?: string; run?: string | null }
 export type RunState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
 export interface Run extends RunSpec {
   id: string; author: string; created: string; state: RunState; iter: number
@@ -207,7 +207,7 @@ export interface Api {
   members(id: string): Promise<Run[]>
   /** The ensemble that says how large plain dice noise is, if one was chosen. */
   baseline(): Promise<Run | null>
-  gameSaves(): Promise<{ items: SaveFile[]; folders: string[]; open: Run[] }>
+  gameSaves(): Promise<{ items: SaveFile[]; /** The default one first. */ installs: { name: string; path: string }[]; open: Run[] }>
   openSave(w: { path: string } | { newest: 'auto' | 'any' }): Promise<Run>
   uploadSave(f: File): Promise<Run>
   politics(id: string): Promise<Politics>

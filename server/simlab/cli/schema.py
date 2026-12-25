@@ -24,7 +24,7 @@ OF = {
     'patches': rows(obj(('id',), id=S, title=S, description=S, default=B, available=B)), 'run': RUN,
     'status': {'anyOf': [RUN, obj(('engine', 'mock', 'running', 'waiting'), engine=S, mock=MOCK, paused=B, slots=I, running=I, waiting=I, eta_all_done_s=maybe(N), you=ANY)]},
     'show': {**RUN, 'properties': {**RUN['properties'], 'notes': S, 'tags': many(S), 'started': S, 'finished': S, 'record': ANY, 'finalise': B, 'rulers': I, 'runs': many(obj(('id', 'seed', 'state'), id=S, seed=I, state=STATE))}},
-    'saves': {'type': 'object', 'description': 'items (name, date, country, time, run), or with --open: run, name, save, next'},
+    'saves': {'type': 'object', 'description': 'items (name, install, date, country, time, run), or with --open: run, name, save, next'},
     'runs': rows(ANY), 'query': {'anyOf': [ref('Query'), ref('Metric')]}, 'compare': {'anyOf': [ref('Comparison'), ref('MetricComparison')]},
     'checks': rows(obj(('id', 'label', 'status'), id=S, label=S, status=S, value=maybe(N), expected=ANY, unit=maybe(S), why=maybe(S), early=ANY), counts=mapping(I)),
     'graphs': {'anyOf': [rows(obj(('id', 'title'), id=S, title=S, unit=maybe(S), what=maybe(S))), obj(('id', 'x', 'series'), id=S, title=S, unit=maybe(S), what=maybe(S), look=maybe(S), x=many(I), series=many(obj(name=S, values=many(maybe(N)))), mock=MOCK, cut=CUT)]},

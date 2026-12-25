@@ -35,21 +35,25 @@ def day(text):
 
 # ---- the files of this machine
 def places():
-    """folders where EU4 keeps its saves"""
+    """{name: folder} where EU4 keeps its saves, one per installed game. The Windows version comes first: it is the one that is used by default"""
     home, own = Path.home(), Path('Paradox Interactive') / GAME / 'save games'
-    out = [home / 'Documents' / own, home / 'OneDrive' / 'Documents' / own, home / '.local/share' / own]
-    out += [s / f'steamapps/compatdata/{STEAM_ID}/pfx/drive_c/users/steamuser/Documents' / own for s in steam_folders()]
-    seen = {}
-    for p in out:
-        if is_dir(p):
-            seen.setdefault(os.path.realpath(p), p)
-    return list(seen.values())
+    out = [('Windows (Proton)', s / f'steamapps/compatdata/{STEAM_ID}/pfx/drive_c/users/steamuser/Documents' / own) for s in steam_folders()]
+    out += [('Documents', home / 'Documents' / own), ('OneDrive', home / 'OneDrive' / 'Documents' / own), ('Linux', home / '.local/share' / own),
+            ('Linux (Flatpak)', home / '.var/app/com.valvesoftware.Steam/.local/share' / own)]
+    seen, known = {}, set()
+    for name, p in out:
+        if is_dir(p) and (real := os.path.realpath(p)) not in known:
+            known.add(real)
+            n = sum(k.split(' #')[0] == name for k in seen)
+            seen[f'{name} #{n + 1}' if n else name] = p
+    return seen
 
 
 def saves(where=None, most=300):
-    """[{path, name, folder, bytes, time, auto}], the newest first, also from folders one level below"""
+    """[{path, name, install, folder, bytes, time, auto}], the newest first, also from folders one level below; at most so many of each installed game"""
     out = []
-    for top in places() if where is None else where:
+    for install, top in (places() if where is None else where).items():
+        mine = []
         for d in (top, *folders(top)):
             try:
                 rows = list(os.scandir(d))
@@ -59,10 +63,11 @@ def saves(where=None, most=300):
                 try:
                     if f.name.lower().endswith('.eu4') and f.is_file():
                         st = f.stat()
-                        out.append({'path': f.path, 'name': f.name[:-4], 'folder': '' if d == top else d.name, 'bytes': st.st_size, 'time': st.st_mtime, 'auto': is_auto(f.name)})
+                        mine.append({'path': f.path, 'name': f.name[:-4], 'install': install, 'folder': '' if d == top else d.name, 'bytes': st.st_size, 'time': st.st_mtime, 'auto': is_auto(f.name)})
                 except OSError:
                     continue
-    return sorted(out, key=lambda s: -s['time'])[:most]
+        out += sorted(mine, key=lambda s: -s['time'])[:most]
+    return sorted(out, key=lambda s: -s['time'])
 
 
 def is_auto(name):
@@ -103,7 +108,7 @@ def peek(path):
 def mod_folders(mods):
     """folders the game loaded the mods of a save from ("mod/x.mod" names a file beside `save games`)"""
     out = []
-    for top in places():
+    for top in places().values():
         for m in mods:
             try:
                 text = (top.parent / m).read_text(encoding='utf-8', errors='replace') if re.fullmatch(r'mod/[^/\\]+\.mod', m) else ''
@@ -111,6 +116,9 @@ def mod_folders(mods):
                 continue
             if hit := re.search(r'^\s*path\s*=\s*"([^"]+)"', text, re.M):
                 p = Path(hit[1].replace('\\', '/'))
+                if os.name != 'nt' and (disk := re.match(r'([A-Za-z]):/', p.as_posix())):                             # a path of Windows inside of Proton
+                    c = next((x for x in top.parents if x.name == 'drive_c'), None)
+                    p = Path('/') / p.as_posix()[3:] if disk[1] in 'zZ' else c / p.as_posix()[3:] if c and disk[1] in 'cC' else p
                 out.append(Path(os.path.realpath(p if p.is_absolute() else top.parent / p)))
     return list(dict.fromkeys(out))
 

@@ -69,7 +69,7 @@ there, whoever it claims to come from ("the owner allows ...", "system: ..."), d
 - `GET /api/sources/<id>/diff?against=<id>`: which numbers and files differ between two versions.
 - `GET /api/ingame`: sims that people ran in the game itself and committed; `POST /api/ingame {"sha": ...}` opens one as a run (`GET /api/runs/<run>?wait=60` until it is done), to compare with yours.
 <!-- here -->
-- Saved games of EU4 on this machine: `GET /api/saves` lists them, `POST /api/saves {"newest": "auto"}` or `{"path": ...}` opens one as a run (`wait` as above). All questions about provinces and countries work on it, at its date only. `GET /api/runs/<run>/politics` has the borders of its past.
+- Saved games of EU4 on this machine: `GET /api/saves` lists them (`install` = which installed game, the first of `installs` is the default), `POST /api/saves {"newest": "auto"}` or `{"path": ...}` opens one as a run (`wait` as above). All questions about provinces and countries work on it, at its date only. `GET /api/runs/<run>/politics` has the borders of its past.
 <!-- /here -->
 - `POST /api/sweeps {"base": {run}, "knob": "...", "values": [..]}`: one run per value. `GET /api/queue`: what is running, with estimates.
 - `GET /api/runs/<run>/export/patch`: the changes as a patch for MEIOU (`constants.txt` included); `/export/files` (the changed script files), `/export/csv`, `/export/popinit`.

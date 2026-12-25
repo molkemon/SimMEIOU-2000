@@ -1101,19 +1101,21 @@ async def ingame(request, c):
 
 
 async def saves(request, c):
-    """GET: the saved games of this machine, the newest first; `run` is there for those that were opened. POST {path}, or {newest: "auto" | "any"}: opens one"""
+    """GET: the saved games of this machine, the newest first; `run` is there for those that were opened; `installs` = the games they belong to, the default first.
+    POST {path}, or {newest: "auto" | "any"} of the first game that has one: opens one"""
     if request.method == 'GET':
         open_ = [r for r in c.core.db.all("select id, spec, state, result from runs where id like 'save%' and state<>'failed' order by created desc") if r['state'] != 'done' or c.jobs.stored(r)]
         have = {tuple(json.loads(r['spec'])['save'][k] for k in ('file', 'bytes', 'time')): r['id'] for r in open_}
         rows = await in_thread(lambda: [{**seen_save(s), 'run': have.get((Path(s['path']).name, s['bytes'], round(s['time'])))} for s in savegame.saves()])
-        return {'items': rows, 'folders': [str(p) for p in await in_thread(savegame.places)], 'open': [c.jobs.view(c.jobs.row(r['id']), c.side) for r in open_]}
+        return {'items': rows, 'installs': [{'name': k, 'path': str(p)} for k, p in (await in_thread(savegame.places)).items()], 'open': [c.jobs.view(c.jobs.row(r['id']), c.side) for r in open_]}
     c.limit('prepare', 30, 60)
     b = await body(request)
     if not isinstance(b, dict) or len(b) != 1 or not {'path', 'newest'} & set(b):
         raise Fail(422, 'send {path} or {newest: "auto" | "any"}')
     here = await in_thread(savegame.saves)
     if 'newest' in b:
-        hit = next((s for s in here if s['auto'] or b['newest'] == 'any'), None)
+        fit = [s for s in here if s['auto'] or b['newest'] == 'any']
+        hit = next((s for k in await in_thread(savegame.places) for s in fit if s['install'] == k), None)
         if not hit:
             raise Fail(404, 'there is no autosave' if here else 'no saved game was found on this machine', 'choose a file instead')
     else:                                                           # only what the list shows: a page cannot ask for any other file

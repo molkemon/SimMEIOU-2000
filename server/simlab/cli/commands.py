@@ -235,13 +235,16 @@ def runs(lab, a):
 def saves(lab, a):
     """the saved games of this machine, or one of them opened as a run"""
     if a.open is None:
-        rows = [{'name': f"{s['folder']}/{s['name']}" if s['folder'] else s['name'], 'date': s.get('date'), 'country': s.get('country'), 'time': s['time'], 'run': s.get('run'),
+        rows = [{'name': f"{s['folder']}/{s['name']}" if s['folder'] else s['name'], 'install': s['install'], 'date': s.get('date'), 'country': s.get('country'), 'time': s['time'], 'run': s.get('run'),
                  **({'error': s['error']} if s.get('error') else {})} for s in lab.api.get('/saves')['items'] if s.get('meiou') or s.get('error')]
         return listed(rows[:a.limit + 1], a.limit, 'more with --limit')
     if a.open in ('', 'newest'):
         r = lab.api.post('/saves', {'newest': 'auto'})
     else:
-        hits = [s for s in lab.api.get('/saves')['items'] if a.open.lower() in f"{s['folder']}/{s['name']}".lower()]
+        d, w = lab.api.get('/saves'), a.open.lower()
+        order = [i['name'] for i in d['installs']]
+        all_ = sorted(d['items'], key=lambda s: order.index(s['install']))                                             # the default game first, in each the newest
+        hits = [s for s in all_ if w in f"{s['folder']}/{s['name']}".lower()] or [s for s in all_ if w in f"{s['install']}/{s['folder']}/{s['name']}".lower().replace('//', '/')]
         if not hits:
             raise ApiError(404, f'no save has “{a.open}” in its name', '`saves` lists them')
         r = lab.api.post('/saves', {'path': hits[0]['path']})
@@ -597,7 +600,7 @@ def parser():
     p.add_argument('query', nargs='*')
     p.add_argument('--mine', action='store_true')
     limit(p)
-    p = add('saves', saves, 'saved games of EU4 on this machine: the list, or --open one as a run with the values at its date', 'saves\nsaves --open              the newest autosave\nsaves --open Lubeck1454')
+    p = add('saves', saves, 'saved games of EU4 on this machine: the list, or --open one as a run with the values at its date', 'saves\nsaves --open              the newest autosave\nsaves --open Lubeck1454\nsaves --open linux/autosave   of another installed game')
     p.add_argument('--open', nargs='?', const='', metavar='NAME', help='part of its name; without one the newest autosave')
     limit(p)
     add('show', show, 'everything about one run', 'show base\nshow last', view=text.view_run).add_argument('run')

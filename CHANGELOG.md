@@ -3,7 +3,7 @@
 What changes for users. The newest version is on top.
 
 ## 0.1.3 (25 December 2026, at night)
-- **Saved games**: *Open save* at the top shows your own campaigns on the map, in Tables and in Compare: the newest autosave with one click, any save of the list, or a file. The borders are those of the save, and the bar below plays the history of the world year by year. Only on your own PC; nobody you invite can see your saves.
+- **Saved games**: *Open save* at the top shows your own campaigns on the map, in Tables and in Compare: the newest autosave with one click, any save of the list, or a file. With several installed versions of EU4 (Proton and Linux) each has its own tab, the Windows one first. The borders are those of the save, and the bar below plays the history of the world year by year. Only on your own PC; nobody you invite can see your saves.
 - **Communication efficiency and autonomy** are on the map, in Compare, in the infographic and in the facts of a place. Means count only land that belongs to a country. Autonomy needs a new run: older runs do not have it.
 - **Write into src**: on your own PC, Check & export writes the start state (`00-POP_Init`) of a run straight into the MEIOU folder of that run, with a backup and undo. On the command line: `apply RUN --start`.
 
