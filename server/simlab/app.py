@@ -1101,12 +1101,12 @@ async def ingame(request, c):
 
 
 async def saves(request, c):
-    """GET: the saved games of this machine, the newest first; `run` is there for those that were opened; `installs` = the games they belong to, the default first.
+    """GET: the saved games of this machine that were played with MEIOU, the newest first; `run` is there for those that were opened; `installs` = the games they belong to, the default first.
     POST {path}, or {newest: "auto" | "any"} of the first game that has one: opens one"""
     if request.method == 'GET':
         open_ = [r for r in c.core.db.all("select id, spec, state, result from runs where id like 'save%' and state<>'failed' order by created desc") if r['state'] != 'done' or c.jobs.stored(r)]
         have = {tuple(json.loads(r['spec'])['save'][k] for k in ('file', 'bytes', 'time')): r['id'] for r in open_}
-        rows = await in_thread(lambda: [{**seen_save(s), 'run': have.get((Path(s['path']).name, s['bytes'], round(s['time'])))} for s in savegame.saves()])
+        rows = await in_thread(lambda: [{**s, 'run': have.get((Path(s['path']).name, s['bytes'], s['written']))} for s in map(seen_save, savegame.saves()) if s.get('meiou') or s.get('error')])
         return {'items': rows, 'installs': [{'name': k, 'path': str(p)} for k, p in (await in_thread(savegame.places)).items()], 'open': [c.jobs.view(c.jobs.row(r['id']), c.side) for r in open_]}
     c.limit('prepare', 30, 60)
     b = await body(request)
@@ -1114,10 +1114,10 @@ async def saves(request, c):
         raise Fail(422, 'send {path} or {newest: "auto" | "any"}')
     here = await in_thread(savegame.saves)
     if 'newest' in b:
-        fit = [s for s in here if s['auto'] or b['newest'] == 'any']
-        hit = next((s for k in await in_thread(savegame.places) for s in fit if s['install'] == k), None)
+        fit = (s for k in savegame.places() for s in here if s['install'] == k and (s['auto'] or b['newest'] == 'any') and seen_save(s).get('meiou'))
+        hit = await in_thread(next, fit, None)
         if not hit:
-            raise Fail(404, 'there is no autosave' if here else 'no saved game was found on this machine', 'choose a file instead')
+            raise Fail(404, 'there is no autosave of a game with MEIOU' if here else 'no saved game was found on this machine', 'choose a file instead')
     else:                                                           # only what the list shows: a page cannot ask for any other file
         hit = next((s for s in here if s['path'] == b['path']), None)
         if not hit:
@@ -1159,7 +1159,7 @@ def seen_save(s):
             KNOWN_SAVES[key] = {'date': h['date'], 'country': h['country'], 'meiou': any('MEIOU' in m or 'M&T' in m for m in h['mod_names'])}
         except (savegame.Unreadable, OSError) as e:
             KNOWN_SAVES[key] = {'error': str(e)[:200]}
-    return {**s, 'time': iso(s['time']), **KNOWN_SAVES[key]}
+    return {**s, 'time': iso(s['time']), 'written': round(s['time']), **KNOWN_SAVES[key]}
 
 
 async def politics(request, c):

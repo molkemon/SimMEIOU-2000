@@ -278,3 +278,13 @@ def test_the_default_game_counts(game, monkeypatch):
     assert c.until(c.post('/saves', {'newest': 'auto'})['id'])['save']['date'] == '1455.2.3'
     sm = Cli('--server', f'http://127.0.0.1:{lab.cfg.port}')
     assert sm(['saves', '--open', 'autosave'])['save']['date'] == '1455.2.3' and sm(['saves', '--open', 'linux/auto'])['save']['date'] == '1454.1.11'
+
+
+def test_games_without_meiou_are_left_out(game):
+    lab, d = game
+    (d / 'old_autosave.eu4').write_bytes(packed(meta=META.replace('MEIOU and Taxes v3.0', 'Anbennar')))
+    os.utime(d / 'autosave.eu4', (1000, 1000))                                                                        # the other one is newer
+    c = lab.local()
+    c.post('/refs/fetch')
+    assert [x['name'] for x in c.read('/saves')['items']] == ['autosave']
+    assert c.until(c.post('/saves', {'newest': 'auto'})['id'])['save']['file'] == 'autosave.eu4'

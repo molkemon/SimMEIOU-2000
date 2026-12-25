@@ -19,7 +19,7 @@ export function SaveMenu({ onPick, value }: { onPick: (r: Run) => void; value: s
   const list = items.filter(s => hit(`${s.name} ${s.folder} ${what(s)}`)), listed = new Set(every.map(s => s.run)), others = data?.open.filter(r => !listed.has(r.id) && hit(`${r.name} ${r.save?.file}`)) ?? []
   const row = (key: string, title: string, small: string, on: boolean, act: () => void, off?: string) => (
     <button type="button" key={key} disabled={!!wait || !!off} title={off} className={cx(on && 'on')} onClick={act}><span className="n">{wait?.id === key ? <LoaderCircle size={14} className="spin" /> : on ? <Check size={14} /> : null}</span><span className="t"><b>{title}</b><small>{off ?? small}</small></span></button>)
-  const line = (s: SaveFile) => row(s.path, s.folder ? `${s.folder}/${s.name}` : s.name, `${what(s)} · ${ago(s.time)}`, !!s.run && s.run === value, () => open(s.path, { path: s.path }), s.error ?? (s.meiou ? undefined : `${what(s)} · not a game with MEIOU`))
+  const line = (s: SaveFile) => row(s.path, s.folder ? `${s.folder}/${s.name}` : s.name, `${what(s)} · ${ago(s.time)}`, !!s.run && s.run === value, () => open(s.path, { path: s.path }), s.error)
   return (
     <div className="runmenu saves">
       {many && <div className="tabs" role="tablist" aria-label="Installed games">{installs.map(i => <button type="button" role="tab" key={i.name} title={i.path} disabled={!!wait} aria-selected={i.name === at} onClick={() => setTab(i.name)}>{i.name}<i>{every.filter(s => s.install === i.name).length}</i></button>)}</div>}
@@ -31,7 +31,7 @@ export function SaveMenu({ onPick, value }: { onPick: (r: Run) => void; value: s
       <div>
         {list.map(line)}
         {others.length > 0 && <h4>Opened from a file</h4>}{others.map(r => row(r.id, r.save!.file.replace(/\.eu4$/i, ''), r.name, r.id === value, () => onPick(r)))}
-        {data && !list.length && !others.length && <p>{items.length ? 'No save matches.' : many ? 'This version of the game has no saves yet.' : 'No saved games were found. Choose a file instead.'}</p>}
+        {data && !list.length && !others.length && <p>{items.length ? 'No save matches.' : many ? 'This version of the game has no saves with MEIOU yet.' : 'No saved games with MEIOU were found. Choose a file instead.'}</p>}
       </div>
     </div>
   )

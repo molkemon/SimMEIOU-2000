@@ -185,7 +185,7 @@ OPS = {
                                  metric=(S, 'only this metric'), scope=(S, 'only this part of the world (china, italy-balkans ...: `region` in the answer) or kind of place (group, province, country)'), by=(S, 'place: the joint finding of all sources per place, strongest deviations first'),
                                  compared=(I, '1: leave out what cannot be compared'), limit=(I, 'only so many, the strongest deviations first')),
     'GET /history/climate': op('Climate scenarios for `climate` in a run (Little Ice Age and others)', obj(('items',), items=many(ANY)), 'ref', ref=(S, 'leave out scenarios that this source cannot use')),
-    'GET /saves': op('Saved games of this machine, the newest first, and those opened before', ANY, local=True),
+    'GET /saves': op('Saved games of this machine that were played with MEIOU, the newest first, and those opened before', ANY, local=True),
     'POST /saves': op('Opens a saved game as a run with the values at its date (only {path} of the list, or {newest}): GET /runs/{id}?wait= says when it is ready', ref('Run'),
                       body=obj((), path=S, newest={'type': 'string', 'enum': ['auto', 'any']}), local=True),
     'POST /saves/upload': op('The same with a file as the body (application/octet-stream)', ref('Run'), name={**S, 'description': 'its file name'}, time={**I, 'description': 'when it was written (seconds)'}, local=True),

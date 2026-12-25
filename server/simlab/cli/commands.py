@@ -236,7 +236,7 @@ def saves(lab, a):
     """the saved games of this machine, or one of them opened as a run"""
     if a.open is None:
         rows = [{'name': f"{s['folder']}/{s['name']}" if s['folder'] else s['name'], 'install': s['install'], 'date': s.get('date'), 'country': s.get('country'), 'time': s['time'], 'run': s.get('run'),
-                 **({'error': s['error']} if s.get('error') else {})} for s in lab.api.get('/saves')['items'] if s.get('meiou') or s.get('error')]
+                 **({'error': s['error']} if s.get('error') else {})} for s in lab.api.get('/saves')['items']]
         return listed(rows[:a.limit + 1], a.limit, 'more with --limit')
     if a.open in ('', 'newest'):
         r = lab.api.post('/saves', {'newest': 'auto'})
