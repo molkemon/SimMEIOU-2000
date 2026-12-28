@@ -2,6 +2,9 @@
 
 What changes for users. The newest version is on top.
 
+## 0.1.4 (28 December 2026)
+- **MEIOU's newest versions run again.** Since the new attrition rules of 28 December every run of `v3.0-dev` stopped with "statement the engine does not support: has_climate = tropical". The engine now knows the climate of a province, how many ideas of a group a country has, and modifiers that wait for a siege or a peace.
+
 ## 0.1.3 (25 December 2026, at night)
 - **Saved games**: *Open save* at the top shows your own campaigns on the map, in Tables and in Compare: the newest autosave with one click, any save of the list, or a file. With several installed versions of EU4 (Proton and Linux) each has its own tab, the Windows one first. Saves of games without MEIOU are left out. The borders are those of the save, and the bar below plays the history of the world year by year. Only on your own PC; nobody you invite can see your saves.
 - **Communication efficiency and autonomy** are on the map, in Compare, in the infographic and in the facts of a place. Means count only land that belongs to a country. Autonomy needs a new run: older runs do not have it.

@@ -97,6 +97,10 @@ inline void smallWorld(World& w) {
     w.nodeProvinces = {{4, 1, 3, 2}, {5, 6, 7, 8, 9}};
     w.groups.intern("odd_group");
     w.groupProvinces = {{5, 1, 3}};
+    w.climates.intern("arid");
+    w.climateProvinces = {{1, 4}};
+    w.ideaGroups.intern("war_ideas");
+    w.ideasOfGroup = {{}};
     w.seaStarts = {8};
     w.neighbors.assign(10, {});
     w.seaNeighbors.assign(10, {});
@@ -106,6 +110,7 @@ inline void smallWorld(World& w) {
     own(1, 14); own(2, 14); own(5, 14); own(3, 15); own(4, 15);
     w.c(14).capital = 2;
     w.c(15).capital = 3;
+    w.c(14).ideas = {{w.ideaGroups.find("war_ideas"), 4}};
     w.c(16).owned = {};
     w.reforms.intern("some_reform");
     w.subjectTypes.intern("warlord");

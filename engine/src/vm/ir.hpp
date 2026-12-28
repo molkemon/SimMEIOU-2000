@@ -55,12 +55,12 @@ enum class List : uint8_t {
 // Yes/no and name triggers that read World. Order = trigTable in triggers.cpp.
 enum class Trig : uint16_t {
     // map, never changes
-    ProvinceId, Area, Region, Superregion, Continent, ProvinceGroup, HasTerrain, HasPort, IsSea, IsWasteland, IsIsland, SameTradeNode, SameIsland, TradeCompanyRegion, ColonialRegion,
+    ProvinceId, Area, Region, Superregion, Continent, ProvinceGroup, HasTerrain, HasClimate, HasPort, IsSea, IsWasteland, IsIsland, SameTradeNode, SameIsland, TradeCompanyRegion, ColonialRegion,
     // political state: changes only through WorldOps (epoch)
     OwnedBy, IsCity, IsColony, IsCapital, IsCapitalOf, TradeGoods, Culture, CultureGroup, Religion, ReligionGroup, IsOverseas, ControlledBy,
     IsCore, IsStateCore, IsEmpty, IsOwnedByTradeCompany, IsPartOfHre, IsState, IsTerritory, IsInCapitalArea, HasOwnerCulture, HasOwnerAcceptedCulture, HasOwnerReligion, CountryOrVassalHolds,
     TagIs, Exists, Government, HasReform, IsNomad, IsTribal, IsSubject, IsSubjectOf, OverlordOf, IsSubjectOfType, TransfersTradePowerTo, TradeEmbargoBy,
-    TradeEmbargoing, WarWith, AllianceWith, KnowsCountry, TradeRange, Ai, HasIdea, HasIdeaGroup, FullIdeaGroup, PrimaryCulture,
+    TradeEmbargoing, WarWith, AllianceWith, KnowsCountry, TradeRange, Ai, HasIdea, HasIdeaGroup, FullIdeaGroup, IdeasOf, PrimaryCulture,
     SecondaryReligion, IsReligionEnabled, HasFaction, HasInstitution, TechnologyGroup, Personality, RulerHasPersonality, HasHeir, HasRegency, IsAtWar,
     HasGovernmentAttribute, HasMatchingReligion, Dynasty, IsEmperor, IsEmperorOfChina, IsPapalController,
     // figures and other changing state

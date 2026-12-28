@@ -24,6 +24,7 @@ constexpr std::array IGNORED = {
     std::string_view("hide_ambient_object"), std::string_view("show_ambient_object"), std::string_view("swap_non_generic_missions"),
     std::string_view("change_country_color"), std::string_view("restore_country_color"),
     std::string_view("add_estate_loyalty"), std::string_view("change_estate_land_share"),      // the estate window as a display of keys
+    std::string_view("add_province_triggered_modifier"), std::string_view("remove_province_triggered_modifier"),      // their effects wait for a siege or a peace
     std::string_view("random_events"),               // of on_actions: the game picks one with its own dice; popups for the player
 };
 constexpr int INLINE_LIMIT = 12;

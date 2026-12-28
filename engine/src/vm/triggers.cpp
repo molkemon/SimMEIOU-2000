@@ -14,7 +14,7 @@ std::string_view bare(std::string_view s) { return s.size() >= 2 && s.front() ==
 constexpr std::array TABLE = {
     TrigInfo{"province_id", Trig::ProvinceId, 'r', 0}, TrigInfo{"area", Trig::Area, 'n', 0}, TrigInfo{"region", Trig::Region, 'n', 0},
     TrigInfo{"superregion", Trig::Superregion, 'n', 0}, TrigInfo{"continent", Trig::Continent, 'n', 0}, TrigInfo{"province_group", Trig::ProvinceGroup, 'n', 0},
-    TrigInfo{"has_terrain", Trig::HasTerrain, 'n', 0}, TrigInfo{"has_port", Trig::HasPort, 'b', 0}, TrigInfo{"is_sea", Trig::IsSea, 'b', 0},
+    TrigInfo{"has_terrain", Trig::HasTerrain, 'n', 0}, TrigInfo{"has_climate", Trig::HasClimate, 'n', 0}, TrigInfo{"has_port", Trig::HasPort, 'b', 0}, TrigInfo{"is_sea", Trig::IsSea, 'b', 0},
     TrigInfo{"is_wasteland", Trig::IsWasteland, 'b', 0}, TrigInfo{"is_island", Trig::IsIsland, 'b', 0}, TrigInfo{"island", Trig::IsIsland, 'b', 0},
     TrigInfo{"same_trade_node_as", Trig::SameTradeNode, 'r', 0},
     TrigInfo{"owned_by", Trig::OwnedBy, 'r', 1}, TrigInfo{"is_city", Trig::IsCity, 'b', 1}, TrigInfo{"is_colony", Trig::IsColony, 'b', 1},
@@ -71,7 +71,12 @@ const TrigInfo* findTrig(std::string_view name) {
 
 bool Compiler::compileTrig(std::string_view name, std::string_view value, const pdx::Block* block, const Env* env, TrigRec& t, std::string& why) {
     const TrigInfo* info = findTrig(name);
-    if (!info) return false;
+    if (!info) {                                                              // fortification_ideas = 5: at least so many ideas of the group
+        Fx n;
+        if (block || (t.id = w_.ideaGroups.find(name)) == NONE || !fx::parse(value, n)) return false;
+        t.kind = Trig::IdeasOf; t.value = n; t.change = 1;
+        return true;
+    }
     t.kind = info->kind;
     t.change = info->change;
     auto setRef = [&](std::string_view v) {
@@ -123,6 +128,7 @@ bool Compiler::compileTrig(std::string_view name, std::string_view value, const 
             if (value == "sea_starts") { t.kind = Trig::IsSea; return true; }
             return setName(w_.groups);
         case Trig::HasTerrain: return setName(w_.terrains);
+        case Trig::HasClimate: return setName(w_.climates);
         case Trig::TradeGoods: return setName(w_.tradeGoods);
         case Trig::Culture: case Trig::PrimaryCulture: return setName(w_.cultures);
         case Trig::CultureGroup:
@@ -330,6 +336,7 @@ bool ask(const World& w, WorldOps& ops, const TrigRec& t, Ent e, Ent who) {
         case Trig::Continent: return isP && p->continent == t.id;
         case Trig::ProvinceGroup: return isP && holds(w.groupProvinces[static_cast<size_t>(t.id)], e);
         case Trig::HasTerrain: return isP && p->terrain == t.id;
+        case Trig::HasClimate: return isP && holds(w.climateProvinces[static_cast<size_t>(t.id)], e);
         case Trig::HasPort: return isP && p->hasPort;
         case Trig::IsSea: return isP && p->kind == Kind::Sea;
         case Trig::IsWasteland: return isP && p->kind == Kind::Wasteland;
@@ -425,6 +432,8 @@ bool ask(const World& w, WorldOps& ops, const TrigRec& t, Ent e, Ent who) {
             return c && std::any_of(c->ideas.begin(), c->ideas.end(), [&](const Idea& i) { return i.group == t.id; });
         case Trig::FullIdeaGroup:
             return c && std::any_of(c->ideas.begin(), c->ideas.end(), [&](const Idea& i) { return i.group == t.id && i.count >= static_cast<int32_t>(w.ideasOfGroup[static_cast<size_t>(i.group)].size()); });
+        case Trig::IdeasOf:
+            return t.value <= 0 || (c && std::any_of(c->ideas.begin(), c->ideas.end(), [&](const Idea& i) { return i.group == t.id && i.count * 1000 >= t.value; }));
         case Trig::HasFaction: return c && !c->factionInfluence.empty() && w.celestialEmperor != e;     // the emperor of China has none (YUA)
         case Trig::HasInstitution:
             if (isP) return static_cast<size_t>(t.id) < p->institutions.size() && p->institutions[static_cast<size_t>(t.id)] >= 100000;

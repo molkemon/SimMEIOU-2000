@@ -113,6 +113,8 @@ void conditions() {
         {"1 = { owned_by = FRA area = north_area has_terrain = hills }", true}, {"1 = { owned_by = FRA area = south_area }", false},
         {"1 = { has_monsoon = mild_monsoon }", false}, {"1 = { NOT = { has_monsoon = mild_monsoon } }", true},
         {"1 = { same_trade_node_as = 4 }", true}, {"1 = { same_trade_node_as = 5 }", false}, {"1 = { province_group = odd_group }", true},
+        {"1 = { has_climate = arid }", true}, {"2 = { has_climate = arid }", false}, {"1 = { NOT = { has_climate = temperate } }", true},
+        {"FRA = { war_ideas = 4 }", true}, {"FRA = { war_ideas = 5 }", false}, {"ENG = { war_ideas = 1 }", false},
         {"if = { limit = { always = yes } always = no }", false}, {"if = { limit = { always = no } always = no }", true},
         {"if = { limit = { always = no } always = yes } else = { check_variable = { which = x value = 6 } }", false},
         {"tag = AAA", true}, {"tag = FRA", false}, {"exists = FRA", true}, {"exists = no", true}, {"some_figure = 3", true}, {"some_figure = 4", false},
