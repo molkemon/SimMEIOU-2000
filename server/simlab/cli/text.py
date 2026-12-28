@@ -128,6 +128,22 @@ def keys_search(out, a):
     notes(out)
 
 
+def code(out, a):
+    print(f"{out['name']} ({out['kind']}{', ' + out['scope'] if out.get('scope') else ''})" + (f": {out['label']}" if out.get('label') else ''))
+    print(out['text'] or '(no description)')
+    if out.get('file'):
+        print(f"{out['file']}:{out['line']}")
+    if c := out.get('cost'):
+        print(f"cost: {num(c.get('total'))} ms per {c.get('per', 'year')}, {num(c.get('own'))} by itself ({c['how']})")
+    for k in ('called_by', 'calls', 'written_by', 'named_in_a_call_by', 'read_by', 'writes', 'reads'):
+        if out.get(k):
+            print(f"\n{k.replace('_', ' ')}:")
+            print('  ' + ('\n  ' if '(' in out[k][0] else ' ').join(out[k]))
+    if out.get('told'):
+        print('\n' + ' '.join(f'{k}={v}' for k, v in out['arguments'].items()))
+        print('\n'.join(out['told']))
+
+
 def patches(out, a):
     table(out['items'], [('id', 'id'), ('default', 'default'), ('needed here', 'available'), ('what', 'title')])
 

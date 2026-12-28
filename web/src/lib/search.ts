@@ -25,6 +25,17 @@ const SAME = [
   ['money', 'wealth', 'savings', 'coin', 'income'], ['price', 'cost', 'expensive', 'cheap', 'inflation'], ['city', 'town', 'urban', 'resident'], ['army', 'soldier', 'troop', 'military', 'regiment'], ['ship', 'navy', 'fleet', 'naval'], ['road', 'infrastructure', 'infra'],
   ['merchant', 'burgher', 'trade'], ['church', 'priest', 'clergy'], ['noble', 'elite', 'aristocracy'], ['workshop', 'industry', 'factory', 'manufacture'], ['wool', 'cloth', 'textile', 'fibre', 'fiber'], ['wood', 'timber', 'forest', 'firewood', 'fuel'], ['spice', 'exotic', 'sugar', 'tea'], ['cow', 'sheep', 'herd', 'pasture', 'livestock'],
 ]
+/** What else a knob is asked for by, with the weight of its title: “peasants eat less” means how much they need, not where the food grows. */
+export const ALIAS: Record<string, string> = {
+  'needs.common_steps': 'peasants nomads residents eat hunger need want use', 'needs.comfort_elites': 'nobles burghers clergy need use', 'needs.luxury_elites': 'nobles burghers clergy need use',
+  'needs.direct_food_SF': 'own harvest', 'needs.direct_food_elite': 'eat hunger',
+}
+const CLASS = ['peasant', 'nomad', 'resident', 'burgher', 'noble', 'clergy']
+/** The one class somebody asked for, when the knob moves it only together with others. */
+export function together(q: string, label: string, description: string): string | null {
+  const in_ = (t: string) => CLASS.filter(c => begins(fold(t), c)), [one, ...more] = in_(q)
+  return one && !more.length && !in_(label).includes(one) && in_(description).length > 1 && in_(description).includes(one) ? one : null
+}
 /** Words that say a direction or nothing at all. */
 const EMPTY = new Set(['less', 'more', 'lower', 'higher', 'fewer', 'of', 'the', 'per', 'a', 'to', 'for', 'and', 'in', 'how', 'much', 'make', 'raise', 'reduce'])
 const stem = (w: string) => (w.length > 3 ? w.replace(/(ies)$/, 'y').replace(/([^s])s$/, '$1') : w)

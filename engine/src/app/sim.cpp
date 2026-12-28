@@ -7,8 +7,6 @@ namespace simlab {
 namespace {
 constexpr const char* POPUP = "POP_StartUp.009";     // Play / Run Sim / Finalise
 constexpr const char* POPUP_AGAIN = "POP_StartUp.010";
-constexpr const char* LOOP = "POP_StartUp.007";
-constexpr const char* FINAL = "POP_StartUp.008";
 constexpr const char* CENSUS = "POP_Census.109";     // last event of an iteration, logs the world figures
 
 bool calls(const pdx::Node& n, std::string_view event) {
@@ -164,6 +162,11 @@ void Sim::run() {
         if (onPhase) onPhase("finalise");
         click(finalOption_, opt_.seed);
     }
+}
+
+void Sim::finaliseAgain() {
+    machine->runEvent(compiler->eventIndex(FINAL), map_, map_, opt_.seed);
+    machine->runDeferred([](const std::string&) { return false; });
 }
 
 std::string Sim::when(int32_t iteration) const {

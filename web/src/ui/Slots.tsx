@@ -2,20 +2,18 @@ import { ArrowLeftRight, Check, FlaskConical, LoaderCircle, Lock, Pin, X } from 
 import { Fragment, useMemo, useRef, useState } from 'react'
 import type { GameSim, Run } from '../api/types'
 import { ago } from '../lib/format'
+import { defaultRun } from '../lib/runs'
 import { seedCount, useMe, useRun, useRuns, useRunState } from '../state/data'
 import { go, setParams, useLoc } from '../state/router'
 import { againstOurs, openSim, useGameSims } from '../state/sims'
 import { fail } from '../state/store'
 import { Btn, Busy, cx, Pop, SearchBox, Seg } from './base'
+import { Nothing } from './Nothing'
 import { SaveButton, SaveMenu } from './Saves'
 import { refName } from './SourcePicker'
 
-/** The newest finished run, pinned ones first: what a fresh visit shows. */
-export function defaultRun(runs: Run[] | undefined): Run | undefined {
-  const d = runs?.filter(r => r.state === 'done')
-  return d?.find(r => r.pinned) ?? d?.[0]
-}
-/** Run A and run B of the address. Only without a run A the newest one stands in: a run that cannot be shown stays empty (lostA, lostB). */
+export { defaultRun }
+/** Run A and run B of the address. Only without a run A the usual one stands in (lib/runs.ts): a run that cannot be shown stays empty (lostA, lostB). */
 export function useSides(): { a: string; b: string; lostA: boolean; lostB: boolean } {
   const { a = '', b = '' } = useLoc().params, runs = useRuns().data, lostA = useRunState(a).lost, lostB = useRunState(b).lost
   return useMemo(() => ({ a: lostA ? '' : a || (defaultRun(runs)?.id ?? ''), b: lostB ? '' : b, lostA, lostB }), [a, b, runs, lostA, lostB])
@@ -41,13 +39,13 @@ function SimList({ onPick, value, q }: { onPick: (id: string) => void; value: st
         <Btn small kind="ghost" disabled={!!wait} icon={<FlaskConical size={14} />} aria-label={`Compare the sim of ${s.date.slice(0, 10)} with SimMEIOU`} title="Compare it with SimMEIOU: the game's sim as A, our sim of the same version as B. If there is none yet, it is computed first" onClick={() => open(s, () => againstOurs(s, runs))} />
       </div>
     </Fragment>)}
-    {!list.length && <p>{data.length ? 'No sim matches.' : 'No sim was found. The list needs the MEIOU repository from GitHub.'}</p>}
+    {!list.length && data.length > 0 && <Nothing what="sim" q={q} />}{!data.length && <p>{'No sim was found. The list needs the MEIOU repository from GitHub.'}</p>}
   </>
 }
 /** sims: whether sims of the game can be chosen too. They have no courses over the iterations. */
-export function RunMenu({ onPick, value, none, sims = true }: { onPick: (id: string | null) => void; value: string; none?: boolean; sims?: boolean }) {
+export function RunMenu({ onPick, value, none, not, sims = true }: { /** The run on the other side: nothing can be compared with itself. */ not?: string; onPick: (id: string | null) => void; value: string; none?: boolean; sims?: boolean }) {
   const runs = useRuns().data ?? [], saves = sims && !!useMe().data?.features.saves, [q, setQ] = useState(''), [tab, setTab] = useState<'ours' | 'game' | 'save'>(sims && value.startsWith('sim') ? 'game' : saves && value.startsWith('save') ? 'save' : 'ours'), w = q.toLowerCase().split(/\s+/).filter(Boolean), game = sims && tab === 'game'
-  const list = runs.filter(r => r.iter > 0 && w.every(x => `${r.name} ${r.id} ${r.author} ${r.ref} ${r.tags.join(' ')}`.toLowerCase().includes(x))).sort((x, y) => Number(y.pinned) - Number(x.pinned) || y.created.localeCompare(x.created))
+  const list = runs.filter(r => r.iter > 0 && r.id !== not && w.every(x => `${r.name} ${r.id} ${r.author} ${r.ref} ${r.tags.join(' ')}`.toLowerCase().includes(x))).sort((x, y) => Number(y.pinned) - Number(x.pinned) || y.created.localeCompare(x.created))
   return (
     <div className="runmenu">
       {sims && <Seg label="Whose sims" value={tab} onChange={setTab} options={[{ id: 'ours', label: 'SimMEIOU', title: 'Runs that were computed here' }, { id: 'game', label: 'In-game sims', title: 'Sims that somebody ran in the game and committed to MEIOU' }, ...(saves ? [{ id: 'save' as const, label: 'Saved games', title: 'Your own games on this machine' }] : [])]} />}
@@ -59,24 +57,24 @@ export function RunMenu({ onPick, value, none, sims = true }: { onPick: (id: str
           <span className="t"><b>{r.name}</b><small>{refName(r)} · {r.author} · {ago(r.created)}</small></span>
           {r.visibility === 'local' && <Lock size={13} aria-label="Only on this machine" />}{r.visibility === 'private' && <Lock size={13} aria-label="Only for me" />}{r.state !== 'done' && <small className={r.state}>{r.state} at {r.iter}</small>}
         </button>)}
-        {!list.length && <p>No run matches.</p>}</>}
+        {!list.length && (q ? <Nothing what="run" q={q} onClear={() => setQ('')} /> : <p>{not ? 'There is no other run yet. Build one, or take a sim from the game.' : 'There is no run yet.'}</p>)}</>}
       </div></>}
     </div>
   )
 }
-function Slot({ side, id, lost }: { side: 'a' | 'b'; id: string; lost: boolean }) {
+function Slot({ side, id, other, lost }: { side: 'a' | 'b'; id: string; other: string; lost: boolean }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLButtonElement>(null), r = useRun(id)
   return (
     <>
       <button ref={ref} type="button" className={cx('slot', side, !r && 'none')} aria-label={`Run ${side.toUpperCase()}: ${r?.name ?? (lost ? 'cannot be shown' : 'none')}`} title={r && setup(r)} onClick={() => setOpen(o => !o)}>
-        <i>{side.toUpperCase()}</i><span>{r ? <><b>{r.name}</b><small>{origin(r)}</small></> : <small className={cx(lost && 'badc')}>{lost ? 'Not found' : side === 'b' ? 'Compare with …' : 'Choose a run'}</small>}</span>
+        <i>{side.toUpperCase()}</i><span>{r ? <><b>{r.name}</b><small>{r.save ? origin(r) : `${r.iter} iterations, ${refName(r)}`}</small></> : <small className={cx(lost && 'badc')}>{lost ? 'Not found' : side === 'b' ? 'Compare with …' : 'Choose a run'}</small>}</span>
       </button>
-      {open && <Pop anchor={ref} onClose={() => setOpen(false)} width={400}><RunMenu none={side === 'b'} value={id} onPick={v => { setOpen(false); setParams({ [side]: v }, true) }} /></Pop>}
+      {open && <Pop anchor={ref} onClose={() => setOpen(false)} width={400}><RunMenu none={side === 'b'} not={other === id ? undefined : other} value={id} onPick={v => { setOpen(false); setParams({ [side]: v }, true) }} /></Pop>}
     </>
   )
 }
 export function Slots() {
   const { a, b, lostA, lostB } = useSides()
-  return <div className="slots"><SaveButton value={a} /><Slot side="a" id={a} lost={lostA} /><Btn kind="ghost" small aria-label="Swap A and B" title="Swap A and B (X)" disabled={!b} icon={<ArrowLeftRight size={15} />} onClick={() => setParams({ a: b, b: a }, true)} /><Slot side="b" id={b} lost={lostB} /></div>
+  return <div className="slots"><SaveButton value={a} /><Slot side="a" other={b} id={a} lost={lostA} />{b && <Btn kind="ghost" small aria-label="Swap A and B" title="Swap A and B (X)" icon={<ArrowLeftRight size={15} />} onClick={() => setParams({ a: b, b: a }, true)} />}<Slot side="b" other={a} id={b} lost={lostB} /></div>
 }
 export const openRun = (r: Run) => go('runs', r.id)

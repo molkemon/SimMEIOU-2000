@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, CircleHelp, FileArchive, FileDiff, FlaskConical, HardDriveDownload, RotateCcw, TriangleAlert, X } from 'lucide-react'
+import { CircleCheck, CircleHelp, FileArchive, FileDiff, FlaskConical, HardDriveDownload, RotateCcw, TriangleAlert } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import type { ChangedFile, Changes, Conflict, ConflictKind, Run, RunSpec, Saved, SavePreview, StartState, Wanted } from '../api/types'
@@ -112,13 +112,13 @@ function Body({ d, asks }: { d: Changes; asks?: React.ReactNode }) {
     {d.files.length > 0 && <div className="sfiles">{[...d.files].sort((a, b) => Number(extra(a)) - Number(extra(b))).map((f, i) => <FileRow key={f.path} f={f} open={i === 0 && !f.summary} />)}</div>}
   </>
 }
-const Head = ({ title, sub, onClose }: { title: string; sub: string; onClose: () => void }) => <header><div><h2>{title} <HelpLink page="Export-and-Save-to-src" what="export and Save to src" /></h2><small>{sub}</small></div><Btn kind="ghost" aria-label="Close" icon={<X size={16} />} onClick={onClose} /></header>
+const Head = ({ title, sub }: { title: string; sub: string }) => <header><div><h2>{title} <HelpLink page="Export-and-Save-to-src" what="export and Save to src" /></h2><small>{sub}</small></div></header>
 
 export function ChangesDialog({ what, onClose }: { what: What; onClose: () => void }) {
   const [over, setOver] = useState<Partial<Wanted>>(() => start(what)), w = { ...wanted(what), ...over }, { data, error, isFetching } = useQuery({ queryKey: ['changes', w], queryFn: () => api.changes(w), placeholderData: keepPreviousData, retry: false })
   return (
     <Modal label="Changed numbers" className="save" onClose={onClose}>
-      <Head title="Changed numbers in the script" sub={'run' in what ? what.run.name : what.draft.name} onClose={onClose} />
+      <Head title="Changed numbers in the script" sub={'run' in what ? what.run.name : what.draft.name} />
       <div className={cx('scroll', isFetching && data && 'dim')}>
         {error ? <Empty title="The changes could not be put together">{error.message}</Empty> : !data ? <Busy>Looking for the numbers in the script</Busy> : <>
           <Parts p={data.parts} set={x => setOver({ ...over, ...x })} />
@@ -159,7 +159,7 @@ function StartDialog({ r, onClose }: { r: Run; onClose: () => void }) {
   const act = (p: Promise<unknown>) => { setWait(true); p.catch(fail).finally(() => { setWait(false); void c.invalidateQueries({ queryKey: ['sources'] }) }) }, f = data?.folder
   return (
     <Modal label="Write the start state into src" className="save" onClose={onClose}>
-      <Head title="Write the start state into src" sub={r.name} onClose={onClose} />
+      <Head title="Write the start state into src" sub={r.name} />
       <div className="scroll">
         {error ? <Empty title="This cannot be written into src"><p>{error.message}</p></Empty> : !data ? <Busy>Looking at the folder</Busy> : done ? <>
           <p className="saved"><CircleCheck size={20} aria-hidden /><span><b>{done.summary}</b><small>{done.folder.path}</small></span></p>
@@ -200,7 +200,7 @@ export function SaveDialog({ what, onClose }: { what: What; onClose: () => void 
   const fresh = !!data && !isFetching, f = data?.folder, saves = before.data?.saves.filter(s => s.can_undo) ?? []
   return (
     <Modal label="Save to src" className="save" onClose={close}>
-      <Head title="Save to src" sub={'run' in what ? what.run.name : what.draft.name} onClose={close} />
+      <Head title="Save to src" sub={'run' in what ? what.run.name : what.draft.name} />
       {done ? <Done s={done} what={what} onUndo={() => void undo(done.id!)} onClose={close} /> : <>
         <div className={cx('scroll', isFetching && data && 'dim')}>
           <>

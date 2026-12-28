@@ -1,3 +1,4 @@
+import type { CodeDiff, RawCode, Told } from '../lib/code'
 /** Types of docs/API.md, version 1 plus contract addition 1 (sources). */
 export type Scope = 'province' | 'country' | 'world' | 'area' | 'region' | 'superregion' | 'continent' | 'trade_node'
 export type GeoScope = Exclude<Scope, 'world'>
@@ -175,6 +176,8 @@ export interface Api {
   pauseQueue(paused: boolean): Promise<void>
   sources(q?: string, kind?: string): Promise<SourceList>
   resolveSource(input: string): Promise<Source>
+  /** One source with its base. Unlike resolveSource it leaves no trace in the list of recent ones. */
+  lookSource(id: string): Promise<Source>
   prepareSource(id: string): Promise<Source | void>
   sourceEvents(id: string, on: (e: PrepareEvent) => void, end: () => void): () => void
   refreshSources(repo?: string): Promise<void>
@@ -198,6 +201,12 @@ export interface Api {
   literalsById(ref: string, ids: string[]): Promise<Literal[]>
   source(ref: string, file: string, from: number, to: number): Promise<{ lines: string[]; from: number }>
   keys(ref: string): Promise<KeyInfo[]>
+  /** Keys, functions, classes and their relations of a version. The first time takes about ten seconds. */
+  code(ref: string): Promise<RawCode>
+  /** One function in sentences and formulas; args: those of one of its calls. */
+  /** What `ref` does differently from `against`, function by function in words. */
+  codeDiff(ref: string, against: string, /** Also what the other one got since both were one. */ tip?: boolean): Promise<CodeDiff>
+  explain(ref: string, name: string, kind?: string, args?: Record<string, string>): Promise<Told>
   staticData(ref: string): Promise<StaticData>
   /** provinces.png, relief.webp, rivers.json (server/STATIC.md). Only provinces.png is required. */
   mapUrl(ref: string, file: string): string

@@ -21,6 +21,7 @@ OF = {
     'sources resolve': ref('Source'), 'sources prepare': ref('Source'), 'sources list': rows(ANY), 'sources refresh': obj(('ok',), ok=B, warning=S),
     'sources diff': rows(obj(('id',), id=S, key=maybe(S), file=S, line=I, stmt=S, of=S, to=maybe(N), **{'def': S, 'from': maybe(N)}), a=S, b=S, numbers_by_file=mapping(I), script_changes={**B, 'description': 'more than numbers changed'}, files=many(S), files_total=I),
     'knobs list': obj(('q', 'knobs'), q=S, **KNOBS), 'knobs show': ref('Knob'), 'literals search': obj(('total', 'items'), total=I, items=many(ref('Number'))), 'keys search': rows(ref('Key')),
+    'code': {'type': 'object', 'description': 'a key: label, text, class, scope, written_by, named_in_a_call_by (who hands its name to a shared function that writes it), read_by; a function: text, file, line, called_by, calls, writes, reads, arguments, told (its formulas as lines), cost'},
     'patches': rows(obj(('id',), id=S, title=S, description=S, default=B, available=B)), 'run': RUN,
     'status': {'anyOf': [RUN, obj(('engine', 'mock', 'running', 'waiting'), engine=S, mock=MOCK, paused=B, slots=I, running=I, waiting=I, eta_all_done_s=maybe(N), you=ANY)]},
     'show': {**RUN, 'properties': {**RUN['properties'], 'notes': S, 'tags': many(S), 'started': S, 'finished': S, 'record': ANY, 'finalise': B, 'rulers': I, 'runs': many(obj(('id', 'seed', 'state'), id=S, seed=I, state=STATE))}},

@@ -28,6 +28,8 @@ struct SimOptions {
 class Sim {
 public:
     explicit Sim(SimOptions o);
+    static constexpr const char* LOOP = "POP_StartUp.007";                     // the event that repeats the year
+    static constexpr const char* FINAL = "POP_StartUp.008";                    // the event behind "Finalise"
 
     Files files;                                     // overrides: files.patch() before prepare()
     Diags diags;
@@ -44,6 +46,7 @@ public:
 
     void prepare();                                  // read and compile
     void run();
+    void finaliseAgain();                            // for counting: what it costs when nothing has to be set up for the first time
     std::string when(int32_t iteration) const;       // "before the first iteration", "in iteration 12", "in Finalise"
     // the definition (or event) a line of the script belongs to; the code may have been put into a caller
     std::string definitionAt(const Site& at) const;

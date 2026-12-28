@@ -39,8 +39,8 @@ export function QueueChip() {
   const text = q.paused ? 'Queue paused' : idle ? 'Queue empty' : `${running} running${waiting ? `, ${waiting} waiting` : ''}`
   const own = !first ? '' : first.end == null && !(first.part === 0 && first.start) ? `${mine.length > 1 ? `${mine.length} of them` : 'one of them'} yours, time not known yet` : first.part === 0 && first.start !== 0 ? `yours ${startsIn(first.start)}` : mine.length > 1 ? `your next ${doneIn(first.end)}, all ${mine.length}${last!.end == null ? ' later' : ` in ${about(last!.end)}`}` : `yours ${doneIn(first.end)}`
   return (
-    <button type="button" className={cx('qchip', !idle && 'busy', first && 'mine')} onClick={() => ui.set({ panel: 'queue' })} title={own ? `Open the queue (Q). ${own[0].toUpperCase()}${own.slice(1)}` : 'Open the queue (Q)'}>
-      <Hourglass size={14} aria-hidden /><span>{text}{own && <em>, {own}</em>}</span>{failed > 0 && <b className="bad">{failed} failed</b>}
+    <button type="button" className={cx('qchip', idle && !q.paused ? 'idle' : 'busy', first && 'mine')} onClick={() => ui.set({ panel: 'queue' })} aria-label={`Queue: ${text}`} title={own ? `Open the queue (Q). ${own[0].toUpperCase()}${own.slice(1)}` : `${text}. Open it with Q`}>
+      <Hourglass size={14} aria-hidden />{(!idle || q.paused) && <span>{text}{own && <em>, {own}</em>}</span>}{failed > 0 && <b className="bad">{failed} failed</b>}
       {first && <i style={{ transform: `scaleX(${first.part})` }} />}
     </button>
   )
@@ -84,7 +84,7 @@ export function QueueDrawer() {
   const ask = async (on: boolean) => { if (on && typeof Notification !== 'undefined' && Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return fail(new Error('The browser does not allow notifications for this page')); ui.set({ notify: on }) }
   return (
     <Modal label="Queue" className="drawer" onClose={() => ui.set({ panel: 'none' })}>
-      <header><h2>Queue <HelpLink page="Runs-and-the-queue" what="runs and the queue" /></h2>{me?.admin && q && <Btn small icon={q.paused ? <Play size={14} /> : <Pause size={14} />} onClick={() => api.pauseQueue(!q.paused).then(refreshQueue, fail)}>{q.paused ? 'Resume' : 'Pause'}</Btn>}<Btn kind="ghost" data-first aria-label="Close" icon={<X size={16} />} onClick={() => ui.set({ panel: 'none' })} /></header>
+      <header><h2>Queue <HelpLink page="Runs-and-the-queue" what="runs and the queue" /></h2>{me?.admin && q && <Btn small icon={q.paused ? <Play size={14} /> : <Pause size={14} />} onClick={() => api.pauseQueue(!q.paused).then(refreshQueue, fail)}>{q.paused ? 'Resume' : 'Pause'}</Btn>}</header>
       {q && <p className="lead">{q.slots} {q.slots === 1 ? 'sim runs' : 'sims run'} at the same time. People take turns, so a long sweep does not hold up anybody else.{(q.totals.running > 0 || q.totals.waiting > 0) && q.totals.eta_all_done_s != null && <> Everything is <b>{doneIn(q.totals.eta_all_done_s)}</b>.</>}</p>}
       <Allowance />
       {q && q.running.length > 0 && <><h3>Running</h3><ul>{q.running.map((j, i) => <Row key={j.run_id ?? `r${i}`} j={j} own={own} admin={!!me?.admin} />)}</ul></>}

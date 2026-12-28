@@ -14,7 +14,7 @@ export function TokensDialog() {
   const make = (e: React.FormEvent) => { e.preventDefault(); setWait(true); api.createToken({ name: name.trim(), scopes: scope === 'run' ? ['read', 'run'] : ['read'], expires_days: +days || null }).then(t => { setFresh(t); setName(''); return again() }, fail).finally(() => setWait(false)) }
   return (
     <Modal label="API tokens" className="tokens" onClose={close}>
-      <header><h2>API tokens</h2><Btn small onClick={close}>Done</Btn></header>
+      <header><h2>API tokens</h2></header>
       <p className="lead">A token lets a script or an agent use SimMEIOU 2000 in your name, with <code>Authorization: Bearer …</code>. It sees what you see and shares your place in the queue. It never has admin rights.</p>
       {fresh && <div className="fresh" role="status"><p><b>{fresh.name}</b>: copy the token now. It is not shown again.</p><div className="row"><code>{fresh.token}</code><Btn small kind="primary" icon={<Copy size={14} />} onClick={() => void copy(fresh.token).then(() => toast('Token copied', 'ok'))}>Copy</Btn><Btn small kind="ghost" onClick={() => setFresh(null)}>I have it</Btn></div></div>}
       {data === null ? <Empty title="Not available">This server does not offer tokens.</Empty> : <>

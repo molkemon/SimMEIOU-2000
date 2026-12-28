@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleHelp, CloudOff, Ellipsis, FlaskConicalOff, KeyRound, Link, LogOut, MoonStar, Search, Settings2, Sun } from 'lucide-react'
+import { CircleHelp, CloudOff, Ellipsis, FlaskConicalOff, KeyRound, Link, LogOut, MoonStar, Search, Settings2, Sun, SwatchBook, X } from 'lucide-react'
 import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { onUnauthorised } from './api/http'
 import { ApiError } from './api/types'
 import { useMe, useQueueFeed } from './state/data'
+import { useApply } from './state/colours'
 import { useFinished } from './state/finished'
 import { draft } from './state/draft'
 import { getLoc, go, link, setParams, useLoc } from './state/router'
@@ -18,15 +19,17 @@ import { TokensDialog } from './ui/Tokens'
 import { Slots, useSides } from './ui/Slots'
 import { SourceDialog } from './ui/SourcePicker'
 import { VIEWS } from './ui/views'
-import { WikiReader } from './ui/Wiki'
+import { explain, WikiReader } from './ui/Wiki'
+import './ui/top.css'
 
 /** The code of a view did not arrive: the server is away, or it has a newer version of the app whose files have other names. */
 class Missing extends Error {}
 const page = (f: () => Promise<{ default: () => ReactNode }>) => lazy(() => f().catch(() => { throw new Missing('The server does not answer.') }))
 const PAGES: Record<string, React.LazyExoticComponent<() => ReactNode>> = {
   map: page(() => import('./views/MapView')), build: page(() => import('./views/BuildView')), runs: page(() => import('./views/RunsView')), charts: page(() => import('./views/ChartsView')),
-  tables: page(() => import('./views/TablesView')), compare: page(() => import('./views/CompareView')), history: page(() => import('./views/HistoryView')), output: page(() => import('./views/OutputView')),
+  tables: page(() => import('./views/TablesView')), compare: page(() => import('./views/CompareView')), history: page(() => import('./views/HistoryView')), output: page(() => import('./views/OutputView')), code: page(() => import('./views/CodeView')),
 }
+const ColoursDialog = lazy(() => import('./ui/Colours').then(m => ({ default: m.ColoursDialog })))
 /** The browser remembers a failed download for as long as the page lives, so the page has to be loaded again. Its address holds everything. It does that by itself as soon as the server answers, but never twice in a row. */
 function Reload() {
   const [no, setNo] = useState(false), load = () => { sessionStorage.setItem('simmeiou-reload', String(Date.now())); location.reload() }
@@ -81,21 +84,22 @@ function useKeysEverywhere() {
   }, [s.a, s.b])
 }
 
-/** What does not fit into the header of a small window. */
-function More({ items }: { items: { label: string; icon: ReactNode; run: () => void }[] }) {
+/** Everything about the app itself that is not needed every minute. */
+function More({ items }: { items: { label: string; key?: string; icon: ReactNode; run: () => void }[] }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLButtonElement>(null)
-  return <><Btn ref={ref} kind="ghost" className="more" aria-label="More" title="More" icon={<Ellipsis size={16} />} onClick={() => setOpen(o => !o)} />{open && <Pop anchor={ref} align="end" onClose={() => setOpen(false)} width={270} className="menu">{items.map((x, i) => <button type="button" key={x.label} data-first={i === 0 || undefined} onClick={() => { setOpen(false); x.run() }}>{x.icon}{x.label}</button>)}</Pop>}</>
+  return <><Btn ref={ref} kind="ghost" className="more" aria-label="Menu" aria-haspopup="dialog" aria-expanded={open} title="Link, settings, colours" icon={<Ellipsis size={16} />} onClick={() => setOpen(o => !o)} />{open && <Pop anchor={ref} align="end" onClose={() => setOpen(false)} width={270} className="menu">{items.map((x, i) => <button type="button" key={x.label} data-first={i === 0 || undefined} onClick={() => { setOpen(false); x.run() }}>{x.icon}<span>{x.label}</span>{x.key && <Kbd>{x.key}</Kbd>}</button>)}</Pop>}</>
 }
 
 function Shell() {
-  const { view } = useLoc(), lost = useSides().lostA, panel = ui.use(s => s.panel), theme = ui.use(s => s.theme), me = useMe().data!, c = useQueryClient(), tokens = useQuery({ queryKey: ['tokens'], queryFn: () => api.tokens(), staleTime: 300_000, enabled: me.features.tokens !== false }).data, fake = useQuery({ queryKey: ['status'], queryFn: () => api.status(), staleTime: 300_000 }).data?.mock, id = PAGES[view] ? view : 'map', Page = PAGES[id]
+  const { view } = useLoc(), lost = useSides().lostA, panel = ui.use(s => s.panel), theme = ui.use(s => s.theme), met = ui.use(s => s.met), me = useMe().data!, c = useQueryClient(), tokens = useQuery({ queryKey: ['tokens'], queryFn: () => api.tokens(), staleTime: 300_000, enabled: me.features.tokens !== false }).data, fake = useQuery({ queryKey: ['status'], queryFn: () => api.status(), staleTime: 300_000 }).data?.mock, id = PAGES[view] ? view : 'map', Page = PAGES[id]
   useQueueFeed(); useFinished(); useKeysEverywhere()
   useEffect(() => { document.title = `${VIEWS.find(v => v.id === id)?.label} · SimMEIOU 2000` }, [id])
   const tools = [
-    { label: 'Copy a link to this view', key: ' (L)', icon: <Link size={16} />, run: () => void share() },
+    { label: 'Copy a link to this view', key: 'L', icon: <Link size={16} />, run: () => void share() },
     ...(me.features.local_sources ? [{ label: 'Folders and settings', key: '', icon: <Settings2 size={16} />, run: () => ui.set({ panel: 'places' }) }] : []),
-    ...(tokens ? [{ label: 'Tokens for scripts and agents', key: '', icon: <KeyRound size={16} />, run: () => ui.set({ panel: 'tokens' }) }] : []),
-    { label: 'Dark or light', key: ' (T)', icon: theme === 'dark' ? <Sun size={16} /> : <MoonStar size={16} />, run: toggleTheme },
+    ...(tokens ? [{ label: 'API tokens for scripts and agents', key: '', icon: <KeyRound size={16} />, run: () => ui.set({ panel: 'tokens' }) }] : []),
+    { label: 'Colours and colour blindness', key: '', icon: <SwatchBook size={16} />, run: () => ui.set({ panel: 'colours' }) },
+    { label: theme === 'dark' ? 'Light colours' : 'Dark colours', key: 'T', icon: theme === 'dark' ? <Sun size={16} /> : <MoonStar size={16} />, run: toggleTheme },
     ...(!me.local ? [{ label: `Log out ${me.name}`, key: '', icon: <LogOut size={16} />, run: () => { void api.logout().then(() => c.resetQueries({ queryKey: ['me'] }), fail) } }] : []),
   ]
   return (
@@ -109,13 +113,13 @@ function Shell() {
         <QueueChip />
         <div className="tools">
           <button type="button" className="find" onClick={() => ui.set({ panel: 'palette' })} aria-label="Find anything"><Search size={15} aria-hidden /><Kbd>Ctrl K</Kbd></button>
-          {tools.map(x => <Btn key={x.label} kind="ghost" className="tool" aria-label={x.label} title={x.label + x.key} icon={x.icon} onClick={x.run} />)}
           <More items={tools} />
           <Btn kind="ghost" aria-label="Help" title="Help, keys and formulas (?)" icon={<CircleHelp size={16} />} onClick={() => ui.set({ panel: 'help' })} />
         </div>
       </header>
-      <Guard id={id + getLoc().arg}><Suspense fallback={<main className="center"><Busy>Loading</Busy></main>}>{lost && id !== 'build' && id !== 'runs' ? <LostRun /> : <Page />}</Suspense></Guard>
-      {panel === 'palette' && <Palette />}{panel === 'help' && <Help />}{panel === 'queue' && <QueueDrawer />}{panel === 'tokens' && <TokensDialog />}{panel === 'wiki' && <WikiReader />}{panel === 'source' && <SourceDialog ask={ui.get().ask} onPick={s => { draft.set({ ref: s.id, base_run: undefined }); go('build') }} onClose={() => { if (ui.get().panel === 'source') ui.set({ panel: 'none' }) }} />}{panel === 'places' && me.features.local_sources && <PlacesDialog />}
+      {!met && <p className="hello"><span><b>This is the world of 1356 as MEIOU calculates it before a campaign starts.</b><i> Look at it on the map, change a number in Build and compare, or ask in Code what a value means.</i></span><Btn small onClick={() => explain('Home')}>What is this?</Btn><Btn small kind="ghost" aria-label="Do not show this again" title="Do not show this again" icon={<X size={14} />} onClick={() => ui.set({ met: true })} /></p>}
+      <Guard id={id + getLoc().arg}><Suspense fallback={<main className="center"><Busy>Loading</Busy></main>}>{lost && id !== 'build' && id !== 'runs' && id !== 'code' ? <LostRun /> : <Page />}</Suspense></Guard>
+      {panel === 'palette' && <Palette />}{panel === 'help' && <Help />}{panel === 'queue' && <QueueDrawer />}{panel === 'tokens' && <TokensDialog />}{panel === 'colours' && <Suspense><ColoursDialog /></Suspense>}{panel === 'wiki' && <WikiReader />}{panel === 'source' && <SourceDialog ask={ui.get().ask} onPick={s => { draft.set({ ref: s.id, base_run: undefined }); go('build') }} onClose={() => { if (ui.get().panel === 'source') ui.set({ panel: 'none' }) }} />}{panel === 'places' && me.features.local_sources && <PlacesDialog />}
     </>
   )
 }
@@ -124,6 +128,7 @@ export function App() {
   const theme = ui.use(s => s.theme), me = useMe(), c = useQueryClient(), [ready, setReady] = useState(false), skip = ui.use(s => s.noGit)
   const setup = useQuery({ queryKey: ['setup'], queryFn: () => api.setup(), enabled: !!me.data?.local, staleTime: Infinity })
   useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#101a1e' : '#f7f9f9') }, [theme])
+  useApply()
   useEffect(() => { onUnauthorised.fn = () => c.setQueryData(['me'], null) }, [c])
   // once it is open the first page stays until somebody presses Start, also when the last thing it needs was just found
   const asked = useRef(false)

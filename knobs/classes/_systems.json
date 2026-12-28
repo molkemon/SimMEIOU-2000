@@ -1,0 +1,313 @@
+{
+ "systems": [
+  {
+   "id": "people",
+   "name": "People",
+   "text": "The six population classes: how many there are, what they need, earn and save, births, deaths, migration and promotion.",
+   "files": [
+    "SYS-(Growth|Promotion|distribution|Pop|Migration|Consumption|Class)",
+    "SYS-POP"
+   ]
+  },
+  {
+   "id": "land",
+   "name": "Land and climate",
+   "text": "What the land offers: soil, rain, temperature, size, crops, terrain.",
+   "files": [
+    "SYS-(Land|Rugged|terrain|Climate|Coord)",
+    "Province_Setup"
+   ]
+  },
+  {
+   "id": "plague",
+   "name": "Plague",
+   "text": "Diseases, how they spread and who dies.",
+   "files": [
+    "[Pp]lague",
+    "pandemic"
+   ]
+  },
+  {
+   "id": "production",
+   "name": "Industries",
+   "text": "The 16 industry slots of a province: size, inputs, output, wages and profit.",
+   "files": [
+    "SYS-Prod",
+    "province_industry"
+   ]
+  },
+  {
+   "id": "property",
+   "name": "Property and infrastructure",
+   "text": "Farms, mines, workshops and who owns them; roads, irrigation, courthouses; building projects.",
+   "files": [
+    "SYS-(Infra|Property|Construct|Prp|StateProperty|Courthouse|LandInt)",
+    "mtui_infra",
+    "common/buildings"
+   ]
+  },
+  {
+   "id": "trade",
+   "name": "Trade",
+   "text": "Supply, demand and prices in provinces, trade between the sectors, stockpiles, tariffs, trade posts and centers.",
+   "files": [
+    "SYS-(Trade|TN|Tariff|Post|Centers|Stockpile|Colony)",
+    "[Tt]rade"
+   ]
+  },
+  {
+   "id": "ce",
+   "name": "Communication",
+   "text": "Communication efficiency: how fast the capital reaches a province.",
+   "files": [
+    "Communication",
+    "MEC-CE",
+    "_ce_",
+    "DISP-CE"
+   ]
+  },
+  {
+   "id": "taxes",
+   "name": "Taxes and budget",
+   "text": "Every tax, what it costs to raise and what the state spends.",
+   "files": [
+    "SYS-(Tax|TaxD|Realm|Admin|Dev|Stat)\\b",
+    "mtui_budget"
+   ]
+  },
+  {
+   "id": "estates",
+   "name": "Estates and rights",
+   "text": "Power and loyalty of nobles, burghers, clergy, clans and the state; rights, privileges and reforms.",
+   "files": [
+    "SYS-(Rights|Privilege|Concern|Politics|Prov\\b|Prov_|Requirement|Nat|AI_Reform)",
+    "estate",
+    "Privilege",
+    "government_reform"
+   ]
+  },
+  {
+   "id": "unrest",
+   "name": "Unrest and stability",
+   "text": "Unrest, rebels, bandits, stability.",
+   "files": [
+    "[Uu]nrest",
+    "rebel",
+    "SYS-Stab",
+    "[Rr]evolt"
+   ]
+  },
+  {
+   "id": "religion",
+   "name": "Religion (Dei Gratia)",
+   "text": "Dei Gratia: religious minorities, conversions, churches, councils, heresies.",
+   "files": [
+    "(^|/)DG[-_]",
+    "relig",
+    "church",
+    "holy_order",
+    "deit"
+   ]
+  },
+  {
+   "id": "culture",
+   "name": "Culture and institutions",
+   "text": "Cultures and their change, forced migration, institutions, technology.",
+   "files": [
+    "[Cc]ulture",
+    "ForcedMigration",
+    "Inst",
+    "instit",
+    "[Tt]ech"
+   ]
+  },
+  {
+   "id": "military",
+   "name": "Army and navy",
+   "text": "Manpower, upkeep, equipment, looting, mercenaries.",
+   "files": [
+    "SYS-(Mil|MP|Loot|Merc)",
+    "[Mm]ilitary",
+    "mercenar",
+    "MEC-Special",
+    "[Ll]oot",
+    "smm"
+   ]
+  },
+  {
+   "id": "court",
+   "name": "Ruler and court",
+   "text": "Rulers, heirs, characters, advisors, factions.",
+   "files": [
+    "RUL-",
+    "[Aa]dvisor",
+    "SYS-(Ruler|Char|Advisor)",
+    "CaH",
+    "ruler",
+    "[Ii]nheritance",
+    "faction"
+   ]
+  },
+  {
+   "id": "diplomacy",
+   "name": "Diplomacy and empire",
+   "text": "Subjects, vassals, the Empire, peace, casus belli, civil wars.",
+   "files": [
+    "MEC-",
+    "HRE",
+    "diplom",
+    "cb_types",
+    "peace",
+    "[Vv]assal",
+    "subject",
+    "imperial",
+    "incident",
+    "wargoal"
+   ]
+  },
+  {
+   "id": "ai",
+   "name": "AI",
+   "text": "What computer countries decide: budgets, reforms, investments.",
+   "files": [
+    "SYS-AI",
+    "(^|[-_/])AI[-_.]"
+   ]
+  },
+  {
+   "id": "api",
+   "name": "Modifiers of the simulation",
+   "text": "The Modi keys: where ideas, reforms, rights and buildings act on the simulation.",
+   "files": [
+    "SYS-API",
+    "SYS-Modi",
+    "modifiers"
+   ]
+  },
+  {
+   "id": "display",
+   "name": "Display",
+   "text": "Values worked out only to be shown: top bar, Nation Atlas, province view, reports, tooltips.",
+   "files": [
+    "[Mm][Tt][Uu][Ii]",
+    "DISP-",
+    "MEC-SMM",
+    "custom_gui",
+    "customizable_localization",
+    "SYS-(UI|Prov_UI|ProvUI|Rep|Pin|POP_Display|CensusDisplay|AUI)",
+    "Census-?Display"
+   ]
+  },
+  {
+   "id": "tick",
+   "name": "Calendar",
+   "text": "What starts everything: the monthly pulse, the yearly census, on_actions, the start of the game.",
+   "files": [
+    "SYS-(Pulse|Census|StartUp|Init|Setup)",
+    "on_actions",
+    "pulse_system",
+    "POP_Init"
+   ]
+  },
+  {
+   "id": "helpers",
+   "name": "Helpers",
+   "text": "Ready-made effects that events call (SYS-Public), mathematics, ids, sorting, scratch keys every part uses.",
+   "files": [
+    "SYS-Public",
+    "/00-",
+    "/000",
+    "SYS-(misc|Misc|Get|Set|ProdSort|CentersScopes|math)",
+    "(^|[-_/])[Ss]ort|Sort"
+   ]
+  },
+  {
+   "id": "story",
+   "name": "Events and content",
+   "text": "Country and flavour events, missions, decisions, disasters.",
+   "files": [
+    "^events/",
+    "^decisions/",
+    "disaster",
+    "^common/"
+   ]
+  }
+ ],
+ "functions": {
+  "ai": ["AI_StateBuilding_CE", "AI_StateBuilding_Cleanup", "AI_StateBuilding_TryAmenities", "Do_Invest"],
+  "ce": ["POP_GetLandTerrainsCE", "POP_GetLandTime"],
+  "court": ["Ruler_HasExecAuth"],
+  "diplomacy": ["Local_Cleanup", "Local_DisolveTag", "Local_ReleaseTag", "is_in_diplo_range", "leave_the_hre", "rank_change_effect"],
+  "display": ["DisplayTradeTrigger", "Pow_UI", "Pow_UI_R", "Prov_DispProfit", "Prov_DispProfitSlot", "Prov_SetRateDisp"],
+  "estates": ["Elite_HasPact", "Elite_HasPow", "Elite_NotHasPow", "POP_GetFacInf"],
+  "military": ["Nat_SetHostileLand", "POP_GetMaint", "POP_GetMerc", "POP_GetNumOf", "Prov_SetHostileLand", "Prov_ShowHostileLand", "StartUp_InitArmy", "StartUp_InitArmySpawn", "Stat_MPCountry", "Stat_MPProvince"],
+  "people": ["POP_ClassTotalCalc", "POP_SetClass", "POP_SumWealth", "Prov_Unfree", "Public_ChangeClassVal", "Public_ChangeClassWealthVal", "TN_CalcFulfillAggregateAverage", "TN_CalcFulfillType", "TN_DoDole", "TN_DoIncomeSpending", "TN_GetDmnd", "TN_GetDmndAll", "TN_GetDmndApplyBudgeting", "TN_GetDmndBudget", "TN_GetDmndBudgetAll", "TN_GetDmndDirectHelper", "TN_GetDmndEliteDirect", "TN_GetDmndProd", "TN_GetDmndStepHelper", "TN_GetDmndWorkerDirect", "TN_GetWealthPC", "TN_SetIncome"],
+  "plague": ["StartUp_ApplyDeathTrauma"],
+  "production": ["Prod_Can_10", "Prod_Can_19", "Prod_Can_9", "Prod_HasProd", "Prod_NotHasProd"],
+  "religion": ["catholic_trigger"],
+  "taxes": ["Prov_DoTaxBG", "Prov_DoTaxBU", "Prov_DoTaxCL", "Prov_DoTaxNO", "Prov_DoTaxTR", "Prov_TaxDo", "Prov_TaxInit", "Tax_AvailableWealthAdjust", "Tax_CalcAmount", "Tax_CalcClass", "Tax_CalcDucatBase", "Tax_CalcSlot", "Tax_CalcSlotPer", "Tax_CalcSlotPerScaled", "Tax_CalcSlotScaled", "Tax_DoObligations", "Tax_GetTaxRate", "Tax_ResetTax"]
+ },
+ "sets": {
+  "class": {
+   "SF": "Peasants",
+   "NM": "Nomads",
+   "RE": "Residents",
+   "NO": "Nobles",
+   "BG": "Burghers",
+   "CL": "Clergy"
+  },
+  "class7": {
+   "SF": "Peasants",
+   "NM": "Nomads",
+   "RE": "Residents",
+   "NO": "Nobles",
+   "BG": "Burghers",
+   "CL": "Clergy",
+   "LT": "Literati"
+  },
+  "estate": {
+   "NO": "Nobles",
+   "BG": "Burghers",
+   "CL": "Clergy",
+   "TR": "Clans",
+   "BU": "State"
+  },
+  "property": {
+   "Agriculture": "Farmland",
+   "Forestry": "Forests",
+   "Extraction": "Mines",
+   "Fishery": "Fisheries",
+   "Commercial": "Commercial property",
+   "Industrial": "Workshops",
+   "Academic": "Academic property"
+  },
+  "good": {
+   "1": "Food",
+   "2": "Salt",
+   "4": "Fibre",
+   "5": "Fuel",
+   "6": "Raw materials",
+   "9": "Exotics",
+   "10": "Timber",
+   "21": "Consumer products",
+   "22": "Military products",
+   "23": "Naval products",
+   "24": "Industrial products",
+   "25": "Luxury products",
+   "41": "Knowledge",
+   "51": "Commerce capacity"
+  },
+  "infra": {
+   "Pathing": "Roads",
+   "Harbourage": "Harbours",
+   "Amenities": "Amenities",
+   "Irrigation": "Irrigation",
+   "Capitol": "Capitol",
+   "Courthouse": "Courthouse",
+   "Garrison": "Garrison"
+  },
+  "slot": "0..15",
+  "n": "#",
+  "digit": "0..9"
+ }
+}

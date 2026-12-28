@@ -55,7 +55,7 @@ cancelled. `--any-folder` lifts the first limit; the assistant reads commit mess
 | `server/` | Python: sources from GitHub and folders, queue, results, HTTP, command line, MCP | `server/README.md`, `server/ENGINE-PROTOCOL.md`, `server/STATIC.md` |
 | `web/` | React and TypeScript, WebGL map | `web/README.md` |
 | `launcher/`, `packaging/` | the start scripts, native dialogs, release packages | `docs/RELEASING.md` |
-| `knobs/` | the curated numbers (`curated.py`), MEIOU's graphs and checks as data | top of `knobs/curated.py` |
+| `knobs/` | the curated numbers (`curated.py`), MEIOU's graphs and checks, the words of the Code page (`classes/`, `functions/`) as data | top of `knobs/curated.py` |
 | `realworld/` | real history and climate, one row per observation | `realworld/README.md` |
 | `tools/` | analysis: start states, seeds, comparisons, industries, checks of this repository | top of each file |
 | `docs/API.md` | the contract between server and web app | before you change an endpoint |
@@ -99,6 +99,8 @@ one iteration before looking at 350. A question that only the game can answer go
 ### Recipes
 - **An engine statement or trigger**: `engine/src/vm/compile.cpp`, `run.cpp` or `triggers.cpp` (state of the game: `engine/src/world`), a case in `engine/tests/test_script.cpp`, `simlab-engine check --src SRC` must no longer list it, then validate.
 - **A knob**: an entry in `knobs/curated.py`, `python3 tools/knobs_build.py --repo <MEIOU clone>`, `python3 tools/knobs_resolve.py SRC` must report 0 missing. Say in words what turning it up does.
+- **The Code page**: `server/simlab/codemap.py` reads the script (keys, calls, scopes, checks), `explain.py` tells a function in formulas, `keyguide.py` joins the words: `knobs/classes/*.json` (keys by class, systems, calendar, build scripts), `knobs/functions/*.json` (a sentence per effect and trigger). After changes in MEIOU:
+  `cd server && python3 -m simlab.codemap SRC -o MAP`, then `CODEMAP=MAP SRC=SRC python3 tools/codemap_query.py check | codecheck | stale` says what has no words or old ones, `tell NAME` helps to write them, `seen` remembers the checked state. `tools/explain_check.py SRC MAP` proves that the formulas calculate like the script: run it after every change of `explain.py`. It must say 0 differ. `tools/explain_left_out.py SRC MAP` finds words of the script that are not told: look at every new kind of line it prints. `codemap_query.py missions` renews the names that missions use (the server reads versions without that folder).
 - **A graph or check**: `EXTRA` in `tools/graphs.py`, or `knobs/checks.json`; formulas use the names in `knobs/logged.json`. `python3 tools/test_graphs.py`.
 - **How a key combines in regions**: `server/simlab/aggregate.py`, with a case in `tests/test_aggregate.py`. There is only this one rule for tables, charts, CSV and command line.
 - **An endpoint**: handler and route in `server/simlab/app.py` (or `agents.py`), its entry in `openapi.py` (a test compares both), and `docs/API.md`. Decide what the public listener and a token may see: `tests/test_security.py` walks through every route, `tokens.py` lists what tokens may write.

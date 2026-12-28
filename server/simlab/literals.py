@@ -235,7 +235,7 @@ def changes(new, old, files):
     for d in sorted(a.keys() | b.keys()):
         x, y = a.get(d, ()), b.get(d, ())
         x, y = sorted(x, key=lambda r: r[5]), sorted(y, key=lambda r: r[5])
-        for was, now in pairs(y, x):
+        for was, now in moved(pairs(y, x)):
             if was is None:
                 added.append((now, None, now, new))
             elif now is None:
@@ -252,7 +252,8 @@ def changes(new, old, files):
 def pairs(old, new):
     """[(row or None, row or None)] of one definition without what is the same on both sides"""
     def path(r):
-        return r[0].rpartition('#')[0]
+        """the statement around the number; not the blocks further out: an if around a hundred lines changes none of their numbers"""
+        return '.'.join(r[0].rpartition('#')[0].rpartition('#')[2].split('.')[-2:])
 
     def tight(r):
         return re.sub(r'\s*([{}=])\s*', r'\1', r[6])
@@ -276,6 +277,28 @@ def pairs(old, new):
             out += [(r, None) for r in x[i2:j2]] + [(None, r) for r in y[k2:l2]]
             i, k = j2, l2
     return out
+
+
+MOVE = 12                                                       # so many numbers in a row that are the same elsewhere are a block that has moved
+
+
+def moved(found):
+    """what `pairs` found, without blocks that only stand in another place of the definition now"""
+    if len(found) < 2 * MOVE:
+        return found
+    old, new = [w for w, _ in found if w], [n for _, n in found if n]
+    key = lambda r: ('.'.join(r[0].rpartition('#')[0].rpartition('#')[2].split('.')[-2:]), re.sub(r'\s', '', r[6]), r[7])       # noqa: E731
+    a, b, some = [key(r) for r in old], [key(r) for r in new], False
+    for _ in range(200):
+        m = difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match()
+        if m.size < MOVE:
+            break
+        some = True
+        for n in range(m.size):                                 # taken out: nothing is equal to it any more
+            a[m.a + n], b[m.b + n] = (None, m.a + n), (m.b + n, None)
+    if not some:
+        return found
+    return pairs([r for r, k in zip(old, a) if k[0] is not None], [r for r, k in zip(new, b) if k[1] is not None or len(k) == 3])
 
 
 def blocks(a, b):

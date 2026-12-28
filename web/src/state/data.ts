@@ -1,3 +1,4 @@
+import { readCode } from '../lib/code'
 import { QueryClient, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { api } from '../api'
@@ -36,6 +37,8 @@ export function useClimateName(): (id: string | undefined | null) => string {
 export const useSources = () => useQuery({ queryKey: ['sources'], queryFn: () => api.sources(), staleTime: 30_000 })
 export const useIndex = (id: string, run?: Run) => useQuery({ queryKey: ['index', id, run ? stampOf(run) : ''], queryFn: () => api.runIndex(id), enabled: !!id && (run?.iter ?? 0) > 0, placeholderData: p => p })
 export const useKeys = (ref: string) => useQuery({ queryKey: ['keys', ref], queryFn: () => whenRead(ref, () => api.keys(ref)), enabled: !!ref, staleTime: Infinity })
+/** The code map of a version. It is large, so one version at a time stays in memory. */
+export const useCode = (ref: string) => useQuery({ queryKey: ['code', ref], queryFn: async () => readCode(await whenRead(ref, () => api.code(ref))), enabled: !!ref, staleTime: Infinity, gcTime: 300_000, structuralSharing: false, refetchInterval: s => (s.state.data?.counting && s.state.dataUpdateCount < 6 ? 45_000 : false) })
 export const useAllKeys = (ref: string) => { const k = useKeys(ref).data; return useMemo(() => (k ? [...FIELDS, ...k] : FIELDS), [k]) }
 
 /** Live queue: one event stream for the whole app, kept fresh by the server. */

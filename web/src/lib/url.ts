@@ -17,6 +17,11 @@ export function parseHash(hash: string): Loc {
   }
   return { view: dec(view), arg: dec(rest.join('/')), params }
 }
+/** Addresses from before the page Code had a parameter of its own: what is open there (`k:…`, `f:…`) stood in `sel`, which is the selection of the map. */
+export function modern(l: Loc): Loc {
+  const { sel, ...rest } = l.params
+  return /^[a-z]:/.test(sel ?? '') ? { ...l, params: { ...rest, see: rest.see ?? sel } } : l
+}
 export function formatHash({ view, arg, params }: Loc): string {
   const q = Object.keys(params).filter(k => params[k] !== '' && params[k] != null).map(k => `${enc(k)}=${enc(params[k])}`).join('&')
   return `#/${enc(view)}${arg ? `/${enc(arg)}` : ''}${q ? `?${q}` : ''}`

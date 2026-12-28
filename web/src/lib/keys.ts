@@ -50,9 +50,39 @@ export const PRESETS: Preset[] = [
 export const GOODS: [string, string][] = [['1', 'Food'], ['2', 'Salt'], ['4', 'Fibre'], ['5', 'Fuel'], ['6', 'Raw materials'], ['9', 'Exotics'], ['10', 'Timber'], ['21', 'Consumer products'], ['22', 'Military products'],
   ['23', 'Naval products'], ['24', 'Industrial products'], ['25', 'Luxury products'], ['41', 'Knowledge'], ['51', 'Commerce capacity']]
 export const SLOTS = 16
+/** The map's values by topic. short: the name on its button, where the topic stands above it already. */
+export interface Topic { id: string; name: string; values: (Preset & { short: string })[] }
+const CLASSES: [string, string][] = [['SF', 'Peasants'], ['NM', 'Nomads'], ['RE', 'Residents'], ['NO', 'Nobles'], ['BG', 'Burghers'], ['CL', 'Clergy']], ESTATES: [string, string][] = [['NO', 'Nobles'], ['BG', 'Burghers'], ['CL', 'Clergy'], ['TR', 'Clans']]
+const V = (short: string, label: string, expr: string, unit = '', scale?: 'log' | 'linear') => { const p = PRESETS.find(p => p.expr === expr); return p ? { ...p, short } : { ...P('', label, expr, unit, scale && { scale }), short } }, low = (s: string) => s.toLowerCase()
+const TRADED = GOODS.filter(g => g[0] !== '51').map(([n, name]): [string, string, string] => [n, name, name.replace(' products', '').replace('Raw materials', 'Raw')])
+export const TOPICS: Topic[] = [
+  { id: 'people', name: 'People', values: [V('Density', '', PRESETS[1].expr), V('Number', '', 'Class_Total'), V('In towns', '', PRESETS[2].expr), ...CLASSES.map(([c, n]) => V(`${n} %`, `${n}, share of people`, `100 * ${c}_Total / Class_Total`, '%')), V('Births minus deaths', 'Births minus deaths per 1000 people', '1000 * (SF_Birth + NM_Birth + RE_Birth + NO_Birth + BG_Birth + CL_Birth) / Class_Total', 'a year')] },
+  { id: 'needs', name: 'Needs met', values: [V('Everybody', 'Food and daily life, all people', 'Class_TotalFillLifeC', '%'), V('Rural people', 'Food and daily life, rural people', 'Class_RuralFillLifeC', '%'), V('Town people', 'Food and daily life, town people', 'Class_UrbanFillLifeC', '%'), V('Notables', 'Food and daily life, notables', 'Class_NotablesFillLifeC', '%', 'log')] },
+  { id: 'savings', name: 'Savings', values: [V('Everybody', '', `${SAVINGS} / Class_Total`), ...CLASSES.map(([c, n]) => V(n, `Savings of 1000 ${low(n)}`, `${c}_Wealth / ${c}_Total`, '¤', 'log'))] },
+  { id: 'income', name: 'Income', values: [V('Everybody', '', `${INCOME} / Class_Total`), ...CLASSES.map(([c, n]) => V(n, `Income of 1000 ${low(n)}`, `${c}_Income / ${c}_Total`, '¤', 'log'))] },
+  { id: 'wages', name: 'Wages', values: ([['PR', 'Peasants', 'Peasant'], ['PNM', 'Nomads', 'Nomad'], ['PUL', 'Residents', 'Resident'], ['PLT', 'Literati', 'Literati'], ['PBG', 'Burghers', 'Burgher'], ['PNO', 'Nobles', 'Noble'], ['PCL', 'Clergy', 'Clergy']] as const).map(([k, n, one]) => V(n, `${one} wage`, `Class_${k}`, '¤ per unit')) },
+  { id: 'prices', name: 'Prices', values: TRADED.map(([n, name, short]) => V(short, `${name}: price`, `TN_ProvPrc${n}`, '¤ per unit')) },
+  { id: 'supply', name: 'Supply / demand', values: TRADED.map(([n, name, short]) => V(short, `${name}: supply / demand`, `TN_ProvSply${n} / TN_ProvDmnd${n}`, '', 'log')) },
+  { id: 'industry', name: 'Industry', values: [V('Size', '', 'ProdT_Size'), V('Profit', '', 'ProdT_ProfitPerc'), V('Income', 'Industry income', 'ProdT_Income', '¤ a year', 'log'), V('At work', 'Industry throughput', 'ProdT_Throughput', '%'), V('Skill', 'Industry skill', 'ProdT_Soph', '%')] },
+  { id: 'development', name: 'Development', values: [V('Total', 'Development', 'Dev_Total', 'points'), V('Rural', 'Rural development', 'Dev_Rural', 'points'), V('Urban', 'Urban development', 'Dev_Urban', 'points')] },
+  { id: 'state', name: 'State', values: [V('Autonomy', '', 'local_autonomy'), V('Communication', '', 'pv_ce'), V('State reach', 'State reach', 'Prov_BUPow'), V('Corruption', 'Corruption', 'Prov_BULoy'), V('Taxes', '', 'TaxD_Total / Class_Total')] },
+  { id: 'loyalty', name: 'Loyalty of the estates', values: ESTATES.map(([c, n]) => V(n, `Loyalty: ${low(n)}`, `Prov_${c}Loy`)) },
+  { id: 'power', name: 'Power of the estates', values: ESTATES.map(([c, n]) => V(n, `Power: ${low(n)}`, `Prov_${c}Pow`)) },
+  { id: 'unrest', name: 'Unrest', values: [V('Banditry', 'Causes of banditry', 'Unrest_GainBanditry'), V('Rebellion', 'Causes of rebellion', 'Unrest_GainRebellion'), V('Not held down', 'Unrest that nothing holds down', 'Unrest_Var')] },
+  { id: 'infra', name: 'Infrastructure', values: ([['Pathing', 'Roads'], ['Harbourage', 'Harbours'], ['Irrigation', 'Irrigation'], ['Amenities', 'Amenities'], ['Garrison', 'Garrison'], ['Capitol', 'Capitol']] as const).map(([k, n]) => V(n, n, `Infra_${k}Size`, 'units')) },
+  { id: 'land', name: 'Land', values: [V('Soil', '', 'Land_Soil'), V('Farmland', '', 'Land_Size'), V('Forest', 'Forest', 'Land_Forest'), V('Minerals', 'Minerals', 'Land_Resource'), V('Fish', 'Fishing grounds', 'Land_Fish')] },
+  { id: 'climate', name: 'Climate', values: [V('Temperature', '', 'Land_AvgTemp'), V('Summer minus winter', 'Difference between summer and winter', 'Land_SeasonalTemp', '°C'), V('Rain', '', 'Land_Rain'), V('Flooding', 'Water from flooding', 'Land_Inundation')] },
+]
+/** Every ready made value once. */
+export const VALUES: Preset[] = [...PRESETS, ...TOPICS.flatMap(t => t.values).filter(v => !PRESETS.some(p => p.expr === v.expr))].map(v => ({ ...v, id: v.id || v.expr }))
 /** Values of MEIOU's own log in words. It counts only land that belongs to a country; maps, tables and the comparison count all land. */
 export const LOG: Record<string, string> = {
   'Global Food Price': 'Food price, ¤ in owned land', 'Total Wealth': 'Savings of all, ¤ x100', 'Expected Wealth Change': 'Money made minus taken, ¤ x100', 'Industry Sales': 'Industry sales, ¤ x100', 'Pop Consumption': 'Consumption, ¤ x100', 'Total Wage': 'Wages, ¤ x100',
   'Trade Balance': 'Trade balance, ¤ x100', 'Infra Funding': 'Spent on infrastructure, ¤ x100', 'Class Pop Total': 'People in owned land, x100,000',
+}
+/** A value of the log in full: the log writes money in hundreds and people in hundred thousands. */
+export function logOf(k: string): { label: string; unit: string; mul: number } {
+  const [label, rest = ''] = (LOG[k] ?? k).split(/, (.*)/), x = rest.match(/x([\d,]+)/)
+  return { label, unit: rest.includes('¤') ? '¤' : k === 'Class Pop Total' ? 'people' : '', mul: x ? Number(x[1].replace(/,/g, '')) : 1 }
 }
 export const LOG_NOTE = 'Runs, health checks and MEIOU’s graphs count only land that belongs to a country (about 388 million people), as MEIOU’s own log does. Map, tables and comparison count everybody (about 420 million). So their food price and population differ a little.'

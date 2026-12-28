@@ -29,7 +29,7 @@ If they point in all directions, it is dice.
 
 With only one run on a side the dice are measured elsewhere: on an unchanged version that you ran several times, if there is one. It says which. The button *Run both with 4 seeds* gives a real answer.
 
-This is what luck looks like. Wheat yield was raised, and here are the prices of naval products, such as sails and ropes. "+4.3 % in Central India" sounds like a discovery. But all 42 superregions are *only noise*:
+This is what luck looks like. Wheat yield was raised, and here are the prices of consumer products, such as cloth. "+3.3 % in Italy" sounds like a discovery. But all 42 superregions are *only noise*:
 
 ![A comparison in which everything is noise](images/noise.webp)
 

@@ -96,7 +96,7 @@ def test_real_answers_fit(make_lab, tmp_path):
     world = c.read(f'/runs/{a}/query', scope='world')['items'][0]['key']
     token = c.post('/tokens', {'name': 'x'})['id']
     sweep = c.post('/sweeps', {'base': spec, 'knob': little.YIELD, 'values': [1.3]})['id']
-    query = {'GET /literals': {'q': 'Small'}, 'GET /source': {'file': 'keys.txt'}, 'GET /knob': {'id': knob}, 'GET /search': {'q': 'small'}, 'GET /sources/{id}/diff': {'against': ref}, 'GET /runs/{id}/query': {'keys': 'Class_Total', 'points': 2, 'band': 1},
+    query = {'GET /literals': {'q': 'Small'}, 'GET /source': {'file': 'keys.txt'}, 'GET /knob': {'id': knob}, 'GET /code/explain': {'name': 'Small_Harvest'}, 'GET /code/diff': {'against': ref}, 'GET /code/about': {'name': 'Small_Harvest'}, 'GET /search': {'q': 'small'}, 'GET /sources/{id}/diff': {'against': ref}, 'GET /runs/{id}/query': {'keys': 'Class_Total', 'points': 2, 'band': 1},
              'GET /runs/{id}/metric': {'expr': 'sum("Class_Total")'}, 'GET /compare/metric': {'expr': 'sum("Class_Total")'}, 'GET /runs/{id}/series': {'keys': world, 'band': 1}, 'GET /compare/movers': {'keys': 'Class_Total'},
              'GET /compare/query': {'keys': 'Class_Total', 'scope': 'area'}, 'GET /queue/estimate': {'iters': 5}, 'GET /runs/{id}/table': {'keys': 'Class_Total'}, 'GET /compare': {'keys': 'Class_Total'}}
     bodies = {'POST /login': {}, 'POST /tokens': {'name': 'y'}, 'POST /sources/resolve': {'input': 'v3.0-dev'}, 'POST /runs': spec, 'PATCH /runs/{id}': {'name': 'c'}, 'POST /sweeps': {'base': spec, 'knob': little.YIELD, 'values': [1.4]},

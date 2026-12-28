@@ -21,7 +21,7 @@ SHOTS = {}
 
 
 def shot(name, w=WIDTH, h=HEIGHT, clip=None):
-    """registers a picture: the function drives the page, clip = selector of the part to keep"""
+    """registers a picture: the function drives the page, clip = the part to keep, as a selector or as x, y, width, height"""
     def deco(f):
         SHOTS[name] = (f, w, h, clip)
         return f
@@ -42,6 +42,7 @@ class Lab:
         wheat = [{'target': WHEAT, 'op': 'set', 'value': 2.9}]
         yield 'base', {**solid, 'name': 'v3.0-dev as it is', 'ref': REF}
         yield 'wheat', {**solid, 'name': 'Better wheat', 'ref': REF, 'overrides': wheat}
+        yield 'short', {**solid, 'name': 'Better wheat, quick look', 'ref': REF, 'iters': 100, 'seeds': 1, 'overrides': wheat}
         yield 'cold', {**solid, 'name': 'Maunder Minimum', 'ref': REF, 'climate': 'maunder'}
         if self.folder:
             yield 'mine', {**solid, 'name': 'Better wheat, my folder', 'ref': self.folder, 'overrides': wheat}
@@ -94,6 +95,12 @@ class Page:
         self.pg.keyboard.press('Tab')
         self.pg.wait_for_timeout(wait)
 
+    def code(self, until='.cv-main', **params):
+        """the page Code. A version that nobody has opened yet is read first"""
+        self.go('code', 1000, **params)
+        self.pg.locator(until).first.wait_for(timeout=240_000)
+        self.pg.wait_for_timeout(5000)
+
     def draft(self, **d):
         """what "This run" holds, as the browser would remember it"""
         full = {'name': '', 'ref': REF, 'iters': 350, 'seed': 1, 'seeds': 4, 'patches': None, 'changes': {}, 'notes': '', 'every': 10, 'finalise': True, **d}
@@ -102,6 +109,7 @@ class Page:
 
 
 FRANCE = {'fly': 'superregion:france_superregion'}
+PULL = 'pr:MEIOU-and-Taxes:312'                             # a pull request with changes that are easy to read
 
 
 @shot('map')
@@ -111,6 +119,26 @@ def _(p):
 @shot('map-difference')
 def _(p):
     p.go('map', 9000, a='base', b='wheat', v='TN_ProvPrc1', m='ratio', g='superregion', **FRANCE)
+
+@shot('map-topics', clip=(0, 48, 900, 560))
+def _(p):
+    p.go('map', 9000, a='base', cam='2900,900,0.75')
+    p.click('.panel.value .what button', 700)
+
+@shot('palettes', clip=(0, 48, 900, 852))
+def _(p):
+    p.go('map', 9000, a='base', v='Class_Total * 1000 / km2', cam='2900,900,0.75')
+    p.click('.palbtn', 900)
+
+@shot('colours', h=1000, clip='dialog[open]')
+def _(p):
+    p.go('map', 7000, a='base')
+    p.click('[aria-label="Link, settings, colours"], [title="Link, settings, colours"]')
+    p.click('text=Colours and colour blindness', 1500)
+
+@shot('lengths')
+def _(p):
+    p.go('map', 9000, a='base', b='short', v='TN_ProvPrc1', m='ratio', g='superregion', cam='2950,900,0.55')
 
 @shot('build')
 def _(p):
@@ -128,7 +156,8 @@ def _(p):
     p.draft()
     p.go('build', 2000, until='.srcfield .field')
     p.click('.srcfield .field', 1500)
-    p.fill('dialog[open] input', 'v3.0', 800)
+    p.pg.locator('dialog[open] input').first.fill('v3.0')
+    p.pg.wait_for_timeout(1200)
 
 @shot('climate', h=1000)
 def _(p):
@@ -137,6 +166,13 @@ def _(p):
 @shot('runs', h=640)
 def _(p):
     p.go('runs/' + p.lab.runs['wheat'], 12000, a='base', b='wheat')
+
+@shot('runs-select', h=640)
+def _(p):
+    p.go('runs', 5000, a='base')
+    p.click('button:has-text("Select")')
+    for name in ('Better wheat, quick look', 'Maunder Minimum'):
+        p.click(f'[aria-label="Mark “{name}”"]')
 
 @shot('sweep')
 def _(p):
@@ -156,9 +192,9 @@ def _(p):
         document.body.style.overflow = 'visible'; document.body.replaceChildren(img)
     }''')
 
-@shot('noise', h=1150, clip='.compare .look')
+@shot('noise', h=1150, clip=(720, 56, 872, 740))
 def _(p):
-    p.go('compare', 15000, a='base', b='wheat', v='TN_ProvPrc23', g='superregion', mb='ratio')
+    p.go('compare', 15000, a='base', b='wheat', v='TN_ProvPrc21', g='superregion', mb='ratio')
 
 @shot('charts')
 def _(p):
@@ -171,6 +207,14 @@ def _(p):
 @shot('tables', h=640)
 def _(p):
     p.go('tables', 5000, a='base', f='superregion = "France"')
+
+@shot('filter', h=640)
+def _(p):
+    p.go('tables', 5000, a='base')
+    box = p.pg.locator('input[aria-label="Filter"]').first
+    box.click()
+    box.press_sequentially('superregion = fra', delay=50)
+    p.pg.wait_for_timeout(1200)
 
 @shot('checks', h=760)
 def _(p):
@@ -185,10 +229,38 @@ def _(p):
     p.go('output', 5000, a='mine')
     p.click('text=Save to src', 4000)
 
+@shot('code')
+def _(p):
+    p.code(a='base', xq='Where does my trade income come from?', see='f:effect:TN_SetTradeIncome')
+
+@shot('code-classes')
+def _(p):
+    p.code(a='base', tab='classes', see='c:industry', xl='1')
+
+@shot('code-connections')
+def _(p):
+    p.code(a='base', tab='map')
+
+@shot('code-zoom')
+def _(p):
+    p.code(a='base', tab='map', see='f:effect:TN_SetTradeIncome', mv='d:common/scripted_effects/SYS-Trade.txt')
+
+@shot('code-year', h=760)
+def _(p):
+    p.code(a='base', tab='year', yp='jan')
+
+@shot('code-changes')
+def _(p):
+    p.code(a='base', tab='changes', cref=PULL, until='.cx-card')
+
+@shot('code-doctor', h=760)
+def _(p):
+    p.code(a='base', tab='doctor')
+
 
 def picture(pg, clip, target):
     """WebP straight from the browser: sharp text, a tenth of a PNG"""
-    box = pg.locator(clip).first.bounding_box() if clip else {'x': 0, 'y': 0, 'width': pg.viewport_size['width'], 'height': pg.viewport_size['height']}
+    box = dict(zip(('x', 'y', 'width', 'height'), clip)) if isinstance(clip, tuple) else pg.locator(clip).first.bounding_box() if clip else {'x': 0, 'y': 0, 'width': pg.viewport_size['width'], 'height': pg.viewport_size['height']}
     got = pg.context.new_cdp_session(pg).send('Page.captureScreenshot', {'format': 'webp', 'quality': 88, 'clip': {**box, 'scale': 1}})
     target.write_bytes(base64.b64decode(got['data']))
     return f"{box['width']:.0f} x {box['height']:.0f}", target.stat().st_size
@@ -210,11 +282,11 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     failed = []
     with sync_playwright() as pw:
-        b = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu'])
+        b = pw.chromium.launch(args=['--enable-gpu', '--use-gl=angle'])
         for n in names:
             f, w, h, clip = SHOTS[n]
             c = b.new_context(viewport={'width': w, 'height': h})
-            c.add_init_script("localStorage.setItem('simmeiou-ui', JSON.stringify({theme: 'dark', ...JSON.parse(localStorage.getItem('simmeiou-ui') ?? '{}')}))")
+            c.add_init_script("localStorage.setItem('simmeiou-ui', JSON.stringify({theme: 'dark', met: true, ...JSON.parse(localStorage.getItem('simmeiou-ui') ?? '{}')}))")
             pg = c.new_page()
             try:
                 f(Page(pg, lab))

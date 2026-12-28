@@ -3,15 +3,16 @@ import type { GeoScope } from '../api/types'
 import type { Agg } from '../lib/keys'
 import { change } from '../lib/movers'
 import { TEXT_FIELDS } from '../lib/keys'
-import { categoryColor, DIVERGING, palette, type RGB } from '../lib/palettes'
+import { categoryColor, palette, type RGB } from '../lib/palettes'
 import { autoDomain, guessScale, makeScale, type Scale, type ScaleKind, sortedFinite } from '../lib/scales'
+import { colours } from '../state/colours'
 import { type Ctx, type Rows, type Sides, usePairs, type World } from '../state/data'
 
 /** How strongly a province shows whose difference is only noise. Land without any value has no colour at all. */
 export const FAINT = 0.32
 export type Mode = 'a' | 'b' | 'diff' | 'ratio' | 'swipe'
 export interface View { rows: Rows; a?: Float64Array; b?: Float64Array; shown?: Float64Array; category?: string[]; error?: string; loading: boolean }
-export interface Paint { scale: Scale; pal: Uint8Array; palName: string; kind: ScaleKind; domain: [number, number] }
+export interface Paint { scale: Scale; pal: Uint8Array; palName: string; /** Changes with the colours, for things that are painted only when something is new. */ stamp: string; kind: ScaleKind; domain: [number, number] }
 
 const hexRgb = (h: string): RGB => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as RGB
 export const isCategory = (v: string) => v !== 'name' && (TEXT_FIELDS as readonly string[]).includes(v)
@@ -39,15 +40,16 @@ export function useView(world: World | undefined, expr: string, scope: GeoScope,
   }, [world, rows, cat, expr, pair, mode])
 }
 
-export interface PaintOptions { kind: ScaleKind | 'auto'; pal: string; rev: boolean; lo: number | null; hi: number | null; dark: boolean; guess?: 'log' | 'linear' }
+export interface PaintOptions { kind: ScaleKind | 'auto'; /** Empty: the general colours of this browser. */ pal: string; rev: boolean; lo: number | null; hi: number | null; dark: boolean; guess?: 'log' | 'linear' }
 export function usePaint(v: View | null, mode: Mode, o: PaintOptions): Paint | null {
+  const general = colours.use()
   return useMemo(() => {
     if (!v?.shown) return null
     const cmp = mode === 'diff' || mode === 'ratio', data = mode === 'swipe' && v.a && v.b ? Float64Array.from([...v.a, ...v.b]) : v.shown, sorted = sortedFinite(data)
     const kind = o.kind !== 'auto' ? o.kind : cmp ? 'diverging' : o.guess ?? guessScale(sorted), auto = autoDomain(sorted, kind), domain: [number, number] = [o.lo ?? auto[0], o.hi ?? auto[1]]
-    const wantDiv = kind === 'diverging', palName = o.pal ? o.pal : wantDiv ? DIVERGING[0] : 'survey'
-    return { kind, domain, palName, scale: makeScale(kind, domain[0], domain[1], sorted), pal: palette(palName, o.dark, o.rev) }
-  }, [v, mode, o.kind, o.pal, o.rev, o.lo, o.hi, o.dark, o.guess])
+    const wantDiv = kind === 'diverging', palName = o.pal || (wantDiv ? general.diff : general.seq), rev = o.rev !== (!o.pal && wantDiv && general.swap)
+    return { kind, domain, palName, stamp: `${palName}${rev}`, scale: makeScale(kind, domain[0], domain[1], sorted), pal: palette(palName, o.dark, rev) }
+  }, [v, mode, o.kind, o.pal, o.rev, o.lo, o.hi, o.dark, o.guess, general.diff, general.swap, general.seq])
 }
 
 /** Colours per province for the renderer. */

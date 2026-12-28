@@ -1,6 +1,7 @@
 """Read access to finished runs (one compact file of compressed columns, ENGINE-PROTOCOL.md) and to the world values of
 running ones, which exist in memory only. Values leave here as float64 with NaN = not set."""
 import json, struct, zlib
+from collections.abc import Mapping
 from pathlib import Path
 
 import numpy as np
@@ -210,6 +211,11 @@ class RunData:
         info = self.recorded('world')
         return info['iters'], {k: listed(x) for k, x in zip(info['keys'], self.frames('world', range(len(info['keys']))))}
 
+    def some(self, wrap):
+        """like `world`, but a value is unpacked when somebody asks for it: a graph needs a dozen of some thousand"""
+        info = self.recorded('world')
+        return info['iters'], Some(self, info['keys'], wrap)
+
     def state(self):
         """flags and modifiers {scope: {id: {flags, modifiers}}}"""
         z = zlib.decompressobj()
@@ -217,6 +223,25 @@ class RunData:
         if not z.eof:
             raise Fail(500, 'the data of this run is damaged')
         return json.loads(text)
+
+
+class Some(Mapping):
+    def __init__(self, data, keys, wrap):
+        self.data, self.at, self.wrap, self.held = data, {k: n for n, k in enumerate(keys)}, wrap, {}
+
+    def __getitem__(self, k):
+        if k not in self.held:
+            self.held[k] = self.wrap(self.data.frames('world', [self.at[k]])[0])
+        return self.held[k]
+
+    def __contains__(self, k):
+        return k in self.at
+
+    def __iter__(self):
+        return iter(self.at)
+
+    def __len__(self):
+        return len(self.at)
 
 
 class Course(RunData):

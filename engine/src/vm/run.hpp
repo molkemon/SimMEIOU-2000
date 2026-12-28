@@ -1,5 +1,6 @@
 // Executes a Program on a World. All state lives here; one Machine = one simulation.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
@@ -17,6 +18,26 @@ namespace simlab {
 bool evalTrig(const World& w, WorldOps& ops, const TrigRec& t, Ent e, Ent who);
 bool evalSet(const World& w, WorldOps& ops, const SetNode& s, Ent e);
 
+// What the script did, for the estimate of its cost in the game (needs CompileOptions::profile). Kinds of work: an instruction counts as one of them.
+struct Work {
+    enum Kind : uint8_t { Arith, Check, Scope, Modifier, Idle, Flag, Export, Fire, Other, KINDS, None = KINDS };
+    static const char* name(int kind);
+    static Kind kind(const Ins& i, const Ins* before);
+    using Sum = std::array<uint64_t, KINDS>;
+    struct Func { uint64_t entered = 0; Sum all{}; };
+    struct Open { int32_t site, place, event; Sum before; };                 // site: the calling instruction, place: root of the called function
+
+    Sum total{};
+    std::vector<uint64_t> changed;                   // by instruction: modifiers that were really added or removed (Modifier; the other runs of these statements are Idle)
+    std::unordered_map<int32_t, Sum> inside;         // by calling instruction: work of what it called
+    std::unordered_map<int32_t, Func> funcs;         // by place: work with everything called
+    std::vector<Open> open;
+    std::unordered_map<int32_t, int32_t> depth;      // by definition: its open calls (events can call themselves)
+    std::vector<uint8_t> kinds;                      // by instruction
+    // when an event starts and when it ends; `by` = the event that called it, NONE = not from an event
+    std::function<void(int32_t event, int32_t by, bool begin)> onEvent;
+};
+
 struct RunOptions {
     bool lenient = false;                            // count unsupported statements instead of stopping (for debugging only)
     struct Watch { Ent ent; Id var; };
@@ -33,7 +54,7 @@ public:
 
     void applyHistory();                             // initVars, initFlags, initMods, global targets
     // runs the function at `entry` in a scope of `ent` whose base seed is `seed`
-    void run(int32_t entry, Ent ent, Ent from, uint32_t seed);
+    void run(int32_t entry, Ent ent, Ent from, uint32_t seed, int32_t event = -1);           // event: the one this is, for profiling
     void runEvent(int32_t event, Ent ent, Ent from, uint32_t seed);
     void runDeferred(const std::function<bool(const std::string&)>& skip);      // options of the events that ran, in order
 
@@ -72,6 +93,7 @@ public:
     int32_t iteration = 0;                           // set by the caller
     std::vector<uint64_t> hits;                      // executions per instruction, when profiling is on
     bool profile = false;
+    Work work;
 
 private:
     struct Frame {
@@ -93,6 +115,9 @@ private:
 
     uint64_t* column(int32_t f) const { return flags_.get() + static_cast<size_t>(f) * flagWords_; }
     void longLoop(int32_t pc);
+    void count(int32_t pc);                          // profiling: one instruction
+    void open(int32_t site, int32_t entry, int32_t event);
+    void close();
     Ent scan(const uint64_t* a, const uint64_t* b, Ent from) const;                                 // first province >= from in both sets, NONE
     size_t index(Ent e, Id v) const { return static_cast<size_t>(e) * stride_ + static_cast<size_t>(v); }
     template <bool Slow> void exec(int32_t pc);

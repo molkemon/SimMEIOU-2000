@@ -25,6 +25,8 @@ Pick any version of the mod, change any number, and see on a map what it does to
 - **Honest comparisons**: several runs with different dice tell you if a difference is real or luck. [More](../../wiki/Dice-and-noise)
 - **Map, charts, tables**: every province, every year, your own formulas, and MEIOU's own 102 sim graphs. [More](../../wiki/Reading-the-map)
 - **Your own campaign**: open a saved game, or the newest autosave with one click, and see everything MEIOU knows about every province. Watch the borders of the world change year by year. [More](../../wiki/Reading-the-map)
+- **The script explained**: what all 12,500 variables mean, every function in plain words, what runs when, and what a pull request really changes. [More](../../wiki/The-code-page)
+- **Your colours**: every value on the map keeps its own, with sets for colour blindness. [More](../../wiki/Colours)
 - **Health checks** and a comparison with **real history**, with a source for every number. [More](../../wiki/Real-history)
 - **Little Ice Age**: how does the world look when it is colder? [More](../../wiki/Climate-and-the-Little-Ice-Age)
 - **Save to src**: numbers you tried in your own MEIOU folder go back into its files with one click. Everything from GitHub is a download, so nobody else can touch your files. [More](../../wiki/Export-and-Save-to-src)
@@ -34,6 +36,7 @@ Pick any version of the mod, change any number, and see on a map what it does to
 |---|---|
 | ![Build: a knob with its history and its place in the script](wiki/images/build.webp) | ![Compare: what changed, and is it more than dice](wiki/images/compare.webp) |
 | ![MEIOU's own graphs](wiki/images/charts.webp) | ![Population against historical sources](wiki/images/history.webp) |
+| ![Code: a question, its answers and a function in plain words](wiki/images/code.webp) | ![Code: the whole mod as one map](wiki/images/code-connections.webp) |
 
 ## Install
 You need your own copy of **Europa Universalis IV**. It is only read, never started or changed.
@@ -47,10 +50,10 @@ tar xf SimMEIOU-2000-*-linux-x64.tar.gz && cd SimMEIOU-2000-*-linux-x64 && ./sim
 Everything else is inside. If git is missing, the first start offers to install it. To change the program itself use a `git clone` and the same start scripts. Details and problems: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## The first five minutes
-1. **Build**: choose the source `v3.0-dev`, tick *Solid*, queue it. This is MEIOU as it is.
+1. **Build**: choose the source `v3.0-dev`, choose *Solid*, queue it. This is MEIOU as it is.
 2. Search for `wheat yield`, move the slider, queue again.
 3. **Compare**: A is the first run, B the second. Look for the word *clear*.
-4. Click *Food price*, then *Open on the map*.
+4. Click *Food* under *Prices*, then *Open on the map*.
 
 Step by step with pictures: [Getting started](../../wiki/Getting-started). Everything else: **[the wiki](../../wiki)** (the same pages are in [`wiki/`](wiki/Home.md) for reading offline).
 

@@ -2,7 +2,7 @@
 export const REPO = 'https://github.com/molkemon/SimMEIOU-2000'
 /** The wiki page of every view of the app. */
 export const PAGE_OF: Record<string, string> = {
-  map: 'Reading-the-map', build: 'Changing-numbers', runs: 'Runs-and-the-queue', charts: 'Charts-and-graphs', tables: 'Tables-and-filters', compare: 'Comparing-runs', history: 'Real-history', output: 'Health-checks',
+  map: 'Reading-the-map', build: 'Changing-numbers', runs: 'Runs-and-the-queue', charts: 'Charts-and-graphs', tables: 'Tables-and-filters', compare: 'Comparing-runs', history: 'Real-history', output: 'Health-checks', code: 'The-code-page',
 }
 export const wiki = (page = 'Home') => `${REPO}/wiki/${page}`
 const PAGES = import.meta.glob<string>('../../../wiki/*.md', { query: '?raw', import: 'default' })

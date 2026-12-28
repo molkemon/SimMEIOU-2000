@@ -23,6 +23,7 @@ import { type Line, LineChart } from '../../ui/Chart'
 import { tally } from '../../ui/Checks'
 import { SourceName } from '../../ui/SourcePicker'
 import { KeyInput } from '../../ui/KeyInput'
+import { Ask } from './Ask'
 
 const METRICS: [string, string][] = [['Food price', 'TN_ProvPrc1'], ['Consumer products price', 'TN_ProvPrc21'], ['Savings per 1000 people', `${SAVINGS} / Class_Total`], ['Industry size', 'ProdT_Size'], ['Food supply / demand', 'TN_ProvSply1 / TN_ProvDmnd1']]
 /** Steps of one hue from faint to strong: the runs of a sweep are ordered. */
@@ -69,7 +70,7 @@ export function SweepView({ id }: { id: string }) {
   })), [exprs.join('|'), refSide, world, keys, ver, many]) // eslint-disable-line react-hooks/exhaustive-deps
   const checks = useQueries({ queries: done.map(d => ({ queryKey: ['checks', d.r.id, d.r.state], queryFn: () => api.checks(d.r.id), staleTime: Infinity })) }), wrong = (id: string) => { const l = checks[done.findIndex(d => d.r.id === id)]?.data; return l && (tally(l, 'early') ? 'too early' : tally(l, 'bad') ? `${tally(l, 'bad')} wrong` : 'fine') }
   const base = runs[0]?.r, rest = base?.overrides.filter(o => o.target !== s?.knob) ?? [], knobs = useKnobs(ref).data?.knobs, numbers = useNumbers(ref, rest.map(o => o.target)), climate = useClimateName(), me = useMe().data, c = useQueryClient(), [sure, setSure] = useState(false)
-  const remove = () => { if (!sure) return setSure(true); void Promise.all(runs.map(x => api.deleteRun(x.r.id))).then(() => { go('runs'); void c.invalidateQueries({ queryKey: ['runs'] }) }, fail) }
+  const remove = () => { void Promise.all(runs.map(x => api.deleteRun(x.r.id))).then(() => { go('runs'); void c.invalidateQueries({ queryKey: ['runs'] }) }, fail) }
   const lines: Line[] = done.map((x, i) => ({ id: x.r.id, name: lit(x.v), color: step(i, done.length), values: [...(out[i]?.byId.get('world') ?? [])], x: out[i]?.x ?? [] }))
   // small maps of all runs on one scale
   const maps = useMemo<View[]>(() => {
@@ -92,11 +93,12 @@ export function SweepView({ id }: { id: string }) {
         <h3>Answer at the end of the run <small>dashed: the default. {[...dice.values()].some(v => v != null) ? `Grey: as far apart as two runs lie by luck alone, measured on “${refRun?.name}”. ` : ''}Click a name to look closer.</small></h3>
         <div className="multiples">{metrics.map(([n, e]) => <Response key={e} name={n} on={e === expr} x={done.map(d => d.v)} y={end(e)} dice={dice.get(e)} def={knob?.value} onPick={() => setExpr(e)} />)}</div>
         <div className="pickrow"><h3>Closer look</h3><KeyInput label="Measure" keys={list} value={expr} onCommit={v => setExpr(v || null)} error={out[0]?.error} /></div>
-        <div className="cols2 wide"><LineChart x={lines[0]?.x ?? []} lines={lines} height={250} title="Course" sub="Every line is one value of the knob, stronger colour means higher" label="Course of all runs" /><Response name="Answer" on={false} x={done.map(d => d.v)} y={end(expr)} dice={dice.get(expr)} def={knob?.value} onPick={() => {}} /></div>
+        <div className="cols2 wide"><LineChart x={lines[0]?.x ?? []} lines={lines} height={250} title="Over time" sub="Every line is one value of the knob, stronger colour means higher" label="Course of all runs" /><Response name="Answer" on={false} x={done.map(d => d.v)} y={end(expr)} dice={dice.get(expr)} def={knob?.value} onPick={() => {}} /></div>
         <h3>On the map <small>all on the same scale</small></h3>
-        <div className="minis">{done.map((x, i) => <figure key={x.r.id}><MiniMap geo={geo} world={world} refId={ref} stamp={`${paint?.domain}${expr}${maps[i]?.shown?.length}`} label={`${lit(x.v)}: open on the map`} height={140} fill={n => (paint && maps[i]?.shown && world ? fillOf(maps[i], maps[i].shown, paint, n, world, expr, dark) : null)} onClick={() => go('map', '', { a: x.r.id, v: expr })} /><figcaption>{lit(x.v)}</figcaption></figure>)}</div>
+        <div className="minis">{done.map((x, i) => <figure key={x.r.id}><MiniMap geo={geo} world={world} refId={ref} stamp={`${paint?.stamp}${paint?.domain}${expr}${maps[i]?.shown?.length}`} label={`${lit(x.v)}: open on the map`} height={140} fill={n => (paint && maps[i]?.shown && world ? fillOf(maps[i], maps[i].shown, paint, n, world, expr, dark) : null)} onClick={() => go('map', '', { a: x.r.id, v: expr })} /><figcaption>{lit(x.v)}</figcaption></figure>)}</div>
       </> : <Empty title="Nothing to compare yet"><Busy>Waiting for at least two finished runs</Busy></Empty>}
-      <p className="row"><Btn small onClick={() => { if (base) { cloneRun(base); change(s.knob, null) } go('build', '', { kq: knob?.label ?? null, bt: null, kg: null }) }}>Build on this</Btn>{me && (me.admin || me.name === base?.author) && !runs.some(x => busy(x.r)) && <Btn small kind="danger" icon={<Trash2 size={14} />} onClick={remove} onBlur={() => setSure(false)}>{sure ? `Really delete all ${runs.length} runs?` : 'Delete the sweep'}</Btn>}</p>
+      <p className="row"><Btn small onClick={() => { if (base) { cloneRun(base); change(s.knob, null) } go('build', '', { kq: knob?.label ?? null, bt: null, kg: null }) }}>Build on this</Btn>{me && (me.admin || me.name === base?.author) && !runs.some(x => busy(x.r)) && <Btn small kind="ghost" icon={<Trash2 size={14} />} onClick={() => setSure(true)}>Delete the sweep …</Btn>}</p>
+      {sure && <Ask yes={`Delete ${runs.length}`} onYes={remove} onNo={() => setSure(false)}>Delete <b>all {runs.length} runs</b> of this sweep for good? Results, settings and notes are gone.</Ask>}
     </div>
   )
 }

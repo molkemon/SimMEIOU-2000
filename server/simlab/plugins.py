@@ -158,10 +158,12 @@ def figures(out):
 
 
 @functools.lru_cache(maxsize=8)
-def _read(path, _stamp):
-    return figures(json.loads(Path(path).read_text(encoding='utf-8')))
+def _read(path, *_stamps):
+    from .keyguide import described
+    return described(figures(json.loads(Path(path).read_text(encoding='utf-8'))))
 
 
 def read_keys(path):
     """keys.json of a version. Lists written before the engine had figures of its own get them here"""
-    return _read(str(path), path.stat().st_mtime_ns)
+    from .keyguide import stamp
+    return _read(str(path), path.stat().st_mtime_ns, stamp())

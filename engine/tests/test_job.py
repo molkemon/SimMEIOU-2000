@@ -94,6 +94,18 @@ with tempfile.TemporaryDirectory() as tmp:
     at = index['ids']['province'].index(1)
     expect(code == 0 and column(files, 'province', 'People')[at] > 5 * column(first, 'province', 'People')[at] > 0, 'a run goes on from the values of the state')
     expect(run('no_state', state=str(tmp / 'missing'))[0] != 0, 'a missing state is an error')
+    edited.write_text(text, encoding='latin-1')
+    subprocess.run([engine, 'profile', '--src', src, '--eu4', game, '--iters', '6', '--skip', '2', '-o', tmp / 'work.json'], check=True)
+    work = json.loads((tmp / 'work.json').read_text(encoding='utf-8'))
+    events = [k for k in work['year'] if k != 'POP_StartUp.007']
+    expect(work['years'] == 4 and events and all(work['year'][k]['n'] == 1 for k in events), f'every event of the loop once a year: {[(k, work["year"][k]["n"]) for k in events]}')
+    own, whole = [0] * len(work['kinds']), [0] * len(work['kinds'])
+    for k in events:
+        own = [a + sum(d[1][i] for d in work['year'][k]['defs'].values()) for i, a in enumerate(own)]
+        whole = [a + b for a, b in zip(whole, work['year'][k]['defs']['event:' + k][2])]
+    expect(sum(own) > 0 and all(abs(a - b) < 1e-3 * max(1, a) for a, b in zip(own, whole)), f'the own work of all definitions is the work of the events: {own} {whole}')
+    expect(work['start'] and 'POP_StartUp.008' in work['final'] and 'POP_StartUp.008' in work['start'], 'the start and Finalise are kept apart')
+    expect(work['final']['POP_StartUp.008']['defs']['event:POP_StartUp.008'][1][0] > 0, 'Finalise is counted')
     version = json.loads(subprocess.run([engine, 'version'], capture_output=True, check=True).stdout)['version']
     expect(version.split('+')[0] == (Path(__file__).resolve().parents[2] / 'VERSION').read_text(encoding='utf-8').strip(), f'version of the product: {version}')
     expect(index['engine'] == 'simlab-engine ' + version, 'the result names the engine')

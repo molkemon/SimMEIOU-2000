@@ -48,7 +48,7 @@ These are **not** private: every visitor sees them, with name and notes. Think o
 Tick **Only for me** in *Build* before you queue, or later in *Runs*. Then only the person who made the run sees it, and you as the owner of the PC. For everybody else it does not exist; in the queue it is a **private sim**. Your visitors have the same tick for their own runs.
 You can hide a visitor's run, but you cannot show one they hid.
 
-If you want that for all your new runs: the settings button at the top, *New runs*, **Only for me, unless I say otherwise**. Runs that exist already stay as they are.
+If you want that for all your new runs: *Folders and settings* in the menu at the top right, *New runs*, **Only for me, unless I say otherwise**. Runs that exist already stay as they are.
 
 ## The daily allowance
 A visitor has 6 core hours in 24 hours. Four runs of 350 iterations need about 10 minutes of that. After 6 hours others go first, after 12 the runs wait. You at the PC have no limit.

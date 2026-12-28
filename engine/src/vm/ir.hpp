@@ -101,7 +101,9 @@ struct SetRec {
     int32_t base = -1;                               // -1 no list, else List kind | arg << 8
 };
 
-struct Site { int32_t file = -1, line = 0; };        // file: Program::files
+struct Site { int32_t file = -1, line = 0, in = -1; };                          // file: Program::files, in: Program::places (when profiling)
+// A definition whose statements were pasted into another one: chain of these up to the function (up = -1)
+struct Place { int32_t def, up; };
 
 struct EffectRec {                                   // engine effects that are not plain figures
     enum Type : uint8_t { CedeProvince, SetCapital, AddReform, AddInstitution, AddFaction, SetBuilding, DefineRuler, AddTradeMod, ChangeGoods, AddCardinal, AddToTradeCompany,
@@ -144,6 +146,8 @@ struct Program {
     std::vector<Ins> code;
     std::vector<Site> sites;                         // one per instruction
     std::vector<std::string> files;
+    std::vector<Place> places;                       // CompileOptions::profile: where the instructions belong
+    std::vector<std::string> placeNames;             // Place::def: definition or event:<id>
     std::vector<FuncRec> funcs;                      // in the order of `entry`
     std::vector<TrigRec> trigs;
     std::vector<SetRec> sets;

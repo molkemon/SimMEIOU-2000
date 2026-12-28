@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Knob, SourceDiff, WorldItem } from '../src/api/types'
 import { parse, refs } from '../src/lib/expr'
-import { needs, PRESETS } from '../src/lib/keys'
+import { needs, PRESETS, TOPICS, VALUES } from '../src/lib/keys'
 import { decodePng } from '../src/lib/png'
 import { encodePng, quantise } from '../src/lib/pngout'
 import { flat, others, SECTIONS, WORLD_LINES } from '../src/lib/world'
@@ -60,5 +60,15 @@ describe('the picture', () => {
     let err = 0
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) err += Math.abs(px[i * 4 + k] - q.palette[q.index[i] * 3 + k])
     expect(err / n / 3).toBeLessThan(14)
+  })
+})
+
+describe('topics of the map', () => {
+  it('hold every ready made value once, with a name of its own', () => {
+    const all = TOPICS.flatMap(t => t.values)
+    expect(new Set(all.map(v => v.expr)).size).toBe(all.length)
+    expect(new Set(VALUES.map(v => v.label)).size).toBe(VALUES.length)
+    expect(PRESETS.filter(p => !all.some(v => v.expr === p.expr)).map(p => p.id)).toEqual([])
+    for (const t of TOPICS) expect(t.values.length, t.name).toBeLessThan(14)
   })
 })

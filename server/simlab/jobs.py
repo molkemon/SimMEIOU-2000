@@ -33,7 +33,7 @@ QUEUE_ROWS = ROWS.replace('runs.*', ', '.join('runs.' + x for x in (            
 NOTABLE = ('Total Wealth', 'Global Food Price', 'Expected Wealth Change', 'Industry Sales', 'Pop Consumption', 'Total Wage', 'Trade Balance', 'Infra Funding')
 MONTHS = 'January February March April May June July August September October November December'.split()
 KEEP_SAVES = 12                                                                  # opened saves, 25 MB each
-WORKER_MEMORY = {'index': 3 << 30, 'static': 6 << 30, 'climate': 2 << 30, 'ingame': 4 << 30, 'save': 6 << 30}   # address space; MEIOU needs 0.3 and 4 GB
+WORKER_MEMORY = {'index': 3 << 30, 'codemap': 3 << 30, 'cost': 3 << 30, 'static': 6 << 30, 'climate': 2 << 30, 'ingame': 4 << 30, 'save': 6 << 30}   # address space; MEIOU needs 0.3 and 4 GB
 WORKER_SECONDS = 400
 
 
@@ -504,6 +504,33 @@ class Jobs:
             finally:
                 self.trees.release(tree)
         await self.once(f'climate:{tree}', lambda: self.once_broken(f'climate:{tree}', make))
+
+    async def codemap(self, tree, name):
+        """the map of the script (simlab.codemap), made when somebody first opens the code of a version"""
+        async def make():
+            self.trees.hold(tree)
+            try:
+                async with self.preparing:
+                    if not (self.trees.meta / tree / name).is_file():
+                        await self.worker('codemap', self.trees.path(tree), self.trees.meta / tree, name, write=self.trees.meta / tree)
+            finally:
+                self.trees.release(tree)
+        await self.once(f'codemap:{tree}', lambda: self.once_broken(f'codemap:{tree}', make))
+
+    async def cost(self, tree, name):
+        """what every function costs, with the work counted by the engine (cost.json). The map brings a rougher answer that needs no engine (cost-rough.json)"""
+        async def make():
+            self.trees.hold(tree)
+            src, meta = self.trees.path(tree), self.trees.meta / tree
+            counted = meta / 'profile.json'
+            try:
+                async with self.preparing:
+                    await self.process(self.command(['profile', '--src', str(src), '--eu4', str(self.cfg.eu4), '--iters', '14', '--skip', '10', '-o', str(counted)], meta, src), 'engine profile')
+                    await self.worker('cost', src, meta, name, 'cost.json', counted, write=meta)
+            finally:
+                counted.unlink(missing_ok=True)
+                self.trees.release(tree)
+        await self.once(f'cost:{tree}', lambda: self.once_broken(f'cost:{tree}', make))
 
     async def static(self, tree):
         """folder with the static payload and the map images of a tree"""

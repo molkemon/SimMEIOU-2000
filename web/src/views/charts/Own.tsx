@@ -2,7 +2,6 @@ import { Plus, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { GeoScope, KeyInfo, Run, Scope } from '../../api/types'
 import { fmt } from '../../lib/format'
-import { seriesColor, seriesStyle } from '../../lib/palettes'
 import { linearTicks, sortedFinite } from '../../lib/scales'
 import { flag, list as listC, oneOf } from '../../lib/url'
 import { type Ctx, SCOPES, type Sides, usePairs, useRuns, useSideList, type World } from '../../state/data'
@@ -10,10 +9,11 @@ import { useFilter } from '../../state/filter'
 import { useParam, useText } from '../../state/router'
 import { useHistoryMetrics, useLevels, useRunHistory } from '../../state/history'
 import { useSeries } from '../../state/series'
-import { isDark } from '../../state/store'
+import { useLines } from '../../state/colours'
 import { Btn, Busy, cx, Pop, SearchBox, Seg, Sel, Tick } from '../../ui/base'
 import { type Line, LineChart } from '../../ui/Chart'
 import { KeepCourse } from '../../ui/Keep'
+import { FilterInput } from '../../ui/FilterInput'
 import { KeyInput } from '../../ui/KeyInput'
 import { NoMatch } from '../../ui/NoMatch'
 import { flyTo } from '../../ui/Palette'
@@ -38,7 +38,7 @@ function Places({ world, scope, ids, onChange }: { world: World; scope: GeoScope
 interface Props { world: World | undefined; keys: Map<string, KeyInfo>; list: KeyInfo[]; sides: Sides; iter: number | null; range: [number, number] | null; onRange: (r: [number, number] | null) => void }
 /** Free charts: courses of any formula and place in any number of runs, scatter, distribution and rank-size. */
 export function Own({ world, keys, list, sides, iter, range, onRange }: Props) {
-  const dark = isDark(), all = useRuns().data ?? [], [type, setType] = useParam('ct', typeC, 'course'), [exprs, setExprs] = useParam('cx', exprsC, ['TN_ProvPrc1']), [y, setY] = useText('cy', 'Class_Wealth / Class_Total'), [scope, setScope] = useParam('cs', scopeC, 'world'), [ids, setIds] = useParam('ci', listC, []), [more, setMore] = useParam('cr', listC, []), [lx, setLx] = useParam('clx', flag, false), [ly, setLy] = useParam('cly', flag, false), [f, setF] = useText('f')
+  const look = useLines(), all = useRuns().data ?? [], [type, setType] = useParam('ct', typeC, 'course'), [exprs, setExprs] = useParam('cx', exprsC, ['TN_ProvPrc1']), [y, setY] = useText('cy', 'Class_Wealth / Class_Total'), [scope, setScope] = useParam('cs', scopeC, 'world'), [ids, setIds] = useParam('ci', listC, []), [more, setMore] = useParam('cr', listC, []), [lx, setLx] = useParam('clx', flag, false), [ly, setLy] = useParam('cly', flag, false), [f, setF] = useText('f')
   const [add, setAdd] = useState(false), addRef = useRef<HTMLButtonElement>(null), runs = [sides.a?.run, sides.b?.run, ...more.map(i => all.find(r => r.id === i))].filter((r): r is Run => !!r), geo: GeoScope = scope === 'world' ? 'province' : scope, use = type === 'course' ? exprs : exprs.slice(0, 1)
   // courses
   const sideL = useSideList(runs)
@@ -47,7 +47,7 @@ export function Own({ world, keys, list, sides, iter, range, onRange }: Props) {
   const lines: Line[] = []
   if (type === 'course') runs.forEach((r, ri) => exprs.forEach((e, ei) => places.forEach((p, pi) => {
     const o = out[ri * exprs.length + ei], v = o?.byId.get(scope === 'province' ? +p : p), n = [scope !== 'world' && places.length > 1 ? rows?.names[rows.index.get(scope === 'province' ? +p : p) ?? -1] ?? p : '', exprs.length > 1 ? titleOf(e) : '', runs.length > 1 ? r.name : ''].filter(Boolean).join(', ') || titleOf(e)
-    if (v) lines.push({ id: `${r.id}${e}${p}`, name: n, ...(per === 1 ? { color: ri === 0 ? 'var(--a)' : ri === 1 ? 'var(--b)' : seriesColor(ri, dark) } : seriesStyle(ei * places.length + pi, dark, ri > 0)), values: [...v], x: o.x, band: o.bands?.get(scope === 'province' ? +p : p), thin: ri > 1 || (per > 1 && ri > 0) })
+    if (v) lines.push({ id: `${r.id}${e}${p}`, name: n, ...(per === 1 ? { color: ri === 0 ? 'var(--a)' : ri === 1 ? 'var(--b)' : look.color(ri) } : look.style(ei * places.length + pi, ri > 0)), values: [...v], x: o.x, band: o.bands?.get(scope === 'province' ? +p : p), thin: ri > 1 || (per > 1 && ri > 0) })
   })))
   // sources about the drawn place, when one place and one measure are shown
   const metrics = useHistoryMetrics(), hist = useRunHistory(metrics?.length && type === 'course' && per === 1 && scope !== 'world' ? runs[0] : undefined).data, levels = useLevels(useMemo(() => hist?.rows.filter(r => r.place_type === scope && String(r.place) === ids[0]) ?? [], [hist, scope, ids]), metrics, exprs[0] ?? '')
@@ -87,19 +87,19 @@ export function Own({ world, keys, list, sides, iter, range, onRange }: Props) {
   return (
     <div className="own">
       <div className="ctl">
-        <Seg label="Kind of chart" value={type} onChange={v => { setType(v, true); if (v === 'rank') { setLx(true); setLy(true) } }} options={[{ id: 'course', label: 'Course' }, { id: 'scatter', label: 'Scatter' }, { id: 'dist', label: 'Distribution' }, { id: 'rank', label: 'Rank and size', title: 'Largest to smallest on logarithmic axes: a straight line is Zipf\'s law' }]} />
+        <Seg label="Kind of chart" value={type} onChange={v => { setType(v, true); if (v === 'rank') { setLx(true); setLy(true) } }} options={[{ id: 'course', label: 'Over time' }, { id: 'scatter', label: 'Scatter' }, { id: 'dist', label: 'Distribution' }, { id: 'rank', label: 'Rank and size', title: 'Largest to smallest on logarithmic axes: a straight line is Zipf\'s law' }]} />
         {use.map((e, i) => <div className="exp" key={i}><span>{type === 'scatter' ? 'Across' : exprs.length > 1 && type === 'course' ? i + 1 : 'Measure'}</span><KeyInput label={`Measure ${i + 1}`} keys={list} value={e} onCommit={v => setExprs(v ? exprs.map((x, k) => (k === i ? v : x)) : exprs.length > 1 ? exprs.filter((_, k) => k !== i) : exprs, true)} error={type === 'course' ? out[i]?.error : pairs[0]?.a.error} />{type === 'course' && exprs.length > 1 && <Btn small kind="ghost" aria-label="Remove" icon={<X size={14} />} onClick={() => setExprs(exprs.filter((_, k) => k !== i))} />}</div>)}
         {type === 'course' && exprs.length < 8 && <Btn small icon={<Plus size={13} />} onClick={() => setExprs([...exprs, 'TN_ProvPrc21'])}>Add a measure</Btn>}
         {type === 'scatter' && <div className="exp"><span>Up</span><KeyInput label="Vertical measure" keys={list} value={y} onCommit={v => setY(v || null)} error={pairs[1]?.a.error} /></div>}
         <label className="exp"><span>{type === 'course' ? 'For' : 'Dots'}</span><Sel label="For" value={type === 'course' ? scope : geo} onChange={v => { setScope(v, true); setIds([]) }} options={[...(type === 'course' ? [{ id: 'world' as Scope, label: 'The world' }] : []), ...SCOPES.map(s => ({ id: s.id as Scope, label: s.many }))]} /></label>
         {type === 'course' && scope !== 'world' && world && <Places world={world} scope={geo} ids={ids} onChange={v => setIds(v)} />}
-        {type === 'course' && <div className="exp"><span>Runs</span><div className="placesrow">{runs.map((r, i) => <span className="tok" key={r.id}><i style={{ background: per === 1 ? (i === 0 ? 'var(--a)' : i === 1 ? 'var(--b)' : seriesColor(i, dark)) : 'var(--line2)' }} />{r.name}{more.includes(r.id) && <button type="button" aria-label={`Remove ${r.name}`} onClick={() => setMore(more.filter(x => x !== r.id))}><X size={12} /></button>}</span>)}<Btn small ref={addRef} icon={<Plus size={13} />} disabled={runs.length >= 8} onClick={() => setAdd(o => !o)}>Add a run</Btn>{add && <Pop anchor={addRef} onClose={() => setAdd(false)} width={380}><RunMenu sims={false} value="" onPick={v => { setAdd(false); if (v && !runs.some(r => r.id === v)) setMore([...more, v]) }} /></Pop>}</div></div>}
-        {type !== 'course' && <div className="exp"><span>Only</span><KeyInput filter label="Filter" placeholder='continent = "Europe"' keys={list} value={f} onCommit={v => setF(v || null)} error={mask.error} /></div>}{type !== 'course' && <NoMatch hint={mask.hint} onUse={v => setF(v)} />}
-        <div className="row">{type !== 'course' && type !== 'rank' && <Tick checked={lx} onChange={v => setLx(v)}>Logarithmic across</Tick>}{type !== 'dist' && type !== 'rank' && <Tick checked={ly} onChange={v => setLy(v)}>Logarithmic up</Tick>}</div>
+        {type === 'course' && <div className="exp"><span>Runs</span><div className="placesrow">{runs.map((r, i) => <span className="tok" key={r.id}><i style={{ background: per === 1 ? (i === 0 ? 'var(--a)' : i === 1 ? 'var(--b)' : look.color(i)) : 'var(--line2)' }} />{r.name}{more.includes(r.id) && <button type="button" aria-label={`Remove ${r.name}`} onClick={() => setMore(more.filter(x => x !== r.id))}><X size={12} /></button>}</span>)}<Btn small ref={addRef} icon={<Plus size={13} />} disabled={runs.length >= 8} onClick={() => setAdd(o => !o)}>Add a run</Btn>{add && <Pop anchor={addRef} onClose={() => setAdd(false)} width={380}><RunMenu sims={false} value="" onPick={v => { setAdd(false); if (v && !runs.some(r => r.id === v)) setMore([...more, v]) }} /></Pop>}</div></div>}
+        {type !== 'course' && <div className="exp"><span>Only</span><FilterInput world={world} placeholder='continent = "Europe"' keys={list} value={f} onCommit={v => setF(v || null)} error={mask.error} /></div>}{type !== 'course' && <NoMatch hint={mask.hint} onUse={v => setF(v)} />}
+        <div className="row">{type !== 'course' && type !== 'rank' && <Tick checked={lx} onChange={v => setLx(v)}>{type === 'dist' ? 'Logarithmic' : 'Logarithmic across'}</Tick>}{type !== 'dist' && type !== 'rank' && <Tick checked={ly} onChange={v => setLy(v)}>{type === 'course' ? 'Logarithmic' : 'Logarithmic up'}</Tick>}</div>
         {type === 'scatter' && <p className="hintline">Click a dot to find it on the map.</p>}
       </div>
       <div className={cx('canvas', loading && 'dim')}>
-        {type === 'course' ? (lines.length ? <LineChart x={lines[0].x ?? []} lines={lines} height={Math.max(320, Math.min(640, innerHeight - 290))} log={ly} range={range} onRange={onRange} levels={levels} label="Own chart" ends title={exprs.map(e => titleOf(e)).join(', ')} sub={scope === 'world' ? 'World' : undefined} /> : <div className="center">{out.some(o => o.loading) ? <Busy>Loading</Busy> : <p className="nomatch">{scope !== 'world' && !ids.length ? `Add ${SCOPES.find(s => s.id === scope)!.many.toLowerCase()} to draw their course.` : out.find(o => o.error)?.error ?? 'Nothing to draw'}</p>}{out.some(o => o.error) && exprs.map(e => <KeepCourse key={e} expr={e} side={sides.a} />)}</div>)
+        {type === 'course' ? (lines.length ? <LineChart x={lines[0].x ?? []} lines={lines} height={Math.max(320, Math.min(640, innerHeight - 290))} log={ly} range={range} onRange={onRange} levels={levels} label="Own chart" ends={lines.every(l => l.name.length <= 15)} title={exprs.map(e => titleOf(e)).join(', ')} sub={scope === 'world' ? 'World' : undefined} /> : <div className="center">{out.some(o => o.loading) ? <Busy>Loading</Busy> : <p className="nomatch">{scope !== 'world' && !ids.length ? `Add ${SCOPES.find(s => s.id === scope)!.many.toLowerCase()} to draw their course.` : out.find(o => o.error)?.error ?? 'Nothing to draw'}</p>}{out.some(o => o.error) && exprs.map(e => <KeepCourse key={e} expr={e} side={sides.a} />)}</div>)
           : cloud.s.length ? <><XYPlot series={cloud.s} height={Math.max(340, Math.min(720, innerHeight - 220))} xLog={type === 'rank' || lx} yLog={type === 'rank' || (type === 'scatter' && ly)} xLabel={type === 'rank' ? 'Rank' : titleOf(exprs[0])} yLabel={type === 'scatter' ? titleOf(y) : type === 'rank' ? titleOf(exprs[0]) : SCOPES.find(s => s.id === geo)!.many} label="Own chart"
             onPick={(k, i) => { const r = type === 'rank' ? cloud.order[k === 'a' ? 0 : cloud.order.length - 1][i] : i; if (rows) flyTo(geo, rows.ids[r]) }} />
             <div className="legend">{cloud.s.map(s => <span key={s.id} className="lk"><i style={{ color: s.color }} />{s.name}</span>)}</div><p className="hintline">{cloud.note.join('. ')}</p></>

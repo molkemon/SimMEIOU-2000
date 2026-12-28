@@ -4,7 +4,7 @@ How does MEIOU's 1356 look next to what historians say? The view **History** put
 
 ![Population: sim against sources](images/history.webp)
 
-Every dot is one statement of one source. On the dashed line the sim and the source agree. The thin bar is the range the source gives. Click a dot to see the book, the page and how sure it is.
+This is the tab *Sim against source*. Every dot is one statement of one source. On the dashed line the sim and the source agree. The thin bar is the range the source gives. Click a dot or a coloured land to see the book, the page and how sure it is.
 
 ## How sure is a number?
 | | |
@@ -15,6 +15,8 @@ Every dot is one statement of one source. On the dashed line the sim and the sou
 | **D** | rough guess |
 
 The menu *Every confidence* hides the weaker ones. Do that before you get excited.
+
+The start of the game is the end of 1356, a few years after the Black Death. Only statements about that time are scored, the others are shown over time.
 
 *Inside* and *near* mean fine. *Too low* and *too high* are about the sim, compared with that source.
 
@@ -35,7 +37,7 @@ The line above the map counts it for you: how many people of the sim live in pla
 There is no overall score, on purpose.
 
 ## Other tabs
-**Map** has one colour per place: inside, near, too low, too high, or not comparable. Cities are dots, because a single province is too small to see. Land without colour has no source. **Over time** shows a place through the centuries, next to MEIOU's own population tables. **Table** has everything with its source.
+**Map** has one colour per place, explained in the line above it: inside, near, too low, too high, or not comparable. Cities are dots, because a single province is too small to see. Land without colour has no source. **Over time** shows a place through the centuries, next to MEIOU's own population tables. **Table** has everything with its source.
 
 The search knows where a place lies: `Italy` finds Venice and Florence too, and the numbers above count only what is shown. *Everything about a place* at the top left puts all measures into one table, for the question "how good is Italy?".
 

@@ -29,7 +29,7 @@ A pull request can be simulated as its author wrote it, or *merged into* its tar
 Choose *Solid* in Build first: the button uses the length and the number of dice you set there.
 
 ## Your own folder
-Only when you sit at the PC that runs SimMEIOU. The button *Folders and checkouts* (top right) adds them:
+Only when you sit at the PC that runs SimMEIOU. The button *Folders and checkouts of this machine* (at the bottom left of the dialog) adds them:
 - **Folder**: exactly what is in it now, unsaved git work included. It is copied when you queue, so you can go on editing. When you come back to the page, the script is read again.
 - **Git checkout**: offers all its local branches.
 

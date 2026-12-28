@@ -17,6 +17,7 @@ struct CompileOptions {
     std::set<std::string, std::less<>> traceDefs;    // definitions and events to report at entry and exit
     std::set<std::string, std::less<>> popups;       // events that wait for a click: their options are not run by themselves
     bool inlineSmall = true;
+    bool profile = false;                            // for counting the work: every condition and loop as written, instructions know their definition
 };
 
 class Compiler {
@@ -49,11 +50,13 @@ private:
         const Env* env;
         std::string_view key, text;
         const Def* def;                              // the definition it is written in; nullptr in an event
+        int32_t in = -1;                             // when profiling, a pasted statement: its place
+        bool first = false;                          // ... the first one of the call
     };
     using Stms = std::vector<Stm>;
 
     struct Cond {
-        enum Type : uint8_t { Const, And, Or, Not, Leaf, Scoped, Any, All, Set } type = Const;
+        enum Type : uint8_t { Const, And, Or, Not, Leaf, Scoped, Any, All, Set, Called } type = Const;       // Called: a scripted trigger, when profiling
         bool val = true;                             // Const
         std::vector<Cond> kids;
         Ins pre, test;                               // Leaf: optional load, then the jump-if-true instruction
@@ -91,6 +94,15 @@ private:
     std::string_view edgeKey(const Stm& s, bool first);
     Site site(const Stm& s);
     int32_t fileId(const pdx::File* f);
+    int32_t place(std::string_view def, bool function);                          // the place of a definition: a function of its own, or pasted here
+    void pasted(const Def& d, const Stm& call, Stms& in);
+    struct Inside {                                  // statements compiled while it lives belong to `in` (-1: no change)
+        int32_t& now; const int32_t before;
+        Inside(int32_t& n, int32_t in) : now(n), before(n) { if (in >= 0) now = in; }
+        ~Inside() { now = before; }
+        Inside(const Inside&) = delete;
+        Inside& operator=(const Inside&) = delete;
+    };
     static bool isElse(std::string_view k) { return k == "else" || k == "else_if"; }
 
     // effects
@@ -122,12 +134,12 @@ private:
     Cond scopeTrigger(const Stm& s, bool& known);
     Cond unknown(const Stm& s, const std::string& why);
     static Cond constant(bool v) { Cond c; c.type = Cond::Const; c.val = v; return c; }
-    static Cond simplify(Cond c);
+    Cond simplify(Cond c);
     static Op negate(Op op);
     // jumps to the returned positions when the condition equals `when`, else falls through
     void branch(const Cond& c, bool when, std::vector<int32_t>& jumps);
     int32_t setIndex(const SetNode& s);
-    static int32_t takeFlag(Cond& c);                // removes one `has flag` that must hold from the condition: flag + 1, or 0
+    int32_t takeFlag(Cond& c);                       // removes one `has flag` that must hold from the condition: flag + 1, or 0
     static bool pure(const Cond& c);
 
     // operands
@@ -166,6 +178,8 @@ private:
     std::set<Id> usedMods_;
     std::unordered_map<std::string_view, std::pair<const pdx::Node*, const pdx::File*>> reforms_;
     int depth_ = 0;
+    int32_t in_ = -1, level_ = -1;                   // place of the statements being compiled, and of the list they stand in
+    std::unordered_map<std::string, int32_t> placeIds_;
     Env none_;
 };
 

@@ -24,7 +24,7 @@ export function LostRun() {
     <main className="center blank">
       <div className="chooseb"><h2>This run cannot be shown</h2>
         <p className="lead">The address names a run that does not exist (any more), or that its author has not shared. Ask the person who sent the link, or choose another run.</p>
-        {newest && <p><Btn onClick={() => setParams({ a: null }, true)}>Open the newest one, “{newest.name}”</Btn></p>}
+        {newest && <p><Btn onClick={() => setParams({ a: null }, true)}>Open “{newest.name}” instead</Btn></p>}
         <RunMenu value="" onPick={v => v && setParams({ a: v }, true)} /></div>
     </main>
   )

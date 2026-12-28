@@ -1,0 +1,1454 @@
+[
+ {
+  "id": "start",
+  "name": "Start of a new game",
+  "when": "once, before the first day",
+  "text": "All of this runs at once when a new game starts. The world is not worked out here: the finished result of the start simulation (last part of this page) is loaded. The same in single player and multiplayer. The monthly clock begins one month later, on 1 February 1357, so the first census is in January 1358.",
+  "steps": [
+   {
+    "event": "Modi_Global",
+    "day": "+0",
+    "name": "Fixed numbers",
+    "text": "Writes the fixed numbers that the computer players and diplomacy use, once for the whole world.",
+    "system": "api"
+   },
+   {
+    "event": "POP_StartUp.018",
+    "day": "+0",
+    "name": "Clean the provinces",
+    "text": "Sets the years of the institutions and puts all infrastructure levels of every province to zero.",
+    "system": "tick"
+   },
+   {
+    "event": "POP_Init.001",
+    "day": "+0",
+    "name": "Load the start state",
+    "text": "Three generated events write the finished start simulation into every province and country: people, wealth, industries, property, trade, rights.",
+    "system": "tick"
+   },
+   {
+    "event": "distance_calc.1",
+    "day": "+0",
+    "name": "Facts of the map",
+    "text": "Writes what never changes in a province: number, position, size, soil, rain, temperature, rivers.",
+    "system": "land"
+   },
+   {
+    "event": "POP_Rugged.001",
+    "day": "+0",
+    "name": "Rough land",
+    "text": "Writes how rough the land of every province is.",
+    "system": "land"
+   },
+   {
+    "event": "POP_StartUp.019",
+    "day": "+0",
+    "name": "Numbers, institutions, trade posts",
+    "text": "Gives every country its number, sets the first institutions, the historical trade posts and the rights of regions, and marks all countries as ready.",
+    "system": "tick"
+   },
+   {
+    "event": "setup_event.1",
+    "day": "+0",
+    "name": "Titles, claims, story marks",
+    "text": "Titles, claims and marks for the story of single countries, and the zones between which people may migrate.",
+    "system": "story"
+   },
+   {
+    "event": "calcul_byoa.1",
+    "day": "+0",
+    "name": "Lands of the empires",
+    "text": "Counts how much of each empire and large kingdom a country already holds.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "ghazi.4",
+    "day": "+0",
+    "name": "Powers of Anatolia",
+    "text": "Finds the strongest and the second strongest power of Anatolia.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "setup_event.11",
+    "day": "+0",
+    "name": "One player or several",
+    "text": "Counts the people who play. With two or more, the census is spread over January. Checked only here, never again later.",
+    "system": "tick"
+   },
+   {
+    "event": "cb_types.1",
+    "day": "+0",
+    "name": "Reasons for war",
+    "text": "Marks the countries that may use the special reasons for war of the mod.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "SYS_Pulse.005",
+    "day": "+0",
+    "name": "Army upkeep",
+    "text": "The monthly army upkeep, worked out for the first time.",
+    "system": "military"
+   },
+   {
+    "event": "POP_DG.001",
+    "day": "+0",
+    "name": "Religious minorities",
+    "text": "Gives every province its religious minorities of the start year.",
+    "system": "religion"
+   },
+   {
+    "event": "POP_Census.0093",
+    "day": "+0",
+    "name": "Cost of taxes",
+    "text": "Works out the efficiency of the administration and what each tax costs in every province.",
+    "system": "taxes"
+   },
+   {
+    "event": "POP_StartUp.020",
+    "day": "+0",
+    "name": "Distances, centers, bonuses",
+    "text": "Devastation where many people died before the start, the start tax budget, communication efficiency, the centers of trade, production and cities, development, all bonuses of the simulation, rulers and corruption.",
+    "system": "tick"
+   },
+   {
+    "event": "AI_Tax.005",
+    "day": "+0",
+    "name": "First taxes",
+    "text": "Spreads the tax budget of every country over its provinces, for players too.",
+    "system": "taxes"
+   },
+   {
+    "event": "POP_StartUp.022",
+    "day": "+0",
+    "name": "Results for the game",
+    "text": "Crops, tax income, manpower, factions, the starting armies and fleets, how easily diseases spread in each kind of land, and the start options for players.",
+    "system": "tick"
+   },
+   {
+    "event": "POP_Census.009",
+    "day": "+0",
+    "name": "Start money",
+    "text": "Every computer country gets the income of two and a half years.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "mec_diplomacy.002",
+    "day": "+0",
+    "name": "Strength of alliances",
+    "text": "The yearly diplomacy values, worked out for the first time.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "SYS_Local.001",
+    "day": "+0",
+    "name": "Local rulers",
+    "text": "Remembers for every province which local country it belongs to at the start.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "government_reforms.1",
+    "day": "+0",
+    "name": "Ruler and legitimacy",
+    "text": "In monarchies with that rule: how the skills of the ruler change legitimacy.",
+    "system": "court"
+   }
+  ]
+ },
+ {
+  "id": "month",
+  "name": "Every month: at once",
+  "when": "on the 1st of every month",
+  "text": "Hidden steps for the whole world, in this order. Most of them only do something where a mark was set during the last month. The same in single player and multiplayer.",
+  "steps": [
+   {
+    "event": "SYS_Pulse.001",
+    "day": "+0",
+    "name": "Diseases and changed people",
+    "text": "Diseases spread, kill and end. Provinces where the number of people or their wealth changed get their sums worked out again.",
+    "system": "plague"
+   },
+   {
+    "event": "SYS_Pulse.002",
+    "day": "+0",
+    "name": "Countries: monthly care",
+    "text": "Sets up countries that are new, adjusts the rank to the development, checks the limit of alliances. For players it also counts down the time of a running reform and then carries it out. Advisors are read every month for players, but only in January, February and August for the computer.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "SYS_Pulse.003",
+    "day": "+0",
+    "name": "Clean dead countries",
+    "text": "Forgets countries that have no city any more, so that they are set up again if they come back.",
+    "system": "helpers"
+   },
+   {
+    "event": "SYS_Pulse.004",
+    "day": "+0",
+    "name": "Refresh power and loyalty",
+    "text": "Works out the national power and loyalty of the estates again, in countries where an action changed them. For players this happens directly with the action.",
+    "system": "estates",
+    "only": "computer"
+   },
+   {
+    "event": "SYS_Pulse.005",
+    "day": "+0",
+    "name": "Army upkeep",
+    "text": "Works out what the army costs this month from the manpower in the field and the manpower at home, and gives it to the game as maintenance and as other expenses. Then the attrition for enemies in every province.",
+    "system": "military"
+   },
+   {
+    "event": "SYS_Pulse.006",
+    "day": "+0",
+    "name": "Taxes for a war",
+    "text": "Spreads the taxes again in countries that have just chosen how to loot in a war. Manpower is worked out again too.",
+    "system": "taxes",
+    "only": "computer"
+   },
+   {
+    "event": "SYS_Pulse.011",
+    "day": "+0",
+    "name": "Changed minorities",
+    "text": "Puts the religious minorities in order in provinces where they changed, and changes the main religion if another one has become the largest.",
+    "system": "religion"
+   },
+   {
+    "event": "SYS_UI.002",
+    "day": "+0",
+    "name": "Values on the screen",
+    "text": "Refreshes the national values shown in the top bar and the Nation Atlas.",
+    "system": "display",
+    "only": "players"
+   },
+   {
+    "event": "phlopsi_ce_main.3",
+    "day": "+0",
+    "name": "Communication efficiency",
+    "text": "Works out again how fast the capital reaches the provinces, only in countries that are marked: after changes of land or subjects, a new capital, or when it is their turn (see January).",
+    "system": "ce"
+   }
+  ]
+ },
+ {
+  "id": "month_later",
+  "name": "Every month: later days",
+  "when": "1, 5 and about 30 days after the 1st",
+  "text": "The monthly clock also queues these steps. In January, unrest and stability are part of the census, see there. The steps for the end of the month wait 28 to 31 days, so they really run on the 1st of the next month; the infrastructure step comes one day earlier in most months.",
+  "steps": [
+   {
+    "event": "POP_MP.0022",
+    "day": "+1",
+    "name": "Manpower lost and won",
+    "text": "Compares the manpower with the last month and shares the losses out among the provinces it came from.",
+    "system": "military"
+   },
+   {
+    "event": "SYS_Pulse.009",
+    "day": "+1",
+    "name": "Unrest and rebels",
+    "text": "Works out bandits, rebels and unrest again in marked provinces. The census marks all provinces in January, during the year only changed ones are marked.",
+    "system": "unrest"
+   },
+   {
+    "event": "government_reforms.3",
+    "day": "+1",
+    "name": "Claim of the heir",
+    "text": "In monarchies with that rule: the claim of the heir cannot be much higher than the legitimacy of the ruler.",
+    "system": "court"
+   },
+   {
+    "event": "SYS_Pulse.008",
+    "day": "+5",
+    "name": "Stability bar",
+    "text": "Adds the monthly stability progress of every country and raises or lowers stability when the bar is full or empty.",
+    "system": "unrest"
+   },
+   {
+    "event": "POP_Building.201",
+    "day": "+27 to 31",
+    "name": "Infrastructure to buildings",
+    "text": "Builds the hidden building that belongs to each infrastructure level, in provinces where a level has changed. The buildings give the bonuses.",
+    "system": "property"
+   },
+   {
+    "event": "POP_Stockpile.002",
+    "day": "+28 to 31",
+    "name": "Maintenance and ships",
+    "text": "Notes the maintenance sliders and the number of ships. The census uses the sum of the twelve months, not only the day of the census.",
+    "system": "military"
+   },
+   {
+    "event": "SYS_Pulse.007",
+    "day": "+28 to 31",
+    "name": "Cost of mercenaries",
+    "text": "Cost and limits of mercenaries. On 1 December computer countries at peace after a recent war send all mercenaries home.",
+    "system": "military"
+   },
+   {
+    "event": "POP_Looting.0041",
+    "day": "+28 to 31",
+    "name": "Money during a war",
+    "text": "Notes the money of countries that loot in a war. A second step two days later takes off what is left. Nothing uses the result at the moment.",
+    "system": "military"
+   }
+  ]
+ },
+ {
+  "id": "jan",
+  "name": "January: the census",
+  "when": "once a year, 2 to 7 January",
+  "text": "January is the heart of the simulation. Step after step it works out bonuses, production, trade, property, power, taxes and income for every province and country. In single player nearly all steps run on 2 January, in this order; the sums for the screen follow on 7 January. In multiplayer they are spread, about one step a day from 2 to 31 January, to avoid one long stop. There the last steps have another order: unrest, taxes for monarch power, stability, the building by the classes, and the sums of the countries.",
+  "steps": [
+   {
+    "event": "POP_Census.005",
+    "day": "+1",
+    "name": "Year counters",
+    "text": "Moves the counters for things that happen every 2, 3, 4 or 5 years. Marks important countries (great names, rivals, allies and neighbours of players), which are handled more often.",
+    "system": "tick"
+   },
+   {
+    "event": "POP_Census.0093",
+    "day": "+1",
+    "name": "Cost of taxes",
+    "text": "Efficiency of the administration in every country, and the monarch power that each tax costs in every province. Also the time advisors have served.",
+    "system": "taxes"
+   },
+   {
+    "event": "POP_Census.006",
+    "day": "+1",
+    "name": "Whose turn it is",
+    "text": "Marks the countries that get a new communication efficiency on 1 February (every 4th year for players and smaller important countries, every 5th for the others) and new taxes now (computer countries, every 3rd to 5th year by size).",
+    "system": "tick"
+   },
+   {
+    "event": "AI_Tax.001",
+    "day": "+1",
+    "name": "New taxes",
+    "text": "Computer countries whose turn it is choose how much monarch power goes into taxes and spread it over their provinces. War, peace, a new ruler or new land also give them a turn.",
+    "system": "taxes",
+    "only": "computer"
+   },
+   {
+    "event": "POP_Census.002",
+    "day": "+1",
+    "name": "All bonuses",
+    "text": "Works out every bonus of the simulation again: ideas, reforms, rights, privileges, buildings and events act only through this step. First for countries, then for provinces.",
+    "system": "api"
+   },
+   {
+    "event": "POP_Census.003",
+    "day": "+1",
+    "name": "Years of rule",
+    "text": "Counts the years a province has the same owner. Every 25 years its rights and privileges move one step towards those of the country.",
+    "system": "estates"
+   },
+   {
+    "event": "POP_Census.103",
+    "day": "+1",
+    "name": "Concerns of the classes",
+    "text": "What each class of a province cares about and how well it is treated. This decides where loyalty goes. Marks all provinces for the unrest step.",
+    "system": "estates"
+   },
+   {
+    "event": "POP_Stockpile.0011",
+    "day": "+1",
+    "name": "Goods for the army",
+    "text": "How much food, cloth, weapons and ship material army and navy need this year, and what ships cost.",
+    "system": "military"
+   },
+   {
+    "event": "POP_Census.001",
+    "day": "+1",
+    "name": "Upkeep of infrastructure and property",
+    "text": "Goods and workers that infrastructure, property and building projects of every province need. Colonies that are not set up yet get their first people and industries here.",
+    "system": "property"
+   },
+   {
+    "event": "POP_Census.020",
+    "day": "+1",
+    "name": "Industries produce",
+    "text": "Shares workers and land out among the industries, changes their skill, and gives their goods and the goods they need.",
+    "system": "production"
+   },
+   {
+    "event": "POP_Census.0012",
+    "day": "+1",
+    "name": "Supply and demand",
+    "text": "Adds supply and demand of the provinces up to trade sectors, renews their prices, their rank in trade and their tariffs, and reads the grain dole.",
+    "system": "trade"
+   },
+   {
+    "event": "POP_Census.0015",
+    "day": "+1",
+    "name": "Trade between sectors",
+    "text": "Sectors offer and buy goods from each other. The best rank buys first.",
+    "system": "trade"
+   },
+   {
+    "event": "POP_Census.0016",
+    "day": "+1",
+    "name": "What was bought",
+    "text": "How much of the demand is met, the new prices, what each class and industry spent and earned, the grain dole and the stockpiles.",
+    "system": "trade"
+   },
+   {
+    "event": "POP_Census.0017",
+    "day": "+1",
+    "name": "Property and projects",
+    "text": "Income and upkeep of all property, growth and decay of property and infrastructure, who owns it, and the progress of building projects. Also cuts down forest.",
+    "system": "property"
+   },
+   {
+    "event": "POP_Stockpile.0012",
+    "day": "+1",
+    "name": "Army: goods received",
+    "text": "How much of its goods the army really got, what it cost, and who paid and earned.",
+    "system": "military"
+   },
+   {
+    "event": "POP_Census.0021",
+    "day": "+1",
+    "name": "Officials and state projects",
+    "text": "Officials needed, hired and paid in every country, and the money for state projects. For players also what the people consume, to show it.",
+    "system": "taxes"
+   },
+   {
+    "event": "POP_Census.0022",
+    "day": "+1",
+    "name": "Power, loyalty, taxes",
+    "text": "For every province: power and loyalty of the estates, income of every tax, corruption.",
+    "system": "estates"
+   },
+   {
+    "event": "SYS_Post.001",
+    "day": "+1",
+    "name": "Trade posts",
+    "text": "Income, merchants, people and influence of foreign trade posts.",
+    "system": "trade"
+   },
+   {
+    "event": "POP_Census.0019",
+    "day": "+1",
+    "name": "Income of the classes",
+    "text": "How well the needs of each class are met, then income minus spending becomes wealth. Part of the building money moves inside an area, trade companies take their share, and the resistance against diseases changes in one of four provinces.",
+    "system": "people"
+   },
+   {
+    "event": "POP_Census.105",
+    "day": "+1",
+    "name": "Development points",
+    "text": "Turns people and wealth into the development of the game.",
+    "system": "taxes"
+   },
+   {
+    "event": "POP_Census.0023",
+    "day": "+1",
+    "name": "Province results",
+    "text": "Gives tax income, manpower, sailors and trade power of every province to the game, and fills the tables of the industry view.",
+    "system": "taxes"
+   },
+   {
+    "event": "POP_Census.0024",
+    "day": "+1",
+    "name": "Country results",
+    "text": "Ruler, power, loyalty and wealth of the estates in the whole country, money and merchants for the game, legitimacy, factions, the manpower fitted to its new limit and the effect of missing army goods.",
+    "system": "estates"
+   },
+   {
+    "event": "PTM_Politics.002",
+    "day": "+1",
+    "name": "Relations between estates",
+    "text": "Relations between the estates, and between each estate and the ruler, move a little: up between allies, down between rivals.",
+    "system": "estates"
+   },
+   {
+    "event": "POP_Census.109",
+    "day": "+1",
+    "name": "Numbers for the log",
+    "text": "Writes many numbers into the log file, for graphs. No effect on the game.",
+    "system": "display",
+    "only": "with logging switched on"
+   },
+   {
+    "event": "SYS_Pulse.009",
+    "day": "+1",
+    "name": "Unrest and rebels",
+    "text": "Bandits, rebels and unrest in every province.",
+    "system": "unrest"
+   },
+   {
+    "event": "POP_Census.107",
+    "day": "+1",
+    "name": "The classes build",
+    "text": "Provinces with enough saved money start one infrastructure project, the one the classes want most: roads, harbour, amenities, irrigation or garrison.",
+    "system": "property"
+   },
+   {
+    "event": "POP_Census.1102",
+    "day": "+2",
+    "name": "Taxes take monarch power",
+    "text": "Takes the yearly monarch power for all taxes. For players the chosen tax budget is spread over the provinces again first. Computer countries at war get a turn for new taxes next January.",
+    "system": "taxes"
+   },
+   {
+    "event": "POP_Census.110",
+    "day": "+3",
+    "name": "Report about taxes",
+    "text": "Shows what the taxes cost.",
+    "system": "display",
+    "only": "players who asked for it"
+   },
+   {
+    "event": "AI_Pulse.001",
+    "day": "+5",
+    "name": "New numbers: provinces",
+    "text": "Numbers all provinces again. The numbers decide which half of the world has its turn.",
+    "system": "ai",
+    "only": "every 5th year"
+   },
+   {
+    "event": "AI_Pulse.002",
+    "day": "+5",
+    "name": "New numbers: countries",
+    "text": "Numbers all countries again. The numbers decide in which year a country has its turn.",
+    "system": "ai",
+    "only": "every 5th year"
+   },
+   {
+    "event": "SYS_Pulse.008",
+    "day": "+5",
+    "name": "Stability bar",
+    "text": "The monthly stability step.",
+    "system": "unrest"
+   },
+   {
+    "event": "POP_Census.0025",
+    "day": "+6",
+    "name": "Sums of the countries",
+    "text": "Adds up taxes, officials, army and spending of all provinces for every country, checks the limit of state property (more than 10 % above it, small shares of the state go to common people three days later) and refreshes the top bar and the Nation Atlas of players.",
+    "system": "taxes"
+   }
+  ]
+ },
+ {
+  "id": "feb",
+  "name": "February: people",
+  "when": "once a year, 2 to 26 February",
+  "text": "The people of the world change. The sums of the provinces follow on 1 March. Communication efficiency of the countries marked in January is worked out on 1 February.",
+  "steps": [
+   {
+    "event": "AI_Pulse.004",
+    "day": "+1",
+    "name": "Goals for the estates",
+    "text": "Every computer country decides which estates it wants stronger, weaker or more loyal. The steps in March and April use this.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "POP_Growth.001",
+    "day": "+12",
+    "name": "Births and deaths",
+    "text": "Births and deaths of all six classes in every province. The literati follow the residents.",
+    "system": "people"
+   },
+   {
+    "event": "POP_Growth.002",
+    "day": "+14",
+    "name": "People move",
+    "text": "Each class moves to provinces where life is better, inside its own migration area. Capitals draw people too.",
+    "system": "people"
+   },
+   {
+    "event": "POP_Growth.003",
+    "day": "+16",
+    "name": "People change class",
+    "text": "People change their class: towns, burghers, clergy, nobles and nomads grow or shrink towards the size the province can carry.",
+    "system": "people"
+   },
+   {
+    "event": "SYS_Pulse.015",
+    "day": "+25",
+    "name": "Tidy the minorities",
+    "text": "Joins double entries of religious minorities and checks their lists, in every province.",
+    "system": "religion"
+   }
+  ]
+ },
+ {
+  "id": "mar",
+  "name": "March: grants, manpower, ideas",
+  "when": "once a year, 2 to 22 March",
+  "text": "The computer begins to deal with its estates. Manpower and institutions follow.",
+  "steps": [
+   {
+    "event": "SYS_Pulse.010",
+    "day": "+1",
+    "name": "Bonuses of technology",
+    "text": "Sets the bonuses that depend on the technology level. Runs again in June, September and December. Only in March it also starts the choice of an expedition.",
+    "system": "culture"
+   },
+   {
+    "event": "AI_Pulse.005",
+    "day": "+1",
+    "name": "Support burghers and nobles",
+    "text": "Actions that please burghers and nobles. Computer countries: important ones every year, the others every second year.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "AI_Pulse.006",
+    "day": "+1",
+    "name": "Support clergy, fight corruption",
+    "text": "Actions that please the clergy, and measures against corruption. Computer countries: important ones every year, the others every second year.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "AI_Pulse.007",
+    "day": "+1",
+    "name": "Support clans, grant privileges",
+    "text": "Actions that please the clans, then new privileges for nobles, burghers and clergy. Computer countries: important ones every year, the others every second year.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "AI_Budget.5",
+    "day": "+2",
+    "name": "New goals after the actions",
+    "text": "Countries that have just acted decide again what they want from their estates.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "POP_MP.001",
+    "day": "+10",
+    "name": "Men who can fight",
+    "text": "How many men of each class can become soldiers, in every province.",
+    "system": "military"
+   },
+   {
+    "event": "SYS_Pulse.014",
+    "day": "+15",
+    "name": "Institutions spread",
+    "text": "Institutions appear and grow in every province.",
+    "system": "culture"
+   },
+   {
+    "event": "MEC_Expeditions.003",
+    "day": "+21",
+    "name": "Choose an expedition",
+    "text": "Countries with the right exploration and naval ideas and enough sailors can send an expedition. Without colonial ideas the next year is then skipped.",
+    "system": "story"
+   }
+  ]
+ },
+ {
+  "id": "apr",
+  "name": "April: heresies, reforms, demands",
+  "when": "once a year, 2 to 8 April",
+  "text": "Computer countries reform. Then follows the second half of the talks between the computer and its estates.",
+  "steps": [
+   {
+    "event": "POP_Census.0095",
+    "day": "+1",
+    "name": "Heresies at their origin",
+    "text": "Starts one event for each religious movement that exists, in the place where it began, 2 to 6 days later.",
+    "system": "religion"
+   },
+   {
+    "event": "AI_Pulse.003",
+    "day": "+1",
+    "name": "Government reforms and rights",
+    "text": "Computer countries improve their government and change the rights of the estates. Each country every 5th year; small unimportant ones only half of the time.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "AI_Pulse.008",
+    "day": "+1",
+    "name": "Officials and common people",
+    "text": "Actions for the officials and help for the common people. Computer countries: important ones every year, the others every second year.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "AI_Pulse.010",
+    "day": "+1",
+    "name": "Demands on officials and burghers",
+    "text": "Takes privileges from the officials and makes demands on the burghers. Important countries every year, others with 4 or more cities every 2nd year, small ones every 3rd year.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "AI_Pulse.011",
+    "day": "+1",
+    "name": "Demands on clergy and nobles",
+    "text": "Makes demands on clergy and nobles. Important countries every year, others with 4 or more cities every 2nd year, small ones every 3rd year.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "AI_Budget.5",
+    "day": "+2",
+    "name": "New goals after the actions",
+    "text": "Countries that have just acted decide again what they want from their estates.",
+    "system": "ai",
+    "only": "computer"
+   }
+  ]
+ },
+ {
+  "id": "may",
+  "name": "May: conversion and centers",
+  "when": "once a year, 2 to 11 May",
+  "text": "Religion in the provinces and the ranks of centers. Each kind of center is worked out in another year, so each one is renewed every third year.",
+  "steps": [
+   {
+    "event": "AI_Pulse.012",
+    "day": "+1",
+    "name": "Religious conversion",
+    "text": "People change their religion, and minorities change the autonomy of the province. One half of all provinces each year, in every country, also for players.",
+    "system": "religion"
+   },
+   {
+    "event": "SYS_Centers.001",
+    "day": "+1",
+    "name": "Centers of trade",
+    "text": "Finds the main trade places of every trade region and gives them their rank.",
+    "system": "trade",
+    "only": "every 3rd year"
+   },
+   {
+    "event": "SYS_Centers.002",
+    "day": "+1",
+    "name": "Centers of production",
+    "text": "Finds the main places of production and gives them their rank.",
+    "system": "production",
+    "only": "every 3rd year"
+   },
+   {
+    "event": "SYS_Centers.003",
+    "day": "+1",
+    "name": "Large cities",
+    "text": "Finds the largest cities of the world, of each continent and of each region, and gives them their rank.",
+    "system": "people",
+    "only": "every 3rd year"
+   },
+   {
+    "event": "DG_Papacy.001",
+    "day": "+10",
+    "name": "Seats of cardinals",
+    "text": "Checks one third of the seats of cardinals: a seat stays, goes away or moves to another place.",
+    "system": "religion"
+   }
+  ]
+ },
+ {
+  "id": "jun",
+  "name": "June: churches",
+  "when": "once a year, 2 to 11 June",
+  "text": "The yearly care for religions, and some counts of land.",
+  "steps": [
+   {
+    "event": "SYS_Pulse.010",
+    "day": "+1",
+    "name": "Bonuses of technology",
+    "text": "Sets the bonuses that depend on the technology level.",
+    "system": "culture"
+   },
+   {
+    "event": "POP_DG.005",
+    "day": "+1",
+    "name": "Seats of the churches",
+    "text": "Gives provinces with a seat of a bishop, a patriarch or a monastery their bonus. One half of the computer countries each year.",
+    "system": "religion",
+    "only": "computer"
+   },
+   {
+    "event": "DG_Convert.002",
+    "day": "+1",
+    "name": "Correct the minorities",
+    "text": "Repairs the shares of religious minorities where the people of a town or village came or went. One half of all provinces each year.",
+    "system": "religion"
+   },
+   {
+    "event": "DG_Convert.902",
+    "day": "+1",
+    "name": "Roots of the minorities",
+    "text": "How deep each minority religion is rooted in a province.",
+    "system": "religion",
+    "only": "every 5th year"
+   },
+   {
+    "event": "POP_DG.004",
+    "day": "+1",
+    "name": "Spread of the Reformation",
+    "text": "Every second year plans the next waves of the Reformation and of the Catholic answer, about half a year apart. Every year counts the believers in one half of the computer countries.",
+    "system": "religion"
+   },
+   {
+    "event": "ghazi.4",
+    "day": "+3",
+    "name": "Powers of Anatolia",
+    "text": "Finds the strongest powers of Anatolia again, as in December.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "DG_Hellenic.008",
+    "day": "+3",
+    "name": "Olympic Games",
+    "text": "Counts the years. From the 4th year on, a country of the old Greek religion that owns Attica can hold the games.",
+    "system": "religion"
+   },
+   {
+    "event": "calcul_byoa.1",
+    "day": "+10",
+    "name": "Lands of the empires",
+    "text": "Counts how much of each empire and large kingdom a country holds, as in December.",
+    "system": "diplomacy"
+   }
+  ]
+ },
+ {
+  "id": "jul",
+  "name": "July: the computer invests",
+  "when": "once a year, 2 July",
+  "text": "Money and monarch power that computer countries have saved are put to use.",
+  "steps": [
+   {
+    "event": "AI_Invest.1",
+    "day": "+1",
+    "name": "Invest in property",
+    "text": "Computer countries without loans, and at peace or winning a war, spend part of the money they saved above one year of income on farms, mines, fisheries and property in towns. Each country every 5th year.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "SYS_Pulse.012",
+    "day": "+1",
+    "name": "Forced technology",
+    "text": "Countries that sit on 800 or more monarch power buy the next technology if they can pay it with three quarters of it.",
+    "system": "ai",
+    "only": "computer"
+   }
+  ]
+ },
+ {
+  "id": "aug",
+  "name": "August: the computer takes privileges away",
+  "when": "once a year, 2 August",
+  "text": "Only one yearly step, for a part of the computer countries.",
+  "steps": [
+   {
+    "event": "AI_Pulse.009",
+    "day": "+1",
+    "name": "Take privileges away",
+    "text": "Chooses which privileges to change, takes some from nobles, burghers and clergy, and makes demands on the clans. Important countries every year, others with 4 or more cities every 2nd year, small ones every 3rd year.",
+    "system": "ai",
+    "only": "computer"
+   }
+  ]
+ },
+ {
+  "id": "sep",
+  "name": "September: reasons for war",
+  "when": "once a year, 2 September",
+  "text": "A short month: technology and diplomacy.",
+  "steps": [
+   {
+    "event": "SYS_Pulse.010",
+    "day": "+1",
+    "name": "Bonuses of technology",
+    "text": "Sets the bonuses that depend on the technology level.",
+    "system": "culture"
+   },
+   {
+    "event": "cb_types.1",
+    "day": "+1",
+    "name": "Reasons for war",
+    "text": "Marks again which countries may use the special reasons for war of the mod, such as national unity or raids of the steppe.",
+    "system": "diplomacy"
+   }
+  ]
+ },
+ {
+  "id": "oct",
+  "name": "October: the players invest",
+  "when": "once a year, 16 to 22 October",
+  "text": "The counterpart of July, for people. It only works with the automatic investment switched on.",
+  "steps": [
+   {
+    "event": "calcul_culture_group.1",
+    "day": "+15",
+    "name": "Own culture group",
+    "text": "The share of all people of its culture group that lives in the country or under its subjects.",
+    "system": "culture"
+   },
+   {
+    "event": "AI_Invest.100",
+    "day": "+20",
+    "name": "Automatic investment",
+    "text": "Looks whether this is a year to invest. If so, one day later a part of the treasury goes into farms, mines, fisheries and property in towns.",
+    "system": "property",
+    "only": "players, every 3rd to 5th year"
+   }
+  ]
+ },
+ {
+  "id": "nov",
+  "name": "November: colonies",
+  "when": "once a year, 11 November",
+  "text": "One yearly step.",
+  "steps": [
+   {
+    "event": "POP_Colonial.001",
+    "day": "+10",
+    "name": "Money for colonies",
+    "text": "Sets how much the mother country pays to its colonial nations and shares it out among them.",
+    "system": "trade"
+   }
+  ]
+ },
+ {
+  "id": "dec",
+  "name": "December: culture and subjects",
+  "when": "once a year, 2 to 11 December",
+  "text": "The last yearly steps before the next census.",
+  "steps": [
+   {
+    "event": "culture_conversions.1",
+    "day": "+1",
+    "name": "Change of culture",
+    "text": "Provinces that can change their culture come closer to it. At 100 percent the culture changes.",
+    "system": "culture"
+   },
+   {
+    "event": "mec_vassals.8",
+    "day": "+1",
+    "name": "Integration of subjects",
+    "text": "Vassals and lesser partners of a union come a step closer to their overlord. The step itself runs one day later.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "SYS_Pulse.010",
+    "day": "+1",
+    "name": "Bonuses of technology",
+    "text": "Sets the bonuses that depend on the technology level.",
+    "system": "culture"
+   },
+   {
+    "event": "mec_diplomacy.002",
+    "day": "+1",
+    "name": "Strength for diplomacy",
+    "text": "How strong countries, their subjects and their alliances are, and how far their diplomacy reaches. The computer uses it for alliances and wars.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "mec_vassals.53",
+    "day": "+1",
+    "name": "Kind of subject",
+    "text": "Checks whether a subject becomes another kind of subject.",
+    "system": "diplomacy",
+    "only": "every 2nd year"
+   },
+   {
+    "event": "ghazi.4",
+    "day": "+3",
+    "name": "Powers of Anatolia",
+    "text": "Finds the strongest powers of Anatolia again, as in June.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "calcul_byoa.1",
+    "day": "+10",
+    "name": "Lands of the empires",
+    "text": "Counts how much of each empire and large kingdom a country holds, as in June.",
+    "system": "diplomacy"
+   }
+  ]
+ },
+ {
+  "id": "year1",
+  "name": "Every year, on another day",
+  "when": "once a year for each country",
+  "text": "These are not steps of the monthly clock. The game starts them itself for each country, on a day it chooses. Events that only tell a story are left out here.",
+  "steps": [
+   {
+    "event": "MEC_Post.001",
+    "day": "+0",
+    "name": "Conquered trade posts",
+    "text": "Asks the new owner of conquered land what to do with the trade posts of others: keep or remove them.",
+    "system": "trade"
+   },
+   {
+    "event": "institution_events.3",
+    "day": "+0",
+    "name": "A new institution",
+    "text": "News about an institution when it is complete in a first province, with a bonus for its owner. Five events like this, each once in a game.",
+    "system": "culture"
+   },
+   {
+    "event": "SYS_Colony.005",
+    "day": "+0",
+    "name": "Colonies for profit begin",
+    "text": "Marks the warm American provinces of colonial powers as colonies that are only used for profit, until the Academia institution comes.",
+    "system": "trade"
+   },
+   {
+    "event": "SYS_Colony.006",
+    "day": "+0",
+    "name": "Colonies for profit end",
+    "text": "Takes this mark away, when the country has the Academia institution and modern noble rights.",
+    "system": "trade"
+   },
+   {
+    "event": "Plague_Spawner.14",
+    "day": "+0",
+    "name": "Disease for America, prepared",
+    "text": "From 1500 on: once somebody from the Old World has settled in Central America, a great disease breaks out about seven years later.",
+    "system": "plague",
+    "only": "once in a game"
+   },
+   {
+    "event": "Plague_Spawner.221",
+    "day": "+0",
+    "name": "Smallpox in North America",
+    "text": "Once a colonial power or colonial nation owns five provinces in the north or east of North America, smallpox breaks out in one colony of each part.",
+    "system": "plague",
+    "only": "once in a game"
+   },
+   {
+    "event": "SYS_StateProperty.002",
+    "day": "+5",
+    "name": "Offer to buy state property",
+    "text": "In a country with too much state property the estates offer to buy some. One of seven events, one for each type of property.",
+    "system": "property",
+    "only": "countries with too much state property"
+   }
+  ]
+ },
+ {
+  "id": "year2",
+  "name": "Every 2 years",
+  "when": "every 2nd year for each country",
+  "text": "These are not steps of the monthly clock. The game starts them itself for each country, on a day it chooses. At most one event of a long list is drawn for each country, most of them tell a story. These three belong to the simulation of the estates.",
+  "steps": [
+   {
+    "event": "PTM_Politics.003",
+    "day": "+0",
+    "name": "A political scandal",
+    "text": "An estate has a scandal: the ruler accepts it, plays it down or uses it. Power, loyalty and relations change.",
+    "system": "estates"
+   },
+   {
+    "event": "PTM_Politics.004",
+    "day": "+0",
+    "name": "Death of a leader",
+    "text": "An important person of an estate dies and its influence changes.",
+    "system": "estates"
+   },
+   {
+    "event": "PTM_Politics.008",
+    "day": "+0",
+    "name": "The favoured estate is weak",
+    "text": "The estate the ruler stands with has lost its influence. The ruler can help it or choose another one.",
+    "system": "estates"
+   }
+  ]
+ },
+ {
+  "id": "year3",
+  "name": "Every 3 years",
+  "when": "every 3rd year for each country",
+  "text": "These are not steps of the monthly clock. The game starts them itself for each country, on a day it chooses. The centers of trade, production and cities also follow a rhythm of three years, see May.",
+  "steps": [
+   {
+    "event": "POP_Prod.10",
+    "day": "+0",
+    "name": "Industries become modern",
+    "text": "Town industries with enough skill and people change into the next better industry. It costs innovativeness; players can choose by hand.",
+    "system": "production"
+   }
+  ]
+ },
+ {
+  "id": "year5",
+  "name": "Every 5 years",
+  "when": "every 5th year for each country",
+  "text": "These are not steps of the monthly clock. The game starts them itself for each country, on a day it chooses. Taxes, communication, reforms and investment of the computer also take turns of up to five years, see January, July and August.",
+  "steps": [
+   {
+    "event": "Plague_Spawner.5",
+    "day": "+0",
+    "name": "Diseases of America",
+    "text": "Chooses the next disease of the Americas and where it breaks out, once diseases from the Old World have arrived.",
+    "system": "plague"
+   },
+   {
+    "event": "capital_city.002",
+    "day": "+0",
+    "name": "A better capital",
+    "text": "Computer countries with a small capital look for a larger town of their culture and move there.",
+    "system": "ai",
+    "only": "computer"
+   },
+   {
+    "event": "POP_Census.114",
+    "day": "+0",
+    "name": "New crops",
+    "text": "After the Columbian Exchange the crops of the other continent slowly become usable in every province.",
+    "system": "land"
+   },
+   {
+    "event": "Plague_Spawner.1",
+    "day": "+0",
+    "name": "A new disease",
+    "text": "One chance in two: draws a disease that fits the continent of the capital. It may break out in crowded, poor or besieged provinces of the country, if the continent had no such disease lately.",
+    "system": "plague"
+   },
+   {
+    "event": "slots.1",
+    "day": "+0",
+    "name": "New industries and cities",
+    "text": "Opens new industry slots in the best places of each trade region and lets computer countries found cities.",
+    "system": "production",
+    "only": "every 10th year"
+   },
+   {
+    "event": "AI_Budget.11",
+    "day": "+0",
+    "name": "State buildings",
+    "text": "Rich computer countries with at most one loan give money to communication, amenities, garrisons and more, first in their largest cities.",
+    "system": "ai",
+    "only": "computer"
+   }
+  ]
+ },
+ {
+  "id": "events",
+  "name": "When something happens",
+  "when": "on the same day",
+  "text": "The game reports what happens, and the mod reacts at once. Many reactions only set a mark; the monthly clock or the next census then does the work. Events that only tell a story are left out.",
+  "steps": [
+   {
+    "event": "Prov_OwnerChange_effect",
+    "day": "+0",
+    "name": "New owner: start again",
+    "text": "A province gets a new owner: years of rule and shown values start again, the estates lose loyalty if the culture is foreign, the provinces are marked for unrest and both countries for communication efficiency.",
+    "system": "estates"
+   },
+   {
+    "event": "Init.3",
+    "day": "+0",
+    "name": "New owner: new country",
+    "text": "A new owner that did not exist before is set up completely. Directly only in January, in other months on the next 1st.",
+    "system": "tick"
+   },
+   {
+    "event": "Tax_Clean",
+    "day": "+0",
+    "name": "New owner: taxes",
+    "text": "The old taxes of the province are removed. Computer countries get a turn for new taxes in the next January.",
+    "system": "taxes"
+   },
+   {
+    "event": "StatePropertyAnnexation",
+    "day": "+0",
+    "name": "New owner: state property",
+    "text": "If the new owner already has too much state property, that of the province goes to its classes for money. Otherwise the state keeps it.",
+    "system": "property"
+   },
+   {
+    "event": "DG_Convert.013",
+    "day": "+0",
+    "name": "New owner: religion",
+    "text": "The religion of the conqueror comes in as a minority. For colonies another event brings the religion of the settlers.",
+    "system": "religion"
+   },
+   {
+    "event": "SYS_Colony.001",
+    "day": "+0",
+    "name": "New colony: first people",
+    "text": "A colony is founded, or a colony gets a new owner: first people, property and industries, once for every province.",
+    "system": "people"
+   },
+   {
+    "event": "Prov_SetHostileLand",
+    "day": "+0",
+    "name": "Siege won: attrition",
+    "text": "An occupied province loses the attrition that the ideas of its owner give, and half of the rest. Also after a change of owner.",
+    "system": "military"
+   },
+   {
+    "event": "POP_Looting.004",
+    "day": "+0 to 3",
+    "name": "Siege won: looting",
+    "text": "An enemy has taken the province: the army loots, people die and wealth goes to the winner. In a large city the winner chooses how hard.",
+    "system": "military"
+   },
+   {
+    "event": "Merc_Update",
+    "day": "+0",
+    "name": "Mercenaries hired",
+    "text": "Cost and limits of mercenaries are worked out again.",
+    "system": "military"
+   },
+   {
+    "event": "Init.1",
+    "day": "+0",
+    "name": "New subject",
+    "text": "A country becomes a subject: it is set up if it is new, and communication efficiency is marked for it, its overlord and its own subjects. The same marks are set when a subject becomes free.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "mec_vassals.5",
+    "day": "+0",
+    "name": "New vassal: which kind",
+    "text": "Asks the overlord what kind of subject the released country becomes.",
+    "system": "diplomacy"
+   },
+   {
+    "event": "Init.2",
+    "day": "+0",
+    "name": "Country released or founded",
+    "text": "A released country, client state or colonial nation is set up completely: rights, ruler, administration, taxes.",
+    "system": "tick"
+   },
+   {
+    "event": "Plague_Spawner.3",
+    "day": "+0",
+    "name": "War won: disease to America",
+    "text": "After a war won in Central America from 1500 on, the winner brings a new disease; it breaks out years later.",
+    "system": "plague",
+    "only": "once in a game"
+   },
+   {
+    "event": "PTM_Politics.007",
+    "day": "+0",
+    "name": "New ruler: skills",
+    "text": "A new ruler or a regent: skill, authority and effect on corruption are worked out. Computer countries get a turn for new taxes in the next January.",
+    "system": "court"
+   },
+   {
+    "event": "PTM_Politics.005",
+    "day": "+0",
+    "name": "New ruler: favoured estate",
+    "text": "The ruler chooses which estate to stand with, and the advisors may go.",
+    "system": "estates"
+   },
+   {
+    "event": "government_reforms.1",
+    "day": "+0",
+    "name": "New ruler: legitimacy",
+    "text": "In monarchies with that rule: how the skills of the new ruler change legitimacy.",
+    "system": "court"
+   },
+   {
+    "event": "capital_city.001",
+    "day": "+0",
+    "name": "New capital",
+    "text": "Marks the country for communication efficiency and new taxes. Computer countries may choose an even better town.",
+    "system": "ce"
+   },
+   {
+    "event": "DG_Convert.011",
+    "day": "+0",
+    "name": "Country changes religion",
+    "text": "The new religion of the country enters all its provinces as a minority, and the country gets its church rules.",
+    "system": "religion"
+   },
+   {
+    "event": "DG_Convert.005",
+    "day": "+0",
+    "name": "Province converted",
+    "text": "The minorities of the province are put in order after a missionary or an event has changed the religion.",
+    "system": "religion"
+   },
+   {
+    "event": "DG_Convert.009",
+    "day": "+0",
+    "name": "Converted by trade",
+    "text": "The religion of the merchants comes in through a trade policy.",
+    "system": "religion"
+   },
+   {
+    "event": "Prov_CycleClassLayer",
+    "day": "+0",
+    "name": "Click on development: tax",
+    "text": "The first development button switches to the next page of the values shown for the provinces instead. The development point is taken back.",
+    "system": "display",
+    "only": "players"
+   },
+   {
+    "event": "Prov_ToggleSelection",
+    "day": "+0",
+    "name": "Click on development: other",
+    "text": "The other two development buttons select or unselect the province. The development point is taken back.",
+    "system": "display",
+    "only": "players"
+   }
+  ]
+ },
+ {
+  "id": "sim",
+  "name": "The start simulation",
+  "when": "by hand, never in a normal game",
+  "text": "Made by the developers: somebody plays the country of the Mapuche in a new game and gets a window with the choices run, rounds and finish. One round is the January census without waiting for days, 350 rounds by default. There are no births, migration, unrest, stability, relations between estates or taxes for monarch power, and development is only set in some rounds. A script then turns the saved game into the start state that every new game loads.",
+  "steps": [
+   {
+    "event": "POP_StartUp.009",
+    "day": "window",
+    "name": "The window",
+    "text": "Choose the number of rounds (20 to 1000), run the simulation, finish it, or play a normal game with logging.",
+    "system": "tick"
+   },
+   {
+    "event": "POP_StartUp.021",
+    "day": "before",
+    "name": "Marks of the simulation",
+    "text": "Marks that parts of the simulation start later, joins the Chinese countries into one, and works out all bonuses once.",
+    "system": "tick"
+   },
+   {
+    "event": "POP_Setup.001",
+    "day": "before",
+    "name": "People of 1350",
+    "text": "Spreads the people of 1350 over the provinces.",
+    "system": "people"
+   },
+   {
+    "event": "POP_StartUp.001",
+    "day": "before",
+    "name": "Numbers and rights",
+    "text": "Gives numbers to regions, continents and trade regions. Sets communication, the rights of all estates and autonomy.",
+    "system": "tick"
+   },
+   {
+    "event": "POP_StartUp.002",
+    "day": "before",
+    "name": "Land and crops",
+    "text": "Size, forest, soil and the best crops of every province.",
+    "system": "land"
+   },
+   {
+    "event": "POP_StartUp.004",
+    "day": "before",
+    "name": "First Banking institution",
+    "text": "Puts the first Banking institution into six provinces.",
+    "system": "culture"
+   },
+   {
+    "event": "POP_StartUp.005",
+    "day": "before",
+    "name": "Property and industries",
+    "text": "First property, buildings, industries and their owners, first production, armies and fleets.",
+    "system": "production"
+   },
+   {
+    "event": "POP_DG.001",
+    "day": "before",
+    "name": "Religious minorities",
+    "text": "Gives every province its religious minorities.",
+    "system": "religion"
+   },
+   {
+    "event": "POP_StartUp.006",
+    "day": "before",
+    "name": "Manpower and tax costs",
+    "text": "Clears old infrastructure marks, then works out the men who can fight and the cost of taxes.",
+    "system": "military"
+   },
+   {
+    "event": "POP_StartUp.007",
+    "day": "every round",
+    "name": "The loop",
+    "text": "Runs the steps below again and again until the chosen number of rounds is reached.",
+    "system": "tick"
+   },
+   {
+    "event": "SYS_Pulse.005",
+    "day": "every round",
+    "name": "Army upkeep",
+    "text": "The monthly army step, once each round.",
+    "system": "military"
+   },
+   {
+    "event": "POP_Census.002",
+    "day": "every round",
+    "name": "January: first half",
+    "text": "All bonuses, then concerns, army goods, upkeep, production, supply and demand as in January.",
+    "system": "api"
+   },
+   {
+    "event": "SYS_Centers.001",
+    "day": "every round",
+    "name": "All three centers",
+    "text": "Centers of trade, production and cities, all in every round instead of every third year.",
+    "system": "trade"
+   },
+   {
+    "event": "POP_Census.0013",
+    "day": "every round",
+    "name": "Ranks of trade centers",
+    "text": "Writes the ranks of the trade centers. Does something only in the first 100 rounds and never in a normal January.",
+    "system": "trade"
+   },
+   {
+    "event": "POP_Census.0015",
+    "day": "every round",
+    "name": "January: second half",
+    "text": "Trade, property, administration, power and taxes, posts, income, results for provinces and countries as in January, then the building by the classes and the sums of the countries.",
+    "system": "trade"
+   },
+   {
+    "event": "POP_Stockpile.002",
+    "day": "every round",
+    "name": "Army maintenance",
+    "text": "Uses a fixed maintenance of 0.875, as with half the slider, instead of the sliders.",
+    "system": "military"
+   },
+   {
+    "event": "POP_Growth.004",
+    "day": "every round",
+    "name": "Only burghers grow",
+    "text": "From round 15 on the number of burghers moves towards the size the province can carry.",
+    "system": "people"
+   },
+   {
+    "event": "StartUp_SetWealth",
+    "day": "every round",
+    "name": "Wealth is held",
+    "text": "Until round 80 the wealth of the classes is pulled back to a fixed value, each time a little weaker, so that prices can settle.",
+    "system": "people"
+   },
+   {
+    "event": "AI_Tax.003",
+    "day": "some rounds",
+    "name": "Slow parts",
+    "text": "In rounds 5, 10, 20, 30, 40, 60, 80, 100 and then every 50: development, men who can fight, communication, cost of taxes and the taxes themselves.",
+    "system": "taxes"
+   },
+   {
+    "event": "StartUp_InitResurrect",
+    "day": "round 300",
+    "name": "Bring industries back",
+    "text": "Towns that lost their basic industries get them again.",
+    "system": "production"
+   },
+   {
+    "event": "POP_Census.109",
+    "day": "every round",
+    "name": "Numbers for the log",
+    "text": "Writes the state of the round into the log file.",
+    "system": "display"
+   },
+   {
+    "event": "POP_StartUp.008",
+    "day": "finish",
+    "name": "Finish the simulation",
+    "text": "Births and migration once, then taxes, manpower, institutions, communication, development, unrest and the levels of infrastructure. After this the game can be saved.",
+    "system": "tick"
+   }
+  ]
+ }
+]

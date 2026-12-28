@@ -5,12 +5,13 @@ Everything happens in **Build**. Left: what you can change. Right: *This run*, y
 ![The wheat knob, opened](images/build.webp)
 
 ## Knobs: the numbers people really turn
-A **knob** is a number of the script with a proper name, an explanation and a sensible range. There are about 150. Search with your own words (`peasants eat less`, `wage`, `luxury`) or pick a group on the left.
+A **knob** is a number of the script with a proper name, an explanation and a sensible range. There are about 150. Search with your own words (`peasants eat less`, `wage`, `luxury`) or pick a group on the left. When no knob moves one class alone, a line above the list says so.
 
 - **Impact**: how strongly the knob usually works, 1 to 5 bars.
-- **Changed by devs**: how it went up and down over the years, and how often it was changed. Open the knob to see when, from what to what, and in which commit. Click an old value to use it.
+- **Changed by devs**: open a knob to see when it was changed, from what to what, and in which commit. Click an old value to use it. Sort by *Most often changed* or *Changed last*, and every knob shows its course over the years and how often it was changed.
 - **Slider or box**: set the value. Double-click the slider to go back to the default.
-- **Unit**: click it to multiply instead of setting a value. Some knobs are always a factor, because they stand for several numbers at once.
+- **What happens** when you turn it up or down stands in the opened knob, and on wide screens beside the name.
+- **Unit** (the small arrows): click it to multiply instead of setting a value. Some knobs are always a factor, because they stand for several numbers at once.
 - **The script** is shown next to it, so you see what you are really changing.
 - *No effect: script numbers have three decimals* means the change is too small for EU4. It would be cut off.
 
@@ -32,11 +33,13 @@ The box beside *Different from* also offers the point where a pull request began
 | **Changes** | what you changed. The × takes one back |
 | **Iterations** | one iteration is one simulated year. 350 is what MEIOU uses. 50 is a very quick look: prices are still moving, so compare it only with another run of 50 |
 | **How sure do you need to be?** | *Quick look* = 1 run, *Solid* = 4, *Thorough* = 8. Why: [Dice and noise](Dice-and-noise.md) |
-| | *the rest is folded away under "Dice, rulers, climate". The line below it says what is not standard* |
+| **Dice, rulers, climate** | click it for the rest of this list. The line below it says *standard*, or what you set differently |
 | **Seed** | the number that decides the dice. Leave it alone and all your runs use the same dice, which makes comparisons better. You can also take the dice of a sim the devs committed |
 | **Keep every** | how often the values of all provinces are kept for playback. 10 is fine |
 | **Finalise** | the closing step of the sim, with births and deaths. Leave it on |
 | **Climate** | see [Climate and the Little Ice Age](Climate-and-the-Little-Ice-Age.md) |
+
+Without a **name** the run is called after what you changed. **Add a note** if you want to remember what you were looking for.
 
 Press **Queue**, or `Ctrl Enter` from anywhere in Build, also while you are typing a number. A message tells you when the run is done and offers the comparison with the one before it. The list of changes stays, so you can move one more slider and queue the next idea.
 

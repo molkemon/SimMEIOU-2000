@@ -56,7 +56,7 @@ function Defaults() {
 }
 export function PlacesDialog() {
   const close = () => ui.set({ panel: 'none' })
-  return <Modal label="Folders and settings of this machine" className="placesdlg" onClose={close}><header><h2>Folders and settings of this machine</h2><Btn small onClick={close}>Done</Btn></header><PlacesBody /><Defaults /></Modal>
+  return <Modal label="Folders and settings of this machine" className="placesdlg" onClose={close}><header><h2>Folders and settings of this machine</h2></header><PlacesBody /><Defaults /></Modal>
 }
 
 /** MEIOU copies found on the machine. Nothing is used before its owner says so; what lies below Downloads may come from anybody and is not ticked. */

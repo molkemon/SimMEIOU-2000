@@ -28,7 +28,7 @@ The same rules as for the button: only your own runs of a folder or local branch
 Open questions end with exit code 3 and are answered with `--choose`. All rules: [Export and Save to src](Export-and-Save-to-src.md).
 
 ## API tokens
-For scripts on another computer you need a token: the key symbol at the top of the page. It is shown **once**. There are two kinds, *read* and *run*. Neither can ever save into MEIOU's files.
+For scripts on another computer you need a token: *API tokens* in the menu at the top right. It is shown **once**. There are two kinds, *read* and *run*. Neither can ever save into MEIOU's files.
 What they may do exactly: [Hosting it for others](Hosting-it-for-others.md#api-tokens).
 
 Keep the token in the environment variable `SIMMEIOU_TOKEN`, never in a command, a file of a repository or a chat.

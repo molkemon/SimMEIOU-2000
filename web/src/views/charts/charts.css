@@ -1,0 +1,7 @@
+/* Sizes of text as on the page Code: 12.5, 13.5, 15, 18. The tools of a graph appear when it is pointed at or reached with the Tab key. */
+.charts { --t1: 12.5px; --t2: 13.5px; font-size: 13.5px; } .charts .btn, .charts .seg button, .charts .tabs button, .charts .legend, .charts .legend button, .charts .sel select { font-size: 13.5px; } .charts .rng { margin: 0; flex-wrap: nowrap; } .cu-pop > div > .hintline { padding: 2px 8px 4px; }
+.charts figcaption b { font-size: 13.5px; } .gcard .lnk { text-decoration-color: transparent; } .gcard .lnk:hover, .gcard .lnk:focus-visible { text-decoration-color: currentColor; }
+@media (hover: hover) { .gcard:not(.big) figcaption .tools { opacity: 0; } .gcard:hover figcaption .tools, .gcard:focus-within figcaption .tools, .gcard figcaption .tools:has(.on) { opacity: 1; } }
+.charts .reading { margin-left: 8px; } .gwait { min-height: 230px; border-bottom: 1px solid var(--line); }
+@media (max-width: 1500px) { .charts .cu-bar > small { display: none; } } @media (max-width: 860px) { .charts .cu-bar { overflow-x: auto; } }
+.charts .cat nav i { color: var(--ink2); } .charts .exp > span:first-child, .charts .tok { font-size: 13.5px; }

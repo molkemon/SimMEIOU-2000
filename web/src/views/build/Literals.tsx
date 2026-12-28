@@ -9,8 +9,10 @@ import { movedBy, numberName } from '../../lib/number'
 import { change, draft } from '../../state/draft'
 import { whenRead } from '../../state/ready'
 import { Btn, Busy, cx, Empty, Num } from '../../ui/base'
-import { HelpLink } from '../../ui/HelpLink'
+import { FnNote } from '../../ui/KeyNote'
+import { Nothing } from '../../ui/Nothing'
 import { Snippet } from '../../ui/Source'
+import { explain } from '../../ui/Wiki'
 
 const PAGE = 200
 /** The statement with the number of this row marked: a line can hold many. */
@@ -26,9 +28,9 @@ export function Literals({ source, q, waiting, knobs }: { source: string; q: str
   useEffect(() => { setSel(s => items.find(i => i.id === s?.id) ?? items[0] ?? null) }, [items])
   return (
     <div className="lits">
-      <p className="hintline">{r.isLoading || waiting ? 'Reading the script' : `${total.toLocaleString('en-US')} numbers`}. Search for a key, an event, a file or a value, for example “TN_ProvPrc 0.05”. Classes are SF peasants, NM nomads, RE residents, NO nobles, BG burghers, CL clergy; goods have numbers, 1 is food. <HelpLink page="Glossary" what="names of classes, goods and values" /></p>
+      <p className="hintline">{r.isLoading || waiting ? 'Reading the script' : `${total.toLocaleString('en-US')} numbers`}. Short names: SF peasants, NM nomads, RE residents, NO nobles, BG burghers, CL clergy. Goods have numbers, 1 is food. <button type="button" className="lnk" onClick={() => explain('Glossary')}>All names</button></p>
       <div className={cx('list', r.isPlaceholderData && 'dim')} ref={host}>
-        {r.error && !waiting && <Empty title="The numbers could not be loaded">{r.error.message}</Empty>}{(r.isLoading || waiting) && <Busy>{waiting || 'Loading'}</Busy>}{!waiting && !r.isLoading && !items.length && !r.error && <Empty title="No number matches">The script uses short names: peasants are SF, food is good 1. The knobs understand everyday words.</Empty>}
+        {r.error && !waiting && <Empty title="The numbers could not be loaded">{r.error.message}</Empty>}{(r.isLoading || waiting) && <Busy>{waiting || 'Loading'}</Busy>}{!waiting && !r.isLoading && !items.length && !r.error && <Nothing what="number" q={q}>The script uses short names: peasants are SF, food is good 1. The knobs understand everyday words.</Nothing>}
         <div style={{ height: v.getTotalSize(), position: 'relative' }}>
           {rows.map(i => { const l = items[i.index], c = changes[l.id], m = moved.get(l.id), k = of.get(l.id), now = m ? m.value(l.value) : l.value, name = numberName(l.id, l); return (
             <div key={l.id} className={cx('lit', sel?.id === l.id && 'sel', (c || m) && 'changed')} style={{ transform: `translateY(${i.start}px)` }} onClick={() => setSel(l)}>
@@ -39,6 +41,7 @@ export function Literals({ source, q, waiting, knobs }: { source: string; q: str
             </div>) })}
         </div>
       </div>
+      {sel && <FnNote source={source} name={sel.def} keyName={sel.key} />}
       {sel && <Snippet source={source} file={sel.file} line={sel.line} mark={sel.def} around={9} col={sel.col} text={sel.text} />}
     </div>
   )

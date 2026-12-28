@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, CloudOff, FolderGit2, FolderOpen, GitBranch, GitCommitHorizontal, GitCompareArrows, GitPullRequest, History, RefreshCw, Search, Tag, TriangleAlert } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { CircleAlert, CloudOff, FolderGit2, FolderOpen, GitBranch, GitCommitHorizontal, GitCompareArrows, GitMerge, GitPullRequest, History, RefreshCw, Search, Tag, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
 import { ApiError, type Source, type SourceKind } from '../api/types'
@@ -7,7 +7,7 @@ import { ago, day, short } from '../lib/format'
 import { client, useKnobs, useLocal, usePatches, useSources } from '../state/data'
 import { draft } from '../state/draft'
 import { follow } from '../state/ready'
-import { go } from '../state/router'
+import { go, setParams, useLoc } from '../state/router'
 import { FOLDER_SAVED, fail, store, toast, ui } from '../state/store'
 import { Badge, Bar, Btn, Busy, cx, Empty, Modal, SearchBox } from './base'
 import { HelpLink } from './HelpLink'
@@ -15,7 +15,7 @@ import { MAP_ONCE } from './MapWait'
 
 const ICON: Record<SourceKind, ReactNode> = { folder: <FolderOpen size={15} />, local_branch: <FolderGit2 size={15} />, remote_branch: <GitBranch size={15} />, commit: <GitCommitHorizontal size={15} />, pr: <GitPullRequest size={15} />, tag: <Tag size={15} /> }
 const KIND: Record<SourceKind, string> = { folder: 'Folder', local_branch: 'Local branch', remote_branch: 'Branch', commit: 'Commit', pr: 'Pull request', tag: 'Tag' }
-type Tab = 'all' | 'folder' | 'local_branch' | 'remote_branch' | 'pr' | 'recent'
+type Tab = 'all' | 'folder' | 'local_branch' | 'remote_branch' | 'pr' | 'merged' | 'recent'
 
 export const sourceTitle = (s: Source) => (s.kind === 'pr' && s.pr && !s.label.includes(' ') ? `${s.label} ${s.pr.title}` : s.label)
 /** What to show for a source id when the source itself is not in the list. */
@@ -105,9 +105,30 @@ export function bothOf(s: Source): { label: string; hint: string; run: () => Pro
   if (s.kind === 'commit' && s.base_sha) return { label: 'Before vs after', hint: 'Queues a run of the commit before and one of this commit, then compares them', run: () => runBoth(s.base_sha!, s, short(s.sha)) }
   return null
 }
+/** On the page of the code nothing is calculated: there the two versions that belong together are shown beside each other. */
+async function showBoth(s: Source) {
+  const x = s.base_sha ? s : await api.lookSource(s.id), base = x.base_sha ? `commit:${x.base_sha}` : s.pr ? `remote:${s.repo}:${s.pr.base}` : ''
+  if (!base) throw new ApiError('It is not known what this version began with', 422, 'Choose the version to compare with yourself.')
+  setParams({ cref: s.id, tab: 'changes', va: base, vk: null, vs: null, see: null }, true)
+}
+const lookOf = (s: Source): ReturnType<typeof bothOf> => (s.kind === 'pr' || s.base_sha ? { label: 'Show its changes', hint: s.kind === 'pr' && s.pr ? `Shows the code of #${s.pr.number} and what it changes in ${s.pr.base}` : `Shows this version and what is different from ${s.base_label ?? 'the commit before'}`, run: () => showBoth(s) } : null)
+export const mergeOf = (subject: string) => { const m = /^Merge pull request #(\d+) from [^/\s]+\/(\S+)/.exec(subject); return m && { n: m[1], branch: m[2] } }
+/** What a merged pull request is called: its merge commit only names the branch. It never changes, so it is asked for once. */
+export const titleQuery = (n: string) => ({ queryKey: ['prtitle', n], staleTime: Infinity, gcTime: Infinity, retry: false, queryFn: async () => { const s = await api.lookSource(`pr:MEIOU-and-Taxes:${n}`); return { title: s.pr?.title ?? '', url: s.url ?? '' } } })
+/** The last merged pull requests of the branch everybody works on, found by walking back from its newest commit. */
+export function useMerged(on: boolean, most = 12): Source[] | undefined {
+  const { data } = useQuery({ queryKey: ['merged', most], enabled: on, staleTime: 300_000, retry: false, queryFn: async () => {
+    const out: Source[] = []
+    let id: string | undefined = (await api.status()).base_ref ?? undefined
+    if (id) id = `commit:${(await api.lookSource(id)).sha}`
+    for (let n = 0; id && n < 60 && out.length < most; n++) { const s: Source = await api.lookSource(id), m = mergeOf(s.subject); if (m) out.push({ ...s, label: `#${m.n} ${m.branch}`, subject: m.branch }); id = s.base_sha && `commit:${s.base_sha}` }
+    return Promise.all(out.map(async s => { const n = /^#(\d+)/.exec(s.label)![1], t = await client.fetchQuery(titleQuery(n)).catch(() => null); return t?.title ? { ...s, label: `#${n} ${t.title}` } : { ...s, subject: '' } }))
+  } })
+  return data
+}
 
-function Row({ s, on, onPick, onDone }: { s: Source; on: boolean; onPick: (s: Source) => void; onDone: () => void }) {
-  const both = bothOf(s), [w, setW] = useState(false)
+function Row({ s, on, look, onPick, onDone }: { s: Source; on: boolean; look: boolean; onPick: (s: Source) => void; onDone: () => void }) {
+  const both = look ? lookOf(s) : bothOf(s), [w, setW] = useState(false)
   return (
     <div className={cx('src', on && 'on')}>
       <button type="button" className="main" onClick={() => onPick(s)}>
@@ -127,7 +148,7 @@ function Row({ s, on, onPick, onDone }: { s: Source; on: boolean; onPick: (s: So
 }
 
 export function SourceDialog({ value, onPick, onClose, title = 'Choose a source', ask = '' }: { value?: string; onPick: (s: Source) => void; onClose: () => void; title?: string; /** What to look up at once. */ ask?: string }) {
-  const local = useLocal(), { data, isLoading, error } = useSources(), c = useQueryClient(), recent = ui.use(s => s.recent)
+  const local = useLocal(), { data, isLoading, error } = useSources(), c = useQueryClient(), recent = ui.use(s => s.recent), look = useLoc().view === 'code', merged = useMerged(look)
   const [tab, setTab] = useState<Tab>(() => (recent.length ? 'recent' : 'remote_branch')), [q, setQ] = useState(ask), [found, setFound] = useState<Source | null>(null), [err, setErr] = useState<ApiError | null>(null), [wait, setWait] = useState(false), [fetching, setFetching] = useState(false)
   const link = isLink(q)
   const seq = useRef(0)
@@ -143,16 +164,16 @@ export function SourceDialog({ value, onPick, onClose, title = 'Choose a source'
   const match = (s: Source) => link || w.every(x => `${s.label} ${s.subject} ${s.author} ${s.pr?.title ?? ''} ${s.sha ?? ''}`.toLowerCase().includes(x))
   // the newest hit comes first, but a name that is or begins with the search before all others
   const near = (s: Source) => { const n = s.label.toLowerCase(), x = q.trim().toLowerCase(); return n === x ? 0 : n.startsWith(x) ? 1 : n.includes(x) ? 2 : 3 }
-  const inTab = (t: Tab) => (t === 'all' ? [...items].sort((a, b) => near(a) - near(b) || Number(recent.includes(b.id)) - Number(recent.includes(a.id))) : t === 'recent' ? [...recent.map(id => items.find(s => s.id === id)).filter(s => !!s), ...items.filter(s => (s.kind === 'commit' || s.kind === 'tag') && !recent.includes(s.id))] : items.filter(s => s.kind === t)).filter(match)
+  const inTab = (t: Tab) => (t === 'all' ? [...items].sort((a, b) => near(a) - near(b) || Number(recent.includes(b.id)) - Number(recent.includes(a.id))) : t === 'recent' ? [...recent.map(id => items.find(s => s.id === id)).filter(s => !!s), ...items.filter(s => (s.kind === 'commit' || s.kind === 'tag') && !recent.includes(s.id))] : t === 'merged' ? merged ?? [] : items.filter(s => s.kind === t)).filter(match)
   const searching = !!w.length && !link
   useEffect(() => { setTab(t => (searching ? (t === 'recent' || t === 'remote_branch' ? 'all' : t) : t === 'all' ? (recent.length ? 'recent' : 'remote_branch') : t)) }, [searching]) // eslint-disable-line react-hooks/exhaustive-deps
   const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
     ...(searching ? [{ id: 'all' as const, label: 'Everything', icon: <Search size={14} /> }] : []),
-    { id: 'recent', label: 'Recent', icon: <History size={14} /> }, { id: 'remote_branch', label: local ? 'Remote branches' : 'Branches', icon: ICON.remote_branch }, { id: 'pr', label: 'Pull requests', icon: ICON.pr },
+    { id: 'recent', label: 'Recent', icon: <History size={14} /> }, { id: 'remote_branch', label: local ? 'Remote branches' : 'Branches', icon: ICON.remote_branch }, { id: 'pr', label: 'Pull requests', icon: ICON.pr }, ...(look ? [{ id: 'merged' as const, label: 'Merged', icon: <GitMerge size={14} /> }] : []),
     ...(local ? [{ id: 'local_branch' as const, label: 'Local branches', icon: ICON.local_branch }, { id: 'folder' as const, label: 'Folders', icon: ICON.folder }] : []),
   ]
   const pick = (s: Source) => { ui.set(u => ({ recent: [s.id, ...u.recent.filter(x => x !== s.id)].slice(0, 12) })); if (!items.some(x => x.id === s.id)) c.setQueryData(['sources'], { ...data, items: [s, ...items] }); onPick(s); onClose() }
-  const stale = data?.stale, list = inTab(tab), both = found && bothOf(found)
+  const stale = data?.stale, list = inTab(tab), both = found && (look ? lookOf(found) : bothOf(found))
   const refresh = () => { setFetching(true); api.refreshSources().then(() => c.invalidateQueries({ queryKey: ['sources'] }), fail).finally(() => setFetching(false)) }
   return (
     <Modal label={title} onClose={onClose} className="picker">
@@ -164,19 +185,19 @@ export function SourceDialog({ value, onPick, onClose, title = 'Choose a source'
       {err && <div className="note bad"><CircleAlert size={15} aria-hidden /><div><b>{err.message}</b>{err.hint && <p>{err.hint}</p>}</div></div>}
       {found && (
         <div className="found">
-          <Row s={{ ...found }} on={found.id === value} onPick={pick} onDone={onClose} />
+          <Row s={{ ...found }} on={found.id === value} look={look} onPick={pick} onDone={onClose} />
           <p>{found.warnings.map(x => <span key={x} className="note warn"><TriangleAlert size={13} />{x}</span>)}
             <Btn kind="primary" small onClick={() => pick(found)}>Use this source</Btn>
             {found.kind === 'pr' && !found.id.endsWith('#merge') && <Btn small title="The state GitHub would create by merging it now" onClick={() => pick({ ...found, id: `${found.id}#merge`, label: `${found.label} merged`, prepared: false })}>Use it merged into {found.pr?.base}</Btn>}
             {both && <small>{both.hint}.</small>}</p>
         </div>
       )}
-      <div className="tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.icon}{t.label}<i>{inTab(t.id).length}</i></button>)}</div>
+      <div className="tabs" role="tablist">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.icon}{t.label}{!(isLoading || (t.id === 'merged' && !merged)) && <i>{inTab(t.id).length}</i>}</button>)}</div>
       <div className="srclist">
         {isLoading && <Busy>Loading sources</Busy>}
         {error && <Empty title="The sources could not be loaded">{error.message}</Empty>}
-        {list.map(s => <Row key={s.id} s={s} on={s.id === value} onPick={pick} onDone={onClose} />)}
-        {data && !list.length && (tab === 'folder' || tab === 'local_branch' ? <Empty title={q ? 'Nothing matches' : 'Nothing registered yet'}>Add a MEIOU folder or git checkout of this machine.</Empty> : <Empty title={q ? 'Nothing matches here' : 'Nothing here'}>{searching && inTab('all').length ? <>But {inTab('all').length} elsewhere. <Btn small onClick={() => setTab('all')}>Show them</Btn></> : 'Paste a link to look it up on GitHub, or press Enter to ask GitHub for this name. Two versions with three dots between them are compared: abc1234...v3.0-dev.'}</Empty>)}
+        {list.map(s => <Row key={s.id} s={s} on={s.id === value} look={look} onPick={tab === 'merged' ? x => void showBoth(x).then(onClose, fail) : pick} onDone={onClose} />)}
+        {data && !list.length && (tab === 'merged' && !merged ? <Busy>Looking through the branch</Busy> : tab === 'folder' || tab === 'local_branch' ? <Empty title={q ? 'Nothing matches' : 'Nothing registered yet'}>Add a MEIOU folder or git checkout of this machine.</Empty> : <Empty title={q ? 'Nothing matches here' : 'Nothing here'}>{searching && inTab('all').length ? <>But {inTab('all').length} elsewhere. <Btn small onClick={() => setTab('all')}>Show them</Btn></> : 'Paste a link to look it up on GitHub, or press Enter to ask GitHub for this name. Two versions with three dots between them are compared: abc1234...v3.0-dev.'}</Empty>)}
       </div>
       {local && <footer><Btn small kind="ghost" icon={<FolderOpen size={14} />} onClick={() => { onClose(); ui.set({ panel: 'places' }) }}>Folders and checkouts of this machine</Btn><span>Runs from folders and local branches stay on this machine until you publish them.</span></footer>}
     </Modal>

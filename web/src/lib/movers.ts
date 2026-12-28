@@ -1,5 +1,11 @@
+import { signed, signedPct } from './format'
+
 /** The relative change, with the sign of the difference also where the first value is negative. From nothing there is none. */
 export const change = (a: number, b: number) => (a === 0 ? NaN : (b - a) / Math.abs(a))
+/** A difference of two percentages. */
+export const points = (d: number) => (Math.abs(d) >= 0.01 ? `${signed(Number(d.toFixed(Math.abs(d) < 1 ? 2 : 1)))} points` : d ? 'under 0.01 points' : '0 points')
+/** The change from a to b in the words that suit the unit: what is a percentage already changes in points, everything else in percent. */
+export const changeText = (a: number | null | undefined, b: number | null | undefined, unit?: string): string => (a == null || b == null || Number.isNaN(a) || Number.isNaN(b) ? '–' : unit === '%' ? points(b - a) : a === 0 ? signed(b - a) : signedPct(change(a, b)))
 
 export interface Mover { i: number; d: number }
 export interface Moved { up: Mover[]; down: Mover[]; /** Rows that had almost nothing in A: a large percentage of a tiny value says little. */ faint: Mover[]; faintTotal: number; /** Rows that had nothing at all in A. */ born: Mover[]; bornTotal: number; /** Value below which a base counts as almost nothing. */ limit: number; max: number }

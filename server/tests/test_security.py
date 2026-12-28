@@ -260,6 +260,7 @@ def check(r, words, asked=''):
 @pytest.mark.parametrize('who', ['visitor', 'admin', 'owner', 'visitor token', 'owner token'])
 def test_no_leaks_anywhere(leaky, who, monkeypatch):
     monkeypatch.setattr('simlab.tokens.PER_MINUTE', 10 ** 6)
+    monkeypatch.setattr('simlab.app.PER_MINUTE', 10 ** 6)
     lab, h, words = leaky
     here = lab.local()                                      # the words are good bait: this side shows them
     seen = here.get('/runs').text + here.get('/sources').text + here.get('/queue').text + here.get('/folders').text + here.get(f"/ensembles/{h['many']}").text
@@ -301,7 +302,7 @@ def test_no_leaks_anywhere(leaky, who, monkeypatch):
                     same(method, lambda x: path.replace('{id:path}', x) + q, ref, 'remote:x', None if method == 'GET' else {})
                     if q:
                         same(method, lambda x: path.replace('{id:path}', BRANCH) + '?against=' + x, ref, 'remote:x')
-            elif path in ('/knobs', '/history/climate', '/knob', '/search', '/literals', '/source', '/keys', '/patches', '/static', '/map/{name}'):
+            elif path in ('/knobs', '/history/climate', '/knob', '/search', '/literals', '/source', '/keys', '/code', '/code/explain', '/code/about', '/code/diff', '/patches', '/static', '/map/{name}'):
                 for ref in refs:
                     same(method, lambda x: path.replace('{name}', 'provinces.png') + f'?ref={x}&file=keys.txt', ref, 'remote:x')
             elif path.startswith('/changes'):

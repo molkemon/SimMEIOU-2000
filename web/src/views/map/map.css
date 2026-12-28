@@ -1,0 +1,15 @@
+/* The panels of the map. Sizes of text as on the page Code: 12.5, 13.5, 15, 18. */
+.map .panel, .map .time { --t1: 12.5px; --t2: 13.5px; font-size: 13.5px; } .map .panel h2 { font-size: 18px; } .map .panel h3 { font-size: 13.5px; } .map .panel .btn, .map .panel .chips > button, .map .panel .seg button, .map .panel .sel select { font-size: 13.5px; } .map .time .world b { font-size: 15px; }
+.panel .what { display: grid; gap: 8px; } .panel .what .cu-menu { width: 100%; height: 32px; justify-content: flex-start; font-size: 15px; font-weight: 600; } .panel .what .cu-menu svg { margin-left: auto; } .panel .what .chips { margin: 0; max-height: none; }
+.mapvals { columns: 2; column-gap: 8px; } .panel .two { gap: 8px; } .panel .two > * { flex: 1 1 0; min-width: 0; justify-content: space-between; } .panel .two > .btn { height: 28px; } .cu-pop > div > .tick { padding: 0 8px; }
+.map .panel.insp.two { width: 380px; } .insp .vals .lnk { text-decoration-color: transparent; } .insp .vals .lnk:hover, .insp .vals .lnk:focus-visible { text-decoration-color: currentColor; }
+.time .sel select { border-color: transparent; background: none; color: var(--ink2); font-size: 13.5px; } .time .sel select:hover { background: var(--hover); }
+@media (max-width: 1180px) { .map .panel.insp.two { width: 340px; } }
+.lgd .name { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; } .lgd .name b { font-weight: 600; } .lrow .gapfill { flex: 1; } .lgd .nokey { justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin: 0; } .lgd .nokey svg { vertical-align: -2px; }
+.map .panel section, .map .panel > footer { padding: 9px 13px; } .time .world b small { font-weight: 400; font-size: 12.5px; }
+/* a warning in a narrow place: one line, the button at its end */
+.uneven.small { padding: 6px 8px; margin-top: 8px; align-items: center; } .uneven.small > svg { margin: 0; } .uneven.small > div { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.map .time .world b small { display: inline; } .lgd .name .lnk { display: none; margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--ink2); } .map .noise p { white-space: nowrap; }
+@media (max-height: 800px) { .map .keynote { display: none; } .lgd .name .lnk { display: inline; } .map .panel section, .map .panel > footer { padding-top: 7px; padding-bottom: 7px; } }
+/* three buttons side by side are wider than the panel */
+.map .panel .noise.compact { flex-wrap: wrap; } .map .panel .noise .seg { max-width: 100%; }

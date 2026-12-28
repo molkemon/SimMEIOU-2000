@@ -47,6 +47,23 @@ Options of events run after the click that caused them, also those of popups: th
 reported (`warnings`, kind `skipped`). In the simulation itself it ends the run.
 Everything stays in memory until the result is written; nothing is cached on disk (starting takes about 3 seconds of a run of minutes).
 
+## Counting the work (`profile`)
+`simlab-engine profile --src DIR [--eu4 DIR] [--iters 12] [--skip N] [-o FILE]` runs a short simulation and says for every scripted effect, trigger and event how often it ran and what it did. The program
+is compiled for it (`CompileOptions::profile`): conditions are asked one by one in the order of the script, loops walk every member of their list as the game does, and every instruction knows the definition it was
+written in, also when that was pasted into another one (`Program::places`). The results are the same, the run takes a few times as long (14 iterations: 36 s); a normal run is not touched.
+```
+{"format": 1, "engine": "...", "years": 3, "kinds": ["arith", "check", "scope", "modifier", "idle", "flag", "export", "event", "other"],
+ "start": {PART}, "year": {PART}, "final": {PART}}
+PART = "POP_Census.002": {"n": 1, "defs": {"Modi_Main": [times entered, [own work by kind], [work with everything it called]]},
+                          "calls": [["Modi_Main", "Modi_Province", times, [work of these calls]]]}
+```
+- `year`: the loop of the simulation, averages of the iterations after `--skip`; `final`: Finalise, run a second time so that nothing is set up any more; `start`: everything else. A definition that is only in `start` or `final` does not belong to the yearly calculation.
+- A part is an event called by the loop, with all that it calls; `POP_StartUp.007` is the loop itself. The game starts some of these events at other times or more often than once a year: multiply by part.
+- Events are called `event:<id>`, their options and `after` belong to them. Key wrappers (`set_key` ...) count for the function that uses them.
+- `arith` changed variables, `check` conditions, `scope` changes of scope and steps of loops, `modifier` modifiers really added or removed, `idle` the same statements where nothing
+  changed (the game works then too), `flag` flags and event targets, `export` figures of the game read into
+  a variable, `event` events fired. What it costs in the game: `server/simlab/cost.py`.
+
 ## Rolls (inputs that the game rolls)
 JSON, everything optional; missing countries use the shipped defaults, then neutral values. All parts are described in `src/world/inputs.hpp`: `rulers`, `ai`, `threatened`,
 `average_autonomy`, `power_projection`, `modifiers`, `army_size`, `top_faction`, `capitals`, `opinions` and a few more.

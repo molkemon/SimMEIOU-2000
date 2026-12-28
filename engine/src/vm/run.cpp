@@ -54,7 +54,11 @@ void Machine::grow() {
     targets_.resize(static_cast<size_t>(sym_.targets.size()), NONE);
     globalTargets_.resize(static_cast<size_t>(sym_.targets.size()), NONE);
     series.resize(p_.series.size(), 0);
-    if (profile) hits.resize(p_.code.size(), 0);
+    if (profile) {
+        hits.resize(p_.code.size(), 0);
+        work.changed.resize(p_.code.size(), 0);
+        for (size_t i = work.kinds.size(); i < p_.code.size(); ++i) work.kinds.push_back(Work::kind(p_.code[i], i ? &p_.code[i - 1] : nullptr));
+    }
 }
 
 void Machine::setGlobalFlag(Id f, bool on) {
@@ -447,15 +451,16 @@ void Machine::checkWatch(int32_t pc) {
 
 // ---------------------------------------------------------------------------------------------------- the interpreter
 
-void Machine::run(int32_t entry, Ent ent, Ent from, uint32_t seed) {
+void Machine::run(int32_t entry, Ent ent, Ent from, uint32_t seed, int32_t event) {
     grow();
     fp_ = lp_ = cp_ = 0;
     top_ = 0;
     whiles_.clear();
     push(ent, -1, seed, seed, ent, from);
     calls_[static_cast<size_t>(cp_++)] = {-1, -1};
-    if (opt_.watch.empty() && !profile) exec<false>(entry);
-    else exec<true>(entry);
+    if (opt_.watch.empty() && !profile) { exec<false>(entry); return; }
+    if (profile) open(NONE, entry, event);
+    exec<true>(entry);
 }
 
 void Machine::runNested(int32_t entry, Ent ent, Ent from) {
@@ -464,8 +469,9 @@ void Machine::runNested(int32_t entry, Ent ent, Ent from) {
     push(ent, -1, 0, 0, ent, from);
     if (cp_ >= MAX_CALLS) throw Fatal("calls are nested too deeply");
     calls_[static_cast<size_t>(cp_++)] = {-1, -1};
-    if (opt_.watch.empty() && !profile) exec<false>(entry);
-    else exec<true>(entry);
+    if (opt_.watch.empty() && !profile) { exec<false>(entry); fp_ = fp; lp_ = lp; cp_ = cp; top_ = top; return; }
+    if (profile) open(NONE, entry, NONE);
+    exec<true>(entry);
     fp_ = fp; lp_ = lp; cp_ = cp; top_ = top;
 }
 
@@ -484,7 +490,7 @@ void Machine::runWhileLoading(int32_t entry, Ent ent) {
 
 void Machine::runEvent(int32_t event, Ent ent, Ent from, uint32_t seed) {
     const int32_t entry = comp_.compileEvent(event);
-    run(entry, ent, from, seed);
+    run(entry, ent, from, seed, event);
     if (!p_.events[static_cast<size_t>(event)].options.empty()) deferred_.push_back({event, ent, ent, from, seed, false});
 }
 
@@ -550,7 +556,7 @@ template <bool Slow> void Machine::exec(int32_t start) {
     };
 #define DISPATCH()                                                                                                 \
     do {                                                                                                           \
-        if constexpr (Slow) { ++stats.instructions; if (profile) ++hits[static_cast<size_t>(pc - code)]; if (!opt_.watch.empty()) checkWatch(static_cast<int32_t>(pc - code)); } \
+        if constexpr (Slow) { ++stats.instructions; if (profile) count(static_cast<int32_t>(pc - code)); if (!opt_.watch.empty()) checkWatch(static_cast<int32_t>(pc - code)); } \
         goto *labels[static_cast<size_t>(pc->op)];                                                                 \
     } while (0)
 #define CASE(n) L_##n
@@ -564,7 +570,7 @@ template <bool Slow> void Machine::exec(int32_t start) {
 #define JUMP() do { pc += pc->c; goto again; } while (0)
 again:
     {
-        if constexpr (Slow) { ++stats.instructions; if (profile) ++hits[static_cast<size_t>(pc - code)]; if (!opt_.watch.empty()) checkWatch(static_cast<int32_t>(pc - code)); }
+        if constexpr (Slow) { ++stats.instructions; if (profile) count(static_cast<int32_t>(pc - code)); if (!opt_.watch.empty()) checkWatch(static_cast<int32_t>(pc - code)); }
         switch (pc->op) {
 #endif
 #define COND(test) do { if (test) JUMP(); NEXT(); } while (0)
@@ -574,6 +580,7 @@ again:
     CASE(Call):
         if (cp_ >= MAX_CALLS) throw Fatal("calls are nested too deeply");
         calls_[static_cast<size_t>(cp_++)] = {static_cast<int32_t>(pc - code) + 1, -1};
+        if constexpr (Slow) if (profile) open(static_cast<int32_t>(pc - code), pc->a, NONE);
         pc = code + pc->a;
         DISPATCH();
     CASE(Ret): {
@@ -586,6 +593,7 @@ again:
             --fp_;
             FRAME();
         }
+        if constexpr (Slow) if (profile) close();
         if (r.ret < 0) return;
         pc = code + r.ret;
         DISPATCH();
@@ -686,8 +694,12 @@ again:
     }
     CASE(SetGlob): globals_[static_cast<size_t>(pc->a)] = 1; NEXT();
     CASE(ClrGlob): globals_[static_cast<size_t>(pc->a)] = 0; NEXT();
-    CASE(AddMod): addMod(f->ent, pc->a, pc->x); NEXT();
-    CASE(RemMod): remMod(f->ent, pc->a); NEXT();
+    CASE(AddMod): CASE(RemMod): {
+        const size_t n = Slow ? mods_[static_cast<size_t>(f->ent)].size() : 0;
+        if (pc->op == Op::AddMod) addMod(f->ent, pc->a, pc->x); else remMod(f->ent, pc->a);
+        if constexpr (Slow) if (profile && n != mods_[static_cast<size_t>(f->ent)].size()) { ++work.changed[static_cast<size_t>(pc - code)]; ++work.total[Work::Modifier]; --work.total[Work::Idle]; }
+        NEXT();
+    }
     CASE(SaveTarget): targets_[static_cast<size_t>(pc->a)] = f->ent; NEXT();
     CASE(SaveGlobalTarget): globalTargets_[static_cast<size_t>(pc->a)] = f->ent; NEXT();
 
@@ -826,13 +838,16 @@ again:
         calls_[static_cast<size_t>(cp_++)] = {static_cast<int32_t>(pc - code) + 1, index};
         push(f->ent, -1, seed, seed, f->ent, f->root);
         FRAME();
+        if constexpr (Slow) if (profile) open(static_cast<int32_t>(pc - code), entry, index);
         pc = code + entry;
         DISPATCH();
     }
     CASE(Apply): ops_.apply(pc->a, f->ent, pc->b); NEXT();
     CASE(Effect): {
         const auto here = pc - code;                 // an effect can run script of its own, which may compile more
+        const Work::Sum before = Slow ? work.total : Work::Sum{};
         effect(p_.effects[static_cast<size_t>(pc->a)], *f);
+        if constexpr (Slow) if (profile && work.total != before) for (size_t i = 0; i < before.size(); ++i) work.inside[static_cast<int32_t>(here)][i] += work.total[i] - before[i];
         code = p_.code.data();
         pc = code + here;
         NEXT();
@@ -869,6 +884,64 @@ again:
 #if SIMLAB_GOTO
 #pragma GCC diagnostic pop
 #endif
+
+// ---- profiling
+
+const char* Work::name(int kind) {
+    static const char* const names[] = {"arith", "check", "scope", "modifier", "idle", "flag", "export", "event", "other"};
+    return names[kind];
+}
+
+Work::Kind Work::kind(const Ins& i, const Ins* before) {
+    if (i.op >= Op::SetI && i.op <= Op::Sqrt)        // the A form behind a figure belongs to the export
+        return before && (before->op == Op::LdVal || before->op == Op::LdValOf || before->op == Op::LdOpinion) ? None : Arith;
+    if (i.op >= Op::JGeI && i.op <= Op::JValLt) return Check;
+    switch (i.op) {
+        case Op::LdVal: case Op::LdValOf: case Op::LdOpinion: return Export;
+        case Op::SetFlag: case Op::ClrFlag: case Op::SetFlagOf: case Op::ClrFlagOf: case Op::SetGlob: case Op::ClrGlob: case Op::SaveTarget: case Op::SaveGlobalTarget: return Flag;
+        case Op::Enter: case Op::Loop: case Op::Next: case Op::LoopCollected: case Op::PickCollected: return Scope;
+        case Op::Event: return Fire;
+        case Op::AddMod: case Op::RemMod: return Idle;
+        case Op::Random: case Op::RandomList: case Op::WhileTest: case Op::Apply: case Op::Effect: case Op::Log: return Other;
+        default: return None;
+    }
+}
+
+void Machine::count(int32_t pc) {
+    ++hits[static_cast<size_t>(pc)];
+    if (const uint8_t k = work.kinds[static_cast<size_t>(pc)]; k != Work::None) ++work.total[k];
+}
+
+void Machine::open(int32_t site, int32_t entry, int32_t event) {
+    int32_t place = p_.sites[static_cast<size_t>(entry)].in;
+    while (p_.places[static_cast<size_t>(place)].up >= 0) place = p_.places[static_cast<size_t>(place)].up;
+    if (event != NONE && work.onEvent) {
+        int32_t by = NONE;
+        for (auto o = work.open.rbegin(); o != work.open.rend() && by == NONE; ++o) by = o->event;
+        work.onEvent(event, by, true);
+    }
+    ++work.depth[p_.places[static_cast<size_t>(place)].def];
+    ++work.funcs[place].entered;
+    work.open.push_back({site, place, event, work.total});
+}
+
+void Machine::close() {
+    const Work::Open o = work.open.back();
+    work.open.pop_back();
+    Work::Func& f = work.funcs[o.place];
+    const bool outer = --work.depth[p_.places[static_cast<size_t>(o.place)].def] == 0;
+    Work::Sum* in = o.site == NONE ? nullptr : &work.inside[o.site];
+    for (size_t i = 0; i < Work::KINDS; ++i) {
+        const uint64_t n = work.total[i] - o.before[i];
+        if (outer) f.all[i] += n;
+        if (in) (*in)[i] += n;
+    }
+    if (o.event != NONE && work.onEvent) {
+        int32_t by = NONE;
+        for (auto p = work.open.rbegin(); p != work.open.rend() && by == NONE; ++p) by = p->event;
+        work.onEvent(o.event, by, false);
+    }
+}
 
 void Machine::longLoop(int32_t pc) {
     ++stats.longWhile;

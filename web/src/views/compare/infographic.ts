@@ -1,5 +1,6 @@
 import { fmt, scaled } from '../../lib/format'
-import { cssAt, palette } from '../../lib/palettes'
+import { contrast } from '../../lib/colour'
+import { cssAt } from '../../lib/palettes'
 import { encodePng } from '../../lib/pngout'
 import { NOISE, WEAK } from '../../lib/signal'
 
@@ -8,7 +9,9 @@ export interface Fact { label: string; unit?: string; a: number; b: number; p: n
 export interface Side { name: string; source: string; sha: string }
 export interface Card extends Fact { x?: number[]; ca?: number[]; cb?: number[] }
 export interface MapPart { title: string; canvas: HTMLCanvasElement; lo: string; hi: string }
-export interface Info { a: Side; b: Side; meta: string; cards: Card[]; wealth: Fact[]; income: Fact[]; prices: Fact[]; needs: Fact[]; people: Fact[]; state: Fact[]; others: Fact[]; maps: MapPart[]; changes?: { title: string; rows: { label: string; from?: string; to: string }[]; more: string } }
+/** The colours the person has chosen, for the dark theme: the picture is always dark. */
+export interface Look { a: string; b: string; lower: string; higher: string; pal: Uint8Array }
+export interface Info { look: Look; a: Side; b: Side; meta: string; cards: Card[]; wealth: Fact[]; income: Fact[]; prices: Fact[]; needs: Fact[]; people: Fact[]; state: Fact[]; others: Fact[]; maps: MapPart[]; changes?: { title: string; rows: { label: string; from?: string; to: string }[]; more: string } }
 
 export const W = 1200, SCALE = 2
 const PAD = 44, GAP = 20, COL = (W - 2 * PAD - GAP) / 2
@@ -66,7 +69,7 @@ function card(g: G, c: Card, x: number, y: number, w: number) {
   text(g, c.label, x + 14, y + 26, { size: 15, weight: 500, color: C.ink2, max: w - 28 })
   const n = text(g, u.f(c.b), x + 14, y + 62, { size: 33, weight: 600 }); if (u.unit) text(g, u.unit, x + 20 + n, y + 62, { size: 14, color: C.ink2, max: w - n - 30 })
   const d = delta(c); g.font = `600 14.5px ${SANS}`; const dw = g.measureText(d).width + 18
-  round(g, x + 14, y + 75, dw, 23, 5, tone(c)); text(g, d, x + 14 + dw / 2, y + 91.5, { size: 14.5, weight: 600, align: 'center', color: dice(c) ? C.ink : '#07110c' })
+  round(g, x + 14, y + 75, dw, 23, 5, tone(c)); text(g, d, x + 14 + dw / 2, y + 91.5, { size: 14.5, weight: 600, align: 'center', color: dice(c) ? C.ink : contrast('#07110c', tone(c)) >= 4.5 ? '#07110c' : '#ffffff' })
   text(g, `A: ${u.f(c.a)}`, x + dw + 23, y + 91.5, { size: 14, color: C.ink3, max: w - dw - 34 })
   course(g, c, x + 14, y + 112, w - 32, 32)
 }
@@ -88,17 +91,18 @@ function rows(g: G, title: string, hint: string, l: Fact[], x: number, y: number
     text(g, `${delta(f)}${f.s === WEAK ? ' ?' : ''}`, x + w - 14, Y, { size: 14.5, weight: dice(f) ? 400 : 600, align: 'right', color: dice(f) ? C.ink3 : C.ink })
   })
 }
-function map(g: G, m: MapPart, x: number, y: number, w: number, h: number) {
+function map(g: G, m: MapPart, pal: Uint8Array, x: number, y: number, w: number, h: number) {
   panel(g, x, y, w, h)
   g.save(); g.beginPath(); g.roundRect(x + 1, y + 42, w - 2, h - 43, [0, 0, 6, 6]); g.clip(); g.drawImage(m.canvas, x + 1, y + 42, w - 2, h - 43); g.restore()
   text(g, m.title, x + 16, y + 28, { size: w > 700 ? 18 : 16, weight: 600, max: w - 250 })
-  const pal = palette('purplegreen', true), k = 90, X = x + w - 16 - g.measureText('').width, hw = text(g, m.hi, X, y + 28, { size: 13, color: C.ink2, align: 'right' }), gx = X - hw - 8 - k, grad = g.createLinearGradient(gx, 0, gx + k, 0)
+  const k = 90, X = x + w - 16 - g.measureText('').width, hw = text(g, m.hi, X, y + 28, { size: 13, color: C.ink2, align: 'right' }), gx = X - hw - 8 - k, grad = g.createLinearGradient(gx, 0, gx + k, 0)
   for (let i = 0; i <= 8; i++) grad.addColorStop(i / 8, cssAt(pal, i / 8))
   g.fillStyle = grad; g.fillRect(gx, y + 18, k, 10); text(g, m.lo, gx - 8, y + 28, { size: 13, color: C.ink2, align: 'right' })
 }
 
 /** The whole picture. It is drawn twice as large as it is thought, so that it stays sharp. */
 export function paint(info: Info): HTMLCanvasElement {
+  Object.assign(C, { a: info.look.a, b: info.look.b, low: info.look.lower, high: info.look.higher })
   const c = document.createElement('canvas'), g = c.getContext('2d')!, full = W - 2 * PAD, right = PAD + COL + GAP
   const plan = (draw: boolean): number => {
     let y = 0
@@ -118,12 +122,12 @@ export function paint(info: Info): HTMLCanvasElement {
     const cw = (full - (info.cards.length - 1) * 14) / info.cards.length
     if (draw) info.cards.forEach((k, i) => card(g, k, PAD + i * (cw + 14), y, cw))
     y += CARD + GAP
-    if (info.maps[0]) { if (draw) map(g, info.maps[0], PAD, y, full, 385); y += 385 + GAP }
+    if (info.maps[0]) { if (draw) map(g, info.maps[0], info.look.pal, PAD, y, full, 385); y += 385 + GAP }
     const pair = (l: [string, string, Fact[]], r: [string, string, Fact[]]) => { const h = Math.max(height(l[2].length), height(r[2].length)); if (!l[2].length && !r[2].length) return; if (draw) { if (l[2].length) rows(g, ...l, PAD, y, COL, h); if (r[2].length) rows(g, ...r, right, y, COL, h) } y += h + GAP }
     pair(['Savings by class', '¤', info.wealth], ['Income by class', '¤', info.income])
     // prices on the left, on the right where food became dearer and how the state is doing
     const hl = height(info.prices.length), hs = height(info.state.length), hm = info.maps[1] ? Math.max(212, hl - hs - GAP) : 0, h2 = Math.max(hl, hm ? hm + GAP + hs : hs)
-    if (draw) { rows(g, 'Prices', '¤ per unit, world', info.prices, PAD, y, COL, h2); if (hm) map(g, info.maps[1], right, y, COL, h2 - hs - GAP); rows(g, 'State and economy', '', info.state, right, y + h2 - hs, COL, hs) }
+    if (draw) { rows(g, 'Prices', '¤ per unit, world', info.prices, PAD, y, COL, h2); if (hm) map(g, info.maps[1], info.look.pal, right, y, COL, h2 - hs - GAP); rows(g, 'State and economy', '', info.state, right, y + h2 - hs, COL, hs) }
     y += h2 + GAP
     pair(['Needs met', 'above 82.5 % a class grows', info.needs], ['Population', '', info.people])
     const ch = info.changes, lines = ch ? Math.ceil(ch.rows.length) : 0

@@ -48,6 +48,8 @@ export function LineChart({ x, lines, height = 200, log, format = fmt, range, on
   }, [lines, off, x0, x1, log, x, H, levels])
   const tick = useMemo(() => axis(ticks, format), [ticks, format])
   const X = (v: number) => M.l + ((v - x0) / (x1 - x0 || 1)) * W, Y = (v: number) => M.t + H - (log ? (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo) || 1) : (v - lo) / (hi - lo || 1)) * H
+  /** Run A lies wider below run B: where both are the same, both can be seen. */
+  const under = (l: Line) => l.color === 'var(--a)' && shown.some(o => o.color === 'var(--b)')
   const path = (l: Line) => { const xs = l.x ?? x; let d = '', pen = false; l.values.forEach((v, i) => { if (v == null || !Number.isFinite(v) || (log && v <= 0)) { pen = false; return } d += `${pen ? 'L' : 'M'}${X(xs[i]).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true }); return d }
   const area = (l: Line) => { const xs = l.x ?? x, b = l.band!, ok = xs.map((_, i) => i).filter(i => Number.isFinite(b.lo[i]) && Number.isFinite(b.hi[i]) && (!log || b.lo[i] > 0)); return ok.length ? `M${ok.map(i => `${X(xs[i]).toFixed(1)} ${Y(b.hi[i]).toFixed(1)}`).join('L')}L${ok.reverse().map(i => `${X(xs[i]).toFixed(1)} ${Y(b.lo[i]).toFixed(1)}`).join('L')}Z` : '' }
   const hx = cur.x != null && cur.x >= x0 && cur.x <= x1 && all.length ? all[nearest(all, cur.x)] : null, own = cur.from === id
@@ -77,7 +79,7 @@ export function LineChart({ x, lines, height = 200, log, format = fmt, range, on
               {levels?.map((l, i) => { const v = l.best ?? l.lo ?? l.hi; return v != null && <g key={l.id} className="level"><title>{l.title ?? l.label}</title>{l.lo != null && l.hi != null && <rect x={M.l} width={W} y={Y(l.hi)} height={Math.max(1, Y(l.lo) - Y(l.hi))} />}<line x1={M.l} x2={M.l + W} y1={Y(v)} y2={Y(v)} /><text x={M.l + W - 4} y={Y(v) - 4 - (i % 2) * 12} textAnchor="end">{l.label}</text></g> })}
               {mark != null && mark >= x0 && mark <= x1 && <line className="mark" x1={X(mark)} x2={X(mark)} y1={M.t} y2={M.t + H} />}
               {shown.map(l => l.band && <path key={`${l.id}~`} d={area(l)} fill={l.color} opacity={lead && lead !== key(l) ? 0.04 : 0.16} />)}
-              {shown.map(l => <path key={l.id} d={path(l)} fill="none" stroke={l.color} strokeWidth={(lead === key(l) ? 1 : 0) + (l.thin ? 1.5 : 2)} strokeDasharray={dashes(l)} strokeLinejoin="round" strokeLinecap={l.dash ? 'butt' : 'round'} opacity={lead && lead !== key(l) ? 0.22 : 1} />)}
+              {shown.map(l => <path key={l.id} d={path(l)} fill="none" stroke={l.color} strokeWidth={(lead === key(l) ? 1 : 0) + (l.thin ? 1.5 : under(l) ? 5 : 2)} strokeDasharray={dashes(l)} strokeLinejoin="round" strokeLinecap={l.dash ? 'butt' : 'round'} opacity={lead && lead !== key(l) ? 0.22 : 1} />)}
               {hx != null && <><line className="cross" x1={X(hx)} x2={X(hx)} y1={M.t} y2={M.t + H} />{rows.map(r => <circle key={r.l.id} cx={X(hx)} cy={Y(r.v!)} r={4} fill={r.l.color} className="ring" />)}</>}
             </g>
             {drag && Math.abs(X(drag[1]) - X(drag[0])) > 3 && <rect className="brush" x={X(Math.min(...drag))} y={M.t} width={Math.abs(X(drag[1]) - X(drag[0]))} height={H} />}

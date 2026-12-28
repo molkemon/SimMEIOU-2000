@@ -13,6 +13,10 @@ Scopes: `province` (id), `country` (tag index), `world`, plus aggregates `area r
 | GET /literals?ref=&q=&file=&def=&limit=&offset= | {total, items:[Literal]} every number in reachable script |
 | GET /source?ref=&file=&from=&to= | {lines:[string], from} (script viewer next to a literal) |
 | GET /keys?ref= | [{key, code, scopes:[...], group, label?, description?}] |
+| GET /code?ref= | everything the page Code shows: {systems, sets, year, build, classes, files, items, keys, calls, touch, via, checks, moved, cost, blob?}; `via`: who hands a key's name to a shared function that writes it, `cost.items[n].by`: ms a year per caller, `blob`: the folder on GitHub; rows are lists, their order stands in `web/src/lib/code.ts` (`RawCode`). Made on the first request of a version (10 s) |
+| GET /code/diff?ref=&against= | {changed: [{name, kind, numbers, same, lines: [[' ', '+', '-' or '…', text]]}], new, gone, keys: {new, gone}}: what a version does differently. numbers: only numbers changed; same: it reads the same in words, then `raw` has the changed lines of the script. cut: lines left out. other: {folder: [files]} that changed and hold no functions |
+| GET /code/about?ref=&name= | a key or a function in a few lines: meaning, scope, who writes, reads and calls it, formulas as text. For command line and agents |
+| GET /code/explain?ref=&name=&kind=&args= | {item, args, calls, sections, about?, file, from, to, script}: one function as sentences and formulas (`server/simlab/explain.py`). about: when an event comes. What has no words stands there as raw script, nothing is left out |
 | GET /static?ref= | {provinces:[{id,name,area,region,superregion,continent,trade_node,terrain,owner,culture,religion,sea,wasteland,x,y,lat,lon,km2}], countries:[{tag,name,color,capital}], groups:{...}} |
 | GET /map/provinces.png?ref= | 5632x2304, province id = R*65536+G*256+B |
 | POST /runs RunSpec | Run |

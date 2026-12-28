@@ -22,7 +22,7 @@ It shows whether the game and git were found, and lists MEIOU copies on your PC.
 3. Under *How sure do you need to be?* choose **Solid**. That makes four runs with different dice.
 4. Give it a name, for example "as it is", and press **Queue 4 runs**.
 
-The box at the top shows how long it takes. On a PC with 16 threads four runs of 350 iterations take two to three minutes. You can watch: open **Runs** and click your run.
+The hourglass at the top shows how long it takes. On a PC with 16 threads four runs of 350 iterations take two to three minutes. You can watch: open **Runs** and click your run.
 
 ## 4. Your second run: change something
 1. Back in **Build**, search for `wheat yield`.
@@ -33,13 +33,13 @@ The box at the top shows how long it takes. On a PC with 16 threads four runs of
 
 ## 5. What did it do?
 When the second run is done, a message offers **Compare with "as it is"**. (Or put the first run into slot **A** and the second into slot **B** at the top, then open **Compare**.) Food got cheaper, and the word *clear* says that this is not luck.
-Click *Food price*, then *Open on the map*. That is the whole idea.
+Click *Food* under *Prices*, then *Open on the map*. That is the whole idea.
 
 ![Two runs side by side](images/compare.webp)
 
 ## Good to know
-- `Ctrl K` finds everything: provinces, countries, values, runs. `?` shows all keys.
-- The address of the page holds the whole view. The link button at the top copies it, and whoever can open your SimMEIOU sees exactly the same. It tells you if others cannot.
+- `Ctrl K` finds everything: provinces, countries, values, runs, and the pages of this help. Type *noise* or *colour blindness* and the explanation opens. `?` shows all keys.
+- The address of the page holds the whole view. *Copy a link to this view* in the menu at the top right (or `L`) copies it, and whoever can open your SimMEIOU sees exactly the same. It tells you if others cannot.
 - Nothing is lost when you close the browser. Runs that were still going start again next time.
 
 Next: [Changing numbers](Changing-numbers.md) or [Reading the map](Reading-the-map.md).

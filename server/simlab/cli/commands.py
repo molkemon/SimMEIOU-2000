@@ -161,6 +161,10 @@ def keys_search(lab, a):
     return lab.api.get('/search', ref=lab.ref(a.source), q=' '.join(a.query), kinds='keys', limit=a.limit)['keys']
 
 
+def code(lab, a):
+    return lab.api.get('/code/about', ref=lab.ref(a.source), name=a.name)
+
+
 def patches(lab, a):
     return {'items': lab.api.get('/patches', ref=lab.ref(a.source))}
 
@@ -589,6 +593,9 @@ def parser():
     p.add_argument('query', nargs='+')
     source_option(p)
     limit(p)
+    p = add('code', code, 'what a key or function of the script means and does: formulas, who writes, reads and calls it', 'code Prov_DoLoy -s v3.0-dev\ncode SF_Wealth -s v3.0-dev')
+    p.add_argument('name', help='name of a key, effect, trigger, event or decision')
+    source_option(p)
     source_option(add('patches', patches, 'list our fixes for the script', 'patches -s v3.0-dev'))
     p = add('run', run, 'simulate a version, with changed numbers if wanted', 'run v3.0-dev --seeds 4 --name base --wait\nrun v3.0-dev --seeds 4 --name "village food" --set needs.direct_food_SF=0.95 --wait\nrun --like base --scale urban.all.out=1.1 --name shops\nrun "#224" --seeds 4 --iters 100 --wait 600')
     run_like(p)

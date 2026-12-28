@@ -1,0 +1,14 @@
+/* Sizes of text as on the page Code: 12.5, 13.5, 15, 18. */
+.runs { --t1: 12.5px; --t2: 13.5px; font-size: 13.5px; } .runs .btn, .runs .seg button, .runs .sum, .runs h3, .runs figcaption b, .runs .legend button { font-size: 13.5px; } .runs .badge { font-size: 12.5px; } .runs .title, .runs h2 { font-size: 18px; }
+.bar2 .search { flex: 1; min-width: 0; height: 28px; } .bar2 .row { flex-wrap: nowrap; } .bar2 .gapfill { flex: 1; } .marks .last { margin-left: auto; }
+.run .origin { display: flex; } .run .origin span { white-space: pre; } .run .origin span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .run .origin span:last-child { flex: 0 0 auto; max-width: calc(100% - 70px); overflow: hidden; text-overflow: ellipsis; }
+.run .ab button { border-color: transparent; background: none; color: var(--ink3); } .run .ab button:hover, .run .ab button:focus-visible { border-color: var(--line2); color: var(--ink); } .run .ab button.a { background: var(--a); color: var(--on-ab); } .run .ab button.b { background: var(--b); color: var(--on-ab); }
+.markbar { flex: none; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-top: 1px solid var(--line2); background: var(--raised); } .markbar > p { flex: 1; min-width: 0; } .runs.wide > .markbar { justify-content: flex-start; } .runs.wide > .markbar > p { flex: 0 1 auto; }
+.surely { user-select: none; display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; } .surely .row { flex-wrap: nowrap; } .detail > .surely { padding: 8px 12px; border-radius: 4px; background: var(--bad-wash); } .markbar .surely { width: 100%; }
+.runs.wide .bar2 .search { flex: 0 1 320px; min-width: 240px; } @media (min-width: 2400px) { .detail { max-width: 2100px; } }
+.tick .box.part { background: var(--brass-wash); border-color: var(--brass); color: var(--brass) !important; } .marking .run, .marking .dgrid { user-select: none; }
+/* a narrow list keeps the symbols and lets the words go */
+@media (max-width: 1180px) and (min-width: 861px) { .runs:not(.wide) .bar2 .row > .btn:not(.last) > span { display: none; } .runs:not(.wide) .bar2 .row:not(.marks) > .btn { width: 28px; padding: 0; } .runs:not(.wide) .marks { gap: 2px; } .runs:not(.wide) .marks .btn { padding: 0 6px; } }
+.bar2 .cu-tabs { height: 28px; margin-right: 8px; } .bar2 .cu-tabs button { padding: 0 8px; } .bar2 .cu-tabs button:first-child { margin-left: -8px; } .bar2 .cu-tabs [aria-selected='true']::after { left: 8px; right: 8px; }
+.runs.wide .bar2 { gap: 12px; } .runs.wide .bar2 .row { display: contents; } .runs.wide .bar2 .gapfill { order: 8; } .runs.wide .bar2 .helplink { order: 9; } .runs.wide .bar2 .marks { display: flex; }
+.runs .ab button { font-size: 12.5px; } .runs .run .ab button:not(.a, .b) { color: var(--ink2); } .runs .note, .runs .note .lnk { font-size: 13.5px; }

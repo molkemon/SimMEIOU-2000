@@ -16,9 +16,9 @@ export function store<T extends object>(init: T, persist?: { key: string; pick: 
   }
 }
 
-export type Panel = 'none' | 'palette' | 'help' | 'queue' | 'setup' | 'places' | 'tokens' | 'wiki' | 'source'
+export type Panel = 'none' | 'palette' | 'help' | 'queue' | 'setup' | 'places' | 'tokens' | 'wiki' | 'source' | 'colours'
 export const ui = store(
-  { theme: 'dark' as 'dark' | 'light', panel: 'none' as Panel, /** What the source dialog looks up when it opens. */ ask: '', notify: false, /** The start without git was chosen once, do not ask again. */ noGit: false, borders: true, labels: true, minimap: true, relief: true, side: true, recent: [] as string[], /** Own runs that failed and were not looked at yet. */ failed: [] as string[], presets: [] as { label: string; expr: string }[] },
+  { theme: 'dark' as 'dark' | 'light', panel: 'none' as Panel, /** What the source dialog looks up when it opens. */ ask: '', notify: false, /** The start without git was chosen once, do not ask again. */ noGit: false, /** The line that says what this site is was closed. */ met: false, borders: true, labels: true, minimap: true, relief: true, side: true, recent: [] as string[], /** Own runs that failed and were not looked at yet. */ failed: [] as string[], presets: [] as { label: string; expr: string }[] },
   { key: 'simmeiou-ui', pick: ({ panel: _, ask: __, ...s }) => s },
 )
 /** down: the server has not answered for a few seconds. */

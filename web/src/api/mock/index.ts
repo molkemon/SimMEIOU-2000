@@ -241,6 +241,7 @@ export async function createMock(mode: string): Promise<Api> {
       const l = (q ?? '').toLowerCase()
       return { items: (await allSources()).filter(s => (!kind || s.kind === kind) && (!l || `${s.label} ${s.subject} ${s.author}`.toLowerCase().includes(l))), repos, folders: clone(folders), stale: mode === 'stale' ? { since: at(7), error: 'Could not resolve host: github.com' } : null }
     },
+    async lookSource(id) { const s = (await allSources()).find(x => x.id === id || `commit:${x.sha}` === id); if (!s) throw new ApiError('unknown source', 404); return s },
     async resolveSource(input) {
       await wait(450)
       const s = input.trim(), all = await allSources(), pr = s.match(/(?:\/pull\/|#)(\d+)/), c = s.match(/(?:\/commit\/|\.\.\.|^)([0-9a-f]{7,40})$/i)
@@ -293,6 +294,9 @@ export async function createMock(mode: string): Promise<Api> {
       return { total: hit.length, items: hit.slice(o.offset, o.offset + o.limit) }
     },
     async source(_r, file, from, to) { const t = ((await real) ? await (await fetch(`/mock-data/src/${file}`)).text() : await load<string>(`src/${file}`)).split('\n'), a = Math.max(1, from); return { from: a, lines: t.slice(a - 1, to) } },
+    async code() { return (await import('./code')).code },
+    async codeDiff() { return (await import('./code')).diff },
+    async explain(_ref, name) { return (await import('./code')).explain(name) },
     async keys() { return load<KeyInfo[]>('keys.json') },
     async staticData() { return statics() },
     mapUrl: (_r, f) => (isReal ? `/mock-data/map/${f}` : f === 'provinces.png' ? mapBlob : 'data:,'),

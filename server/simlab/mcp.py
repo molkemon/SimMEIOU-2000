@@ -64,6 +64,7 @@ TOOLS = {
     'find_source': tool('Find a version of MEIOU to simulate. With text: the one it means. Without: the newest branches, pull requests and commits.', text=SOURCE, limit={**I, 'minimum': 1, 'maximum': 50}),
     'search': tool('Find what can be changed (knobs, single numbers of the script) and what can be read (keys) by words, in one version. Without words: the groups of knobs.', ('source',), source=SOURCE,
                    query={**S, 'description': 'a few words, for example: peasant food'}, kinds={'type': 'array', 'items': {'type': 'string', 'enum': ['knobs', 'keys', 'numbers']}}, limit={**I, 'minimum': 1, 'maximum': 50}),
+    'code': tool('What a key or function of the MEIOU script means and does: plain words, scope, who writes, reads and calls it, its calculation as formulas. Quicker than reading the script.', ('source', 'name'), source=SOURCE, name={**S, 'description': 'name of a key, effect, trigger, event or decision, for example SF_Wealth or Prov_DoLoy; `search` finds keys by words'}),
     'knob': tool('Everything about one knob: meaning, range, history of its value, the script lines it changes.', ('source', 'id'), source=SOURCE, id=S),
     'simulate': tool('Queue a simulation of a version, with changed numbers if wanted, and wait a while for it. The same run is never calculated twice.', writes=True, source=SOURCE,
                      like={**S, 'description': 'take over version and settings of this run (id or name) and change only what is given here'}, name={**S, 'description': 'says what was changed; other tools accept it'},
@@ -144,6 +145,8 @@ def call(lab, folder, name, a):
         if not a.get('query'):
             r.pop('knobs', None)
         return r
+    if name == 'code':
+        return get('/code/about', ref=lab.ref(a['source']), name=a['name'])
     if name == 'knob':
         k = get('/knob', ref=lab.ref(a['source']), id=a['id'])
         return {**k, 'history': (k.get('history') or [])[:6], 'targets': k['targets'][:8]}

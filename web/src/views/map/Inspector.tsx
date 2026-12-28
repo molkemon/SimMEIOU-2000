@@ -2,22 +2,23 @@ import { ChartLine, Crosshair, Factory, Table2, Waves, X } from 'lucide-react'
 import { useMemo } from 'react'
 import type { KeyInfo, Scope } from '../../api/types'
 import { parse, tryParse } from '../../lib/expr'
-import { full, scaled, signed, signedPct } from '../../lib/format'
+import { full, scaled } from '../../lib/format'
 import { SAVINGS, INCOME, needs } from '../../lib/keys'
-import { change } from '../../lib/movers'
-import { seriesColor } from '../../lib/palettes'
+import { changeText } from '../../lib/movers'
+import { lengths } from '../../lib/lengths'
 import type { View } from '../../map/values'
 import { type Ctx, outcome, type Sides, useColumnVersion, usePairs, type World } from '../../state/data'
 import { useSignals } from '../../state/ensemble'
 import { useSeries } from '../../state/series'
 import { CLEAR, NOISE, SIGNAL_HINT, SIGNAL_WORD, UNKNOWN } from '../../lib/signal'
-import { isDark } from '../../state/store'
+import { useLines } from '../../state/colours'
 import { useHistoryMetrics, useHistorySources, useLevels, useRunHistory, years } from '../../state/history'
 import { go } from '../../state/router'
 import { Btn, cx } from '../../ui/base'
 import { Cite, Range, VerdictMark } from '../../ui/Cite'
 import { type Line, LineChart } from '../../ui/Chart'
 import { KeepCourse } from '../../ui/Keep'
+import { LengthNote } from '../../ui/Lengths'
 import { Mark } from '../../ui/Noise'
 import { flyTo } from '../../ui/Palette'
 
@@ -46,23 +47,23 @@ const Dot = ({ s }: { s?: number }) => <span className={cx('sdot', SIGNAL_WORD[s
 /** The provinces of a place as a filter. */
 const filterOf = (p: Pick) => (p.kind === 'province' ? `id = ${p.id}` : p.kind === 'country' ? `owner = ${p.id}` : `${p.kind} = "${p.name}"`)
 export function Inspector({ world, picks, view, expr, title, unit, sides, iter, ctx, keys, onDrop, onClear, onFly, onValue, onIter, onChart, onTable }: Props) {
-  const one = picks.length === 1 ? picks[0] : null, scope = picks[0].kind as Scope, dark = isDark(), sea = !!one?.sea, same = picks.every(p => p.kind === scope), ids = same && !sea ? picks.slice(0, 8).map(p => p.id) : [], course = view?.category ? '' : expr
+  const one = picks.length === 1 ? picks[0] : null, scope = picks[0].kind as Scope, look = useLines(), sea = !!one?.sea, same = picks.every(p => p.kind === scope), ids = same && !sea ? picks.slice(0, 8).map(p => p.id) : [], course = view?.category ? '' : expr
   const [sa, sb] = useSeries([{ side: sides.a, scope, ids, expr: course }, { side: sides.b, scope, ids, expr: course }], keys, world)
   const facts = useMemo(() => FACTS.filter(([, e]) => needs(e).every(k => keys.has(k))), [keys])
   const rows = world.rows(picks[0].kind as never), fctx = useMemo<Ctx>(() => ({ ...ctx, rows, agg: null }), [ctx, rows])
   const judging = !!one && !sea && !!sides.b, order = judging ? [...new Set([...(tryParse(course).node ? [course] : []), ...facts.map(f => f[1])])] : [], judged = useSignals(order, judging ? fctx : null)
-  const vals = usePairs(one && !sea ? facts.map(f => f[1]) : [], one && !sea ? fctx : null), at = rows.index.get(picks[0].id) ?? -1, cmp = !!sides.b
-  const sigOf = (e: string) => judged.of[order.indexOf(e)]?.[at], now = sigOf(course)
+  const vals = usePairs(one && !sea ? facts.map(f => f[1]) : [], one && !sea ? fctx : null), at = rows.index.get(picks[0].id) ?? -1, cmp = !!sides.b, /** The two runs stand at different iterations. */ gap = !!lengths(sides.a?.run, sides.b?.run, iter)?.uneven
+  const sigOf = (e: string) => judged.of[order.indexOf(e)]?.[at], now = sigOf(course), told = facts.some(f => { const s = sigOf(f[1]); return s != null && s !== UNKNOWN })
   const lines = useMemo(() => {
     const l: Line[] = []
     ids.forEach((id, i) => {
-      const n = picks[i].name, va = sa.byId.get(id), vb = sb.byId.get(id), color = seriesColor(i, dark)
+      const n = picks[i].name, va = sa.byId.get(id), vb = sb.byId.get(id), color = look.color(i)
       if (va) l.push({ id: `a${id}`, name: one ? 'A' : n, color: one ? 'var(--a)' : color, values: [...va], x: sa.x, band: sa.bands?.get(id) })
       if (vb) l.push({ id: `b${id}`, name: one ? 'B' : `${n}, B`, color: one ? 'var(--b)' : color, values: [...vb], x: sb.x, dash: !one, band: one ? sb.bands?.get(id) : undefined })
     })
     return l
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sa, sb, dark, picks])
+  }, [sa, sb, look, picks])
   const metrics = useHistoryMetrics(), sources = useHistorySources(), hist = useRunHistory(metrics?.length ? sides.a?.run : undefined).data
   const past = useMemo(() => (one && hist ? hist.rows.filter(r => r.place_type === one.kind && String(r.place) === String(one.id)).sort((a, b) => Number(a.verdict === 'not_comparable') - Number(b.verdict === 'not_comparable') || a.metric.localeCompare(b.metric) || a.year - b.year) : []), [one, hist])
   const levels = useLevels(past, metrics, expr)
@@ -83,7 +84,7 @@ export function Inspector({ world, picks, view, expr, title, unit, sides, iter, 
     ['Size', `${full(prov.km2, 0)} km²`], ['Position', prov.lat == null ? '' : `${Math.abs(prov.lat).toFixed(1)}° ${prov.lat < 0 ? 'S' : 'N'}, ${Math.abs(prov.lon!).toFixed(1)}° ${prov.lon! < 0 ? 'W' : 'E'}`],
   ] : []
   return (
-    <aside className="panel insp" aria-label="Selection">
+    <aside className={cx('panel insp', cmp && 'two')} aria-label="Selection">
       <header>
         <div><h2>{one ? one.name : `${picks.length} selected`}</h2><small>{one ? `${one.sub}${prov ? ` · ${prov.id}` : ''}` : same ? '' : 'Different kinds'}</small></div>
         <Btn small kind="ghost" aria-label="Fly there" title="Fly there (F)" icon={<Crosshair size={15} />} onClick={onFly} />
@@ -96,22 +97,23 @@ export function Inspector({ world, picks, view, expr, title, unit, sides, iter, 
             const v = valueOf(p)
             return (
               <tr key={`${p.kind}${p.id}`}>
-                <th>{!one && <button type="button" className="drop" aria-label={`Remove ${p.name}`} title="Remove" onClick={() => onDrop(p)}><i className="dot" style={{ background: i < 8 ? seriesColor(i, dark) : 'var(--line2)' }} /><X size={11} /></button>}{one ? 'Now' : p.name}</th>
-                {v?.c != null ? <td colSpan={cmp ? 3 : 1}>{v.c}</td> : <><td>{v?.wait && v.a == null ? '…' : full(v?.a)}</td>{cmp && <><td>{full(v?.b)}</td><td className="d">{v?.a != null && v.b != null ? signedPct(change(v.a, v.b)) : '–'}</td></>}</>}
+                <th>{!one && <button type="button" className="drop" aria-label={`Remove ${p.name}`} title="Remove" onClick={() => onDrop(p)}><i className="dot" style={{ background: i < 8 ? look.color(i) : 'var(--line2)' }} /><X size={11} /></button>}{!one ? p.name : gap ? 'Value' : iter == null || !sides.a || sides.a.run.save ? 'Now' : `At ${Math.min(iter, sides.a.run.iter)}`}</th>
+                {v?.c != null ? <td colSpan={cmp ? 3 : 1}>{v.c}</td> : <><td>{v?.wait && v.a == null ? '…' : full(v?.a)}</td>{cmp && <><td>{full(v?.b)}</td><td className="d">{v?.a != null && v.b != null ? changeText(v.a, v.b, unit) : '–'}</td></>}</>}
               </tr>
             )
           })}</tbody>
         </table>
+        <LengthNote small a={sides.a?.run} b={sides.b?.run} iter={iter} onIter={onIter} />
         {picks.length > 40 && <small>and {picks.length - 40} more</small>}
         {judging && course && now != null && <p className="real"><Mark s={now} /><span>{now === NOISE ? 'The dice do as much by themselves. More seeds can tell more.' : now === UNKNOWN ? judged.text : now === CLEAR ? 'More than the dice can do.' : 'Perhaps real. More seeds can tell.'}</span></p>}
       </section>}
-      {lines.length > 0 && <section><LineChart x={sa.x} lines={lines} height={150} legend={!one || cmp} label={`${title} over the iterations`} mark={iter} onPick={onIter} levels={levels} title="Course" /></section>}
+      {lines.length > 0 && <section><LineChart x={sa.x} lines={lines} height={150} legend={!one || cmp} label={`${title} over the iterations`} mark={iter} onPick={onIter} levels={levels} title="Over time" /></section>}
       {sa.error && !sea && !view?.category && (tryParse(course).node ? <KeepCourse expr={course} side={sides.a} /> : <p className="hintline">{sa.error}</p>)}
       {one && !sea && facts.length > 0 && at >= 0 && (
         <section><h3>At a glance</h3>
           <table className="vals"><tbody>{facts.map(([n, e, u], i) => {
             const a = vals[i]?.a.values?.[at], b = vals[i]?.b?.values?.[at], s = sigOf(e), k = scaled([a, b], u)
-            return <tr key={e} className={cx(e === expr && 'on', s === NOISE && 'faint')}><th><button type="button" className="lnk" title={`Show on the map: ${e}`} onClick={() => onValue(e)}>{n}</button>{k.unit && <small> {k.unit}</small>}</th><td>{k.f(a)}</td>{cmp && <><td>{k.f(b)}</td><td className="d">{a != null && b != null ? (a ? signedPct(change(a, b)) : signed(b - a)) : '–'}</td><td className="sd"><Dot s={s} /></td></>}</tr>
+            return <tr key={e} className={cx(e === expr && 'on', s === NOISE && 'faint')}><th><button type="button" className="lnk" title={`Show on the map: ${e}`} onClick={() => onValue(e)}>{n}</button>{k.unit && <small>&nbsp;{k.unit}</small>}</th><td>{k.f(a)}</td>{cmp && <><td>{k.f(b)}</td><td className="d">{changeText(a, b, u)}</td>{told && <td className="sd"><Dot s={s} /></td>}</>}</tr>
           })}</tbody></table>
         </section>
       )}

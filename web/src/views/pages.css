@@ -1,0 +1,55 @@
+/* Build, Tables, Compare, History, Check & export. The same four sizes of text as the page Code: small and script, everything, headings of parts, titles. Brass only for what is chosen, a frame only around what can be pressed or filled in. */
+:is(.build, .tables, .compare, .history, .output) { --t1: 12.5px; --t2: 13.5px; --t3: 15px; --t4: 18px; font-size: var(--t2); }
+:is(.build, .tables, .compare, .history, .output) :is(small, kbd, code, .badge, .tabs i, .hintline, text.tick, thead th) { font-size: var(--t1); }
+:is(.build, .tables, .compare, .history, .output) :is(.btn, .seg button, .sel select, input, textarea, .note, .khist, .f, .f > *, .f .lnk, .when, .hkeys, .cite, .gh th, .ghead button, .more2 > summary, .tabs button, .srcfield .go, .legend button) { font-size: var(--t2); }
+:is(.build, .tables, .compare, .history, .output) :is(.khist code, .f small, .f > small, .f > .hintline, .cite.short, .gh small) { font-size: var(--t1) !important; }
+:is(.build, .tables, .compare, .history, .output) h2 { font-size: var(--t4); } :is(.build, .tables, .compare, .history, .output) h3 { font-size: var(--t3); }
+
+:is(.build .bbar, .tables, .compare, .history, .sdiff) :is(.search, .keyin .wrap) { height: 28px; } .chooseb :is(.search input, .t b, .seg button, .lead) { font-size: 13.5px; } .chooseb h2 { font-size: 18px; } .pickb { background: var(--panel); } .chooseb { max-width: 100%; }
+.nothing { display: grid; gap: 6px; padding: 16px; color: var(--ink2); max-width: 76ch; } .nothing > p:first-child { color: var(--ink); } .runmenu .nothing { padding: 8px; }
+
+/* build */
+.build .bbar .search { margin-left: 0; } .build .bbar .sel { margin-left: auto; }
+.build .knobrow .r, .build .knobhead { grid-template-columns: minmax(180px, 760px) 44px minmax(110px, 420px) 72px 100px 26px; } .build .past .knobrow .r, .build .past .knobhead { grid-template-columns: minmax(180px, 660px) 44px 108px minmax(90px, 420px) 72px 100px 26px; }
+.build .knobrow .name .more { display: none; } @media (min-width: 2400px) { .build .knobrow .name .more { display: inline; } .build .knobrow .r, .build .knobhead { grid-template-columns: minmax(180px, 1160px) 44px minmax(110px, 420px) 72px 100px 26px; } }
+.build .knobhead { font-size: var(--t1); padding-left: 8px; } .build .knobhead span:first-child { padding-left: 25px; } .build .knobhead span:nth-child(5):not(.n) { text-align: left; } .build .knobhead .n { text-align: right; }
+.build .knobrow .name small { white-space: normal; } .build .knobrow .name svg { align-self: flex-start; margin-top: 2px; }
+.build .knobrow.open .name small:not(.vs) { display: none; } .build .khist td:last-child { white-space: normal; vertical-align: top; } .build .khist td { vertical-align: top; }
+.build .unit button { border-color: transparent !important; background: none; } .build .unit button svg { opacity: .75; } .build .unit button:is(:hover, :focus-visible):not(:disabled) { border-color: var(--line2) !important; background: var(--hover); } .build .unit button:is(:hover, :focus-visible) svg { opacity: 1; }
+.build .alone { padding: 10px 16px; } .build .tray .row .seg { flex: 1; } .build .ends { justify-content: space-between; } .build .ends .lnk { color: var(--ink2); }
+@media (max-width: 1700px) { .build .knobrow .r, .build .knobhead { grid-template-columns: minmax(180px, 1fr) 40px 140px 72px 84px 26px; } .build .past .knobrow .r, .build .past .knobhead { grid-template-columns: minmax(180px, 1fr) 40px 108px 110px 72px 84px 26px; } }
+@media (max-width: 1180px) { .build .knobrow .r, .build .past .knobrow .r { grid-template-columns: minmax(150px, 1fr) 110px 72px 84px 26px; } }
+
+/* tables */
+.tabbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 42px; padding: 0 14px; border-bottom: 1px solid var(--line); } .tabbar > * { flex: none; } .tabbar > .tabs { border: 0; align-self: stretch; margin-right: 8px; overflow-x: auto; } .tabbar .keyin { flex: 1 1 260px; max-width: 520px; } .tabbar .keyin .wrap { height: 28px; } .tabbar .keyin .wrap > svg { display: none; } .tabbar .cnt { min-width: 0; margin-left: auto; } .tables .late { padding: 6px 14px; } .tables .dgrid { border-top: 0; } .tables > .nm { padding-top: 8px; }
+@media (max-width: 1740px) { .tabbar { padding-bottom: 7px; row-gap: 7px; } .tabbar > .tabs { flex: 0 0 calc(100% + 28px); margin: 0 -14px; padding: 0 14px; border-bottom: 1px solid var(--line); } }
+.noisepop .noise { padding: 0 8px 12px; gap: 8px; border-bottom: 1px solid var(--line); } .noisepop .colpick { padding: 6px 8px; }
+
+/* compare */
+@media (min-width: 2400px) { .compare { grid-template-columns: minmax(0, 1000px) minmax(0, 1fr); } .compare .mv2 { grid-template-columns: repeat(2, minmax(0, 720px)); gap: 14px 60px; } }
+.compare .look > .row { flex-wrap: nowrap; } .compare .look > .row + .row { flex-wrap: wrap; } .chooseb > .row > h2 { flex: 1; min-width: 0; } .compare .vals.big :is(th, td) { padding-top: 5px; padding-bottom: 5px; } .compare .gh th { padding-top: 12px !important; padding-bottom: 3px !important; } .compare .setdiff thead th { padding-top: 0; } .compare section > .row > h2 { margin-right: auto; } .compare .tools2 { margin-left: 0; } .compare .row > .lnk { margin-right: auto; } .compare .row:has(> .lnk) > h2 { margin-right: 4px; }
+.compare .look .noise { display: flex; grid-template-columns: none; } .compare .openmap { margin-left: auto; } .compare .wvals.unjudged td:last-child { text-align: right; padding-left: 10px; } .compare .wvals.unjudged thead th:last-child { text-align: right; } .compare .wvals thead .btn { height: 20px; margin-left: 8px; padding: 0 6px; font-size: var(--t1); font-weight: 400; vertical-align: -3px; } .compare .wvals thead .btn svg { width: 12px; }
+@media (max-width: 1500px) { .compare .openmap { width: 26px; padding: 0; } .compare .openmap span { display: none; } }
+
+/* history */
+.history { grid-template-columns: 220px minmax(0, 1fr); } .history.chosen { grid-template-columns: 220px minmax(0, 1fr) 330px; } .history nav h3 { font-size: var(--t2); } .history nav .none { color: var(--ink3); } .history nav button { padding-top: 5px; padding-bottom: 5px; }
+.history .tabbar { flex-wrap: nowrap; padding-bottom: 0; } .history .tabbar > .tabs { flex: none; margin: 0 8px 0 0; padding: 0; border: 0; } .history .tabbar .search { flex: 1 1 200px; max-width: 420px; min-width: 100px; } .history .hhead { gap: 4px; padding: 8px 16px; } .history .hsum { gap: 4px; } .hbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; } .hbar .stack { flex: 0 1 320px; min-width: 160px; } .history .hkey { width: auto; max-width: 420px; padding: 6px 12px 8px; } .history .hkey p { gap: 16px; }
+@media (max-width: 1180px) { .history { grid-template-columns: minmax(0, 1fr); } .history.chosen { grid-template-columns: minmax(0, 1fr) 280px; } } @media (max-width: 860px) { .history.chosen { grid-template-columns: minmax(0, 1fr); } }
+
+/* check & export */
+.output > div > .row > h2 { flex: 1; min-width: 0; } .output .checks .known { background: none; } .output .checks .because { display: block; white-space: normal; color: var(--ink2); }
+.output > div { gap: 12px; } .output .checks button { padding-top: 4px; padding-bottom: 4px; min-height: 29px; } .output .note { padding: 0; } .output > div > section + section { margin-top: 4px; } .output .checks .x, .output .checkhead, .output .checks b small { font-size: var(--t1); }
+@media (min-width: 2400px) { .output { grid-template-columns: minmax(0, 1100px) minmax(0, 760px); justify-content: start; } }
+
+/* a phone: one column that scrolls as a whole, the names on a line of their own, no number out of sight */
+@media (max-width: 860px) {
+  .chooseb { width: min(420px, 100vw - 32px); }
+  .build { grid-template-rows: minmax(0, 1fr) minmax(0, 38%); } .build .bbar { gap: 0 8px; padding: 0 12px; } .build .bbar .tabs { flex: 1 1 calc(100% - 50px); } .build .bbar .helplink { order: 1; } .build .bbar > :not(.tabs, .helplink) { order: 2; margin-bottom: 8px; } .build .bbar .search { flex: 1 1 120px; min-width: 0; } .build .bbar .sel { margin-left: 0; max-width: 46%; }
+  .build .knobrow .r, .build .past .knobrow .r { grid-template-columns: minmax(0, 1fr) 84px 84px 34px; gap: 4px 10px; padding: 7px 12px; } .build .knobrow .name { grid-column: 1 / -1; } .build .knobrow .name b { white-space: normal; } .build .knobrow .slider { margin-left: 21px; } .build .knobs section > h3 { display: block; padding: 10px 12px 6px; } .build .knobs section > h3 small { display: none; }
+  .build .kdetail { grid-template-columns: minmax(0, 1fr); padding: 4px 12px 14px; } .build .lits { overflow: auto; grid-template-rows: auto 260px auto; padding: 8px 12px; } .kbdhint { display: none; }
+  .tabbar { gap: 6px 4px; padding: 0 10px 7px; } .tabbar > .tabs { flex-basis: calc(100% + 20px); margin: 0 -10px; padding: 0 4px; } .tabbar .keyin { flex: 1 1 calc(100% - 44px); max-width: none; } .tables .tabbar .helplink { order: 1; } .tables .tabbar > .keyin ~ :not(.helplink) { order: 2; } .tables .tabbar .cnt { display: none; } .tabbar .rng2 { font-size: 0; gap: 0; } .tabbar .rng2 .num { height: 34px; } .tables .cu-menu { margin-left: auto; } .tables .cu-menu ~ .cu-menu { margin-left: 0; } .tables > .note { margin: 0 10px 6px; }
+  .history .tabbar { flex-wrap: wrap; padding-bottom: 7px; } .history .tabbar > .tabs { flex: 0 0 calc(100% + 20px); margin: 0 -10px; padding: 0 10px; border-bottom: 1px solid var(--line); } .history .tabbar .search { flex: 1 1 90px; height: 34px; } .history .tabbar .cnt { display: none; }
+  .compare { padding: 14px 12px 30px; gap: 22px; } .compare .row { flex-wrap: wrap !important; } .compare .setdiff td { overflow-wrap: normal; padding-left: 8px; } .compare .wvals :is(td, th) { padding-left: 6px; } .compare .wvals .chg { min-width: 0; white-space: normal; } .compare .wvals .chg u { display: none; } .compare .wvals .sig { font-size: 0; gap: 0; } .compare .wvals thead th:last-child { font-size: 0; } .compare .wvals.unjudged thead th:last-child { font-size: var(--t1); } .compare .wvals thead .btn { margin-left: 0; padding: 0; } .compare .look .ex { flex: 1 1 100%; order: 2; }
+  .output { display: block; overflow: auto; } .output > div { overflow: visible; padding: 14px 12px 20px; } .output > div + div { border-top: 2px solid var(--line2); }
+  .output .checkhead, .output .checks li > button { grid-template-columns: minmax(0, 1fr) 84px; } .output .checkhead.two, .output .checks li > button.two { grid-template-columns: minmax(0, 1fr) 76px 76px; } .output .checkhead { top: 0; } .output .checkhead span:last-child { display: none; } .output .checks li > button .x { grid-column: 1; grid-row: 2; text-align: left; } .output .checks li > button .x:not(:empty)::before { content: 'expected '; } .output .checks li > button { gap: 0 8px; }
+}

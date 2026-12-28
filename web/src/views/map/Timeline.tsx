@@ -1,14 +1,15 @@
 import { ChevronFirst, ChevronLast, Pause, Play } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt, steady } from '../../lib/format'
+import type { Lengths } from '../../lib/lengths'
 import type { Side } from '../../state/data'
 import type { SeriesOut } from '../../state/series'
 import { Btn, covered, Sel, useSize } from '../../ui/base'
 
 const SPEED = [{ id: '1000', label: 'Slow' }, { id: '450', label: 'Normal' }, { id: '160', label: 'Fast' }], H = 46
-interface Props { side: Side | undefined; iter: number | null; onIter: (i: number | null) => void; a?: SeriesOut; b?: SeriesOut; /** World values without a course: those of the end. */ ends?: [number | undefined, number | undefined]; title: string; onNear?: (iters: number[]) => void }
+interface Props { side: Side | undefined; iter: number | null; onIter: (i: number | null) => void; a?: SeriesOut; b?: SeriesOut; /** World values without a course: those of the end. */ ends?: [number | undefined, number | undefined]; title: string; /** Where the two runs stand. */ at?: Lengths | null; onNear?: (iters: number[]) => void }
 /** Iteration slider above the world course of the measure, for both runs. */
-export function Timeline({ side, iter, onIter, a, b, ends, title, onNear }: Props) {
+export function Timeline({ side, iter, onIter, a, b, ends, title, onNear, at: both }: Props) {
   const [ref, { w }] = useSize<HTMLDivElement>(), [play, setPlay] = useState(false), [speed, setSpeed] = useState('450'), fn = useRef(onIter)
   fn.current = onIter
   const its = side?.iters ?? [], last = its[its.length - 1] ?? 0, at = iter ?? last, idx = its.reduce((k, v, i) => (Math.abs(v - at) < Math.abs(its[k] - at) ? i : k), 0)
@@ -60,7 +61,7 @@ export function Timeline({ side, iter, onIter, a, b, ends, title, onNear }: Prop
           <line className="now" x1={x} x2={x} y1={0} y2={H} /><circle className="knob" cx={x} cy={H - 6} r={5} />
         </svg>
       </div>
-      <div className="world"><small title="All land, averages weighted by people">World: {title}</small><span>{va == null && vb == null && <b>–</b>}{va != null && <b><i className="ka" />{fmt(va)}</b>}{vb != null && <b><i className="kb" />{fmt(vb)}</b>}</span></div>
+      <div className="world"><small title={`World: ${title}\nAll land, averages weighted by people`}>World: {title}</small><span>{va == null && vb == null && <b>–</b>}{va != null && <b><i className="ka" />{fmt(va)}{both?.uneven && <small> at {both.a}</small>}</b>}{vb != null && <b><i className="kb" />{fmt(vb)}{both?.uneven && <small> at {both.b}</small>}</b>}</span></div>
       <Sel label="Speed" value={speed} onChange={setSpeed} options={SPEED} />
     </div>
   )

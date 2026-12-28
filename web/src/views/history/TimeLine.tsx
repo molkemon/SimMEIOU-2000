@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react'
 import type { HistorySource, Observation } from '../../api/types'
 import { fmt } from '../../lib/format'
-import { seriesColor } from '../../lib/palettes'
 import { linearTicks } from '../../lib/scales'
 import { years } from '../../state/history'
-import { isDark } from '../../state/store'
+import { useLines } from '../../state/colours'
 import { cx, useSize } from '../../ui/base'
 
 const M = { l: 56, r: 18, t: 12, b: 24 }, START = 1356.99
 export interface SimPoint { id: string; name: string; color: string; value: number }
 /** All sources about one place over the centuries, with their ranges, and the sim at its own date. */
 export function TimeLine({ obs, sims, sources, unit, height = 340, sel, onSel }: { obs: Observation[]; sims: SimPoint[]; sources: Map<string, HistorySource>; unit?: string; height?: number; sel?: string; onSel?: (id: string) => void }) {
-  const [ref, { w }] = useSize<HTMLDivElement>(), dark = isDark(), [at, setAt] = useState<Observation | null>(null), src = useMemo(() => [...new Set(obs.map(o => o.source))].sort(), [obs]), col = (s: string) => seriesColor(src.indexOf(s) + 2, dark) // the first two colours belong to run A and run B
+  const [ref, { w }] = useSize<HTMLDivElement>(), look = useLines(), [at, setAt] = useState<Observation | null>(null), src = useMemo(() => [...new Set(obs.map(o => o.source))].sort(), [obs]), col = (s: string) => look.color(src.indexOf(s) + 2) // the first two colours belong to run A and run B
   const ys = [...obs.flatMap(o => [o.low, o.best, o.high]), ...sims.map(s => s.value)].filter((v): v is number => v != null && Number.isFinite(v)), xs = [...obs.flatMap(o => [o.year, o.year_to ?? o.year]), START]
   if (!ys.length) return <p className="nomatch">No numbers for this place.</p>
   const lo = Math.min(0, ...ys), hi = Math.max(...ys) * 1.06 || 1, x0 = Math.min(...xs) - 15, x1 = Math.max(...xs) + 15, W = Math.max(50, w - M.l - M.r), H = height - M.t - M.b, X = (v: number) => M.l + ((v - x0) / (x1 - x0)) * W, Y = (v: number) => M.t + (1 - (v - lo) / (hi - lo)) * H, mid = (o: Observation) => (o.year + (o.year_to ?? o.year)) / 2

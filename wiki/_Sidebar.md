@@ -9,10 +9,12 @@
 **Understand**
 - [Dice and noise](Dice-and-noise.md)
 - [Reading the map](Reading-the-map.md)
+- [Colours](Colours.md)
 - [Charts and graphs](Charts-and-graphs.md)
 - [Tables and filters](Tables-and-filters.md)
 - [Comparing runs](Comparing-runs.md)
 - [Health checks](Health-checks.md)
+- [The Code page](The-code-page.md)
 
 **Balance**
 - [Tuning recipes](Tuning-recipes.md)

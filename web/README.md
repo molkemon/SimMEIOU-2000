@@ -40,6 +40,7 @@ made-up world. `npm run mock:data` (Python, numpy, a MEIOU checkout given with `
 - **Map**: the province ids are a texture, the colours a table of 256 x n pixels. Recolouring only sends that table. The shader weighs
   4 x 4 ids with a B-spline, which gives smooth borders at any zoom. The id image is decoded by our own PNG reader, because a canvas may
   change colours. `bg_*.webp` and `relief.webp` are optional.
+- **Looks** (`lib/looks.ts`, `state/looks.ts`): palette, direction, scale and ends of a map value are remembered in the browser, for the value and for the difference. The address shows them too. An address that came from outside wins over the memory; what this app wrote itself has a note on its entry of the history (`getNote` in `state/router.ts`), and there the memory wins.
 - **Signal and noise**: `lib/signal.ts` applies the rule of `server/simlab/ensembles.py` to formulas. Change both together. Where one side has a single seed, `referenceFor` (`state/ensemble.ts`) chooses whose spread stands in: always the same one, never a run with
   changed numbers. Runs of different length are not judged. Every difference shows its verdict: `Mark` in tables, a dot in the panel of a place.
 - **A version must be read before its script can be asked for** (`state/ready.ts`): `whenRead` has it read and asks again, `follow` shares one event stream per version. No view handles "not prepared" itself.
@@ -66,7 +67,8 @@ made-up world. `npm run mock:data` (Python, numpy, a MEIOU checkout given with `
 
 ## Rules
 - No requests to other hosts, no fonts or scripts from a CDN: the content security policy forbids them.
-- Run A is blue, run B orange, everywhere, and nothing else is: a difference is purple (lower in B) to green (higher in B), the verdicts of history have colours of their own (`VERDICT_RGB` and `--h-...`). Brass marks what the user touched or chose.
+- Run A is blue, run B orange, everywhere, and nothing else is: a difference is purple (lower in B) to green (higher in B), the verdicts of history have colours of their own (`--h-...`). Somebody may choose others (`lib/scheme.ts`): take `--a`, `--b`, `--lower`, `--higher`, `--good`, `--bad` or `useTones`, `useDiffPalette`, `useLines` of `state/colours.ts`, never a fixed colour. If the chosen ones look like blue or orange, run A and B move. Brass marks what the user touched or chose.
+- A palette is called safe for a colour blindness only where `lib/sight.ts` measures it; `test/colours.test.ts` has the distances.
 - Colours of series follow `lib/palettes.ts`. There are eight, and lines that somebody could confuse never share a pattern. Run B is drawn thin and dotted. A good looks the same in every graph.
 - Land without a value looks different from "no change", and noise is faded, not hidden. Text that is faded still has a contrast of 4.5.
 - One scale per value, joined with the unit (`scaled` in `lib/format.ts`): 419.6 million, never "419.6K thousand".

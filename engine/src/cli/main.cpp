@@ -18,6 +18,7 @@
 #include "app/json.hpp"
 #include "app/output.hpp"
 #include "app/params.hpp"
+#include "app/profile.hpp"
 #include "app/sim.hpp"
 
 using namespace simlab;
@@ -283,6 +284,21 @@ int bench(const Args& a) {
     return 0;
 }
 
+// work by definition: the last iterations of a short run, and Finalise
+int profile(const Args& a) {
+    SimOptions o = common(a);
+    o.iters = a.number("iters", 12);
+    o.compile.profile = true;
+    const int skip = a.number("skip", std::max(o.iters - 3, o.iters / 2));
+    if (o.iters < 1 || skip < 0 || skip >= o.iters) throw Fatal("--skip must be smaller than --iters");
+    Sim s(o);
+    applySets(a, s);
+    Profiler p(s, skip);
+    p.run();
+    writeAll(a.get("o", a.get("out", "-")), p.text(VERSION));
+    return 0;
+}
+
 int digest(const Args& a) {
     Sim s(common(a));
     s.lib = std::make_unique<Library>(s.files, s.diags);
@@ -328,7 +344,7 @@ int disasm(const Args& a) {
 
 int command(const Args& a) {
     if (a.command == "version") {
-        std::printf("{\"engine\": \"simlab-engine\", \"version\": \"%s\", \"params\": true, \"start_state\": false}\n", VERSION);
+        std::printf("{\"engine\": \"simlab-engine\", \"version\": \"%s\", \"params\": true, \"profile\": true, \"start_state\": false}\n", VERSION);
         return 0;
     }
     if (a.command == "run") return runJob(a);
@@ -336,6 +352,7 @@ int command(const Args& a) {
     if (a.command == "check") return check(a);
     if (a.command == "trace") return trace(a);
     if (a.command == "bench") return bench(a);
+    if (a.command == "profile") return profile(a);
     if (a.command == "digest") return digest(a);
     if (a.command == "disasm") return disasm(a);
     std::fprintf(stderr, "usage: simlab-engine COMMAND\n"
@@ -346,6 +363,7 @@ int command(const Args& a) {
                          "  trace --src DIR [--eu4 DIR] [--iters N] [--seed N] [--rolls FILE] [--def NAME,..] [--watch 116.Key,FRA.Key] [--show Key,FRA.Key]\n"
                          "        [--from N] [--to N] [--scope 116]\n"
                          "  bench --src DIR [--eu4 DIR] [--iters N] [--profile] [--out DIR] [--rolls FILE] [--state FILE]      state: a game saved by EU4, tools/save_state.py\n"
+                         "  profile --src DIR [--eu4 DIR] [--iters 12] [--skip N] [-o FILE]            work of every effect, trigger and event in one simulated year\n"
                          "  disasm --src DIR [--eu4 DIR] --def NAME [--args TEXT]\n"
                          "  digest --src DIR EVENT ...\n");
     return 2;
@@ -362,7 +380,8 @@ static int start(const std::vector<std::string>& argv) {        // UTF-8
     if (argc > 1) a.command = argv[1];
     for (int i = 2; i < argc; ++i) {
         const std::string& s = argv[static_cast<size_t>(i)];
-        if (s.rfind("--", 0) == 0) {
+        if (s == "-o" && i + 1 < argc) a.opt.emplace("o", argv[static_cast<size_t>(++i)]);
+        else if (s.rfind("--", 0) == 0) {
             const bool value = i + 1 < argc && argv[static_cast<size_t>(i) + 1].rfind("--", 0) != 0;
             a.opt.emplace(s.substr(2), value ? argv[static_cast<size_t>(++i)] : "");
         } else a.rest.push_back(s);

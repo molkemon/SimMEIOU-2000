@@ -31,7 +31,7 @@ from .ingame import run_id
 from .jobs import Jobs, Text
 from .cache import Cache
 from .literals import changes as number_changes, load as literals_of, skeleton
-from .rundata import DUMMY, FOLDS, GROUPS, pack
+from .rundata import DUMMY, FOLDS, GROUPS, listed, pack
 from .setup import GIT_HELP, drives, find_checkouts, find_eu4, folders as folders_in, has_src, is_dir, is_eu4, is_file
 from .sources import Sources, iso, need_git, split_id
 from .tokens import Tokens, bearer
@@ -929,8 +929,8 @@ async def run_graph(request, c):
     def work():
         parts = []                                          # the graph of every member: a median of ratios is no ratio of medians
         for m in members_of(d)[0]:
-            iters, world = m.world()
-            parts.append((iters, mod.graph(g, {k: numbers(v) for k, v in world.items()}) if iters else []))
+            iters, world = m.some(lambda x: numbers(listed(x)))
+            parts.append((iters, mod.graph(g, world) if iters else []))
         n = min(len(p[0]) for p in parts)
         series = []
         for lines in zip(*(p[1] for p in parts)):
@@ -1426,13 +1426,13 @@ async def crashed(request, e):
 
 
 # what needs a turn (TURNS): git and GitHub, much memory and processor time, downloads, the map
-from . import agents, apply  # noqa: E402    (they use the functions above)
+from . import agents, apply, codepage  # noqa: E402    (they use the functions above)
 
 COST = {**dict.fromkeys((sources, refs, resolve, refresh, source, runs, sweeps, ingame), 'net'),
         **dict.fromkeys((source_diff, source_text, literals, run_series, run_table, run_graph, run_checks, compare_table, compare_world, compare_movers,
                          agents.search, agents.knob, agents.run_query, agents.run_metric, agents.compare_query, agents.compare_metric,
                          politics, agents.run_history, agents.history_observations, agents.history_metrics, agents.history_sources, agents.history_places, climates), 'heavy'),
-        **dict.fromkeys((export_csv, export_popinit), 'export'), **dict.fromkeys((static, map_file), 'map'), **apply.costs()}
+        **dict.fromkeys((export_csv, export_popinit), 'export'), **dict.fromkeys((static, map_file), 'map'), **apply.costs(), **codepage.costs()}
 ROUTES = [
     api('/login', login, 'GET', 'POST'), api('/logout', logout, 'POST'), api('/me', me), api('/status', status),
     api('/tokens', tokens, 'GET', 'POST'), api('/tokens/{id}', token_delete, 'DELETE'),
@@ -1455,7 +1455,7 @@ ROUTES = [
     api('/compare', compare_table), api('/compare/world', compare_world), api('/compare/movers', compare_movers),
     api('/sweeps', sweeps, 'POST'), api('/sweeps/{id}', sweep),
     api('/queue', queue), api('/queue/events', queue_events), api('/queue/estimate', queue_estimate, 'GET', 'POST'), api('/queue/order', queue_order, 'POST'), api('/queue/pause', queue_pause, 'POST'),
-    *agents.routes(api), *apply.routes(api),
+    *agents.routes(api), *apply.routes(api), *codepage.routes(api),
     Route('/{path:path}', web, methods=['GET']),
 ]
 

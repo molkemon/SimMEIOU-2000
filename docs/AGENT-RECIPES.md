@@ -73,6 +73,7 @@ overwritten by a later line of the script, then every row is exactly the same an
 
 ## 5. Where does a number come from?
 ```sh
+sm code Prov_DoLoy -s v3.0-dev                             # what a function or key means: formulas, who writes, reads and calls it
 sm keys search nomad life -s v3.0-dev                      # names of variables; how they combine in regions
 sm query base NM_FillLifeC NM_Total TN_ProvPrc1 --in "Eastern Steppe" --top 10
 sm query base NM_FillLifeC NM_Total --scope superregion --where "NM_FillLifeC<0.825,NM_Total>1" --sort NM_FillLifeC

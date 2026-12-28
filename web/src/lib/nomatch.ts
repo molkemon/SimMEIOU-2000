@@ -17,11 +17,13 @@ function asked(root: Node): [string, string][] {
   })
   return out.filter(([f]) => f === 'owner' || f in KIND)
 }
+/** A search in quotation marks means the words in them. */
+export const plainWords = (s: string) => s.replace(/["“”„]/g, ' ').trim() || s.trim()
 export function whyNone(src: string, names: Names): Hint {
   const everywhere = Object.keys(KIND)
   if (!isFilter(src)) {
-    const near = closest(src.trim(), everywhere.flatMap(f => [...names.of(f)]))
-    return { text: `Nothing is called “${src.trim()}”${near ? `. Did you mean ${near}?` : ', no province and no country, region, culture or religion.'}`, fix: near }
+    const said = plainWords(src), near = closest(said, everywhere.flatMap(f => [...names.of(f)]))
+    return { text: `Nothing is called “${said}”${near ? `. Did you mean ${near}?` : ', no province and no country, region, culture or religion.'}`, fix: near }
   }
   for (const [field, v] of asked(parse(src))) {
     if (names.of(field).some(x => same(x, v))) continue

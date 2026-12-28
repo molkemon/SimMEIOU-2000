@@ -1,0 +1,2731 @@
+{
+ "scripts": [
+  {
+   "id": "apply_scripts",
+   "file": "MEIOUandTaxes1/apply_scripts.py",
+   "name": "Full build",
+   "group": "build",
+   "text": "Turns src into build, the folder the game loads. It pastes the body of every scripted effect and trigger into the places that call it, removes comments, and links everything that needs no work.",
+   "run": "python apply_scripts.py. Slow, because the three big POP_Init files are compiled too. For normal work use apply_scripts_noinit.py. Close the game and the launcher first: the build folder is deleted at the start.",
+   "reads": [
+    "all of src",
+    "build_scripts/*.py"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/",
+    "MEIOUandTaxes1/build_workspace/"
+   ],
+   "makes": "Compiled copies of events, decisions, missions, on_actions, custom_gui, defined texts, province history. No new names: calls become plain engine code.",
+   "state": "in use"
+  },
+  {
+   "id": "apply_scripts_noinit",
+   "file": "MEIOUandTaxes1/apply_scripts_noinit.py",
+   "name": "Normal build",
+   "group": "build",
+   "text": "Same as the full build, but the three POP_Init files are linked as they are instead of compiled. The game resolves their small wrapper effects itself.",
+   "run": "python apply_scripts_noinit.py, after every change in src. This is the build to use for daily work.",
+   "reads": [
+    "all of src"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/"
+   ],
+   "makes": "Same as the full build",
+   "state": "in use"
+  },
+  {
+   "id": "apply_scripts_compressed",
+   "file": "MEIOUandTaxes1/apply_scripts_compressed.py",
+   "name": "Full build, small files",
+   "group": "build",
+   "text": "Full build that writes every compiled file on one single line. Smaller files, but error.log always says line 1.",
+   "run": "python apply_scripts_compressed.py",
+   "reads": [
+    "all of src"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/"
+   ],
+   "makes": "Same as the full build",
+   "state": "in use"
+  },
+  {
+   "id": "apply_scripts_noinit_compressed",
+   "file": "MEIOUandTaxes1/apply_scripts_noinit_compressed.py",
+   "name": "Normal build, small files",
+   "group": "build",
+   "text": "Normal build with every compiled file on one line.",
+   "run": "python apply_scripts_noinit_compressed.py",
+   "reads": [
+    "all of src"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/"
+   ],
+   "makes": "Same as the full build",
+   "state": "in use"
+  },
+  {
+   "id": "apply_scripts_debug",
+   "file": "MEIOUandTaxes1/apply_scripts_debug.py",
+   "name": "Build, one file at a time",
+   "group": "build",
+   "text": "Normal build with one-line files that compiles one file after the other instead of many at once. Use it when the build crashes and the message does not say where.",
+   "run": "python apply_scripts_debug.py",
+   "reads": [
+    "all of src"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/"
+   ],
+   "makes": "Same as the full build",
+   "state": "in use"
+  },
+  {
+   "id": "order_texts",
+   "file": "MEIOUandTaxes1/order_texts.py",
+   "name": "Order of the defined texts",
+   "group": "build",
+   "text": "Last step of the build, changes only build. The game searches the list of defined texts from the top for every text on screen, in every frame. The script moves the texts of the interface to a file that loads first and leaves out number formats nobody uses.",
+   "run": "Part of every build. Alone: python order_texts.py, on a finished build.",
+   "reads": [
+    "MEIOUandTaxes1/build/customizable_localization/*.txt",
+    "MEIOUandTaxes1/build/**/*.yml",
+    "MEIOUandTaxes1/build/interface/*.gui"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/customizable_localization/00-0_first.txt",
+    "MEIOUandTaxes1/build/customizable_localization/*.txt"
+   ],
+   "makes": "No new names. Defined texts move to 00-0_first.txt; unused GV... number formats are missing in build",
+   "state": "in use"
+  },
+  {
+   "id": "write_readme",
+   "file": "MEIOUandTaxes1/src/build_scripts/write_readme.py",
+   "name": "Note for build_workspace",
+   "group": "build",
+   "text": "Writes a short README into build_workspace that says: do not edit here.",
+   "run": "Part of the build",
+   "reads": [],
+   "writes": [
+    "MEIOUandTaxes1/build_workspace/README.md"
+   ],
+   "makes": "One text file, never reaches build",
+   "state": "in use"
+  },
+  {
+   "id": "build_province_industry_gui",
+   "file": "MEIOUandTaxes1/src/build_scripts/build_province_industry_gui.py",
+   "name": "Old industry cards of the province view",
+   "group": "build",
+   "text": "Once made one window per industry and slot for the industry tab of the province view. The tab is now drawn with one box per slot, written by hand.",
+   "run": "Part of the build: it still runs every time, but its output goes nowhere. Alone it writes to a folder out",
+   "reads": [
+    "build_scripts/build_province_industry_gui/provinceview.gui.template"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build_workspace/snippets/interface/provinceview.gui"
+   ],
+   "makes": "provinceview_tab3_<category><n>_<slot> windows, buttons and text boxes",
+   "state": "stale",
+   "why": "It makes 1320 names, none of them is in interface/provinceview.gui or common/custom_gui/province_industry.txt"
+  },
+  {
+   "id": "apply_scripts_run",
+   "file": "MEIOUandTaxes1/src/apply_scripts_run.py",
+   "name": "Key names in a run file",
+   "group": "build",
+   "text": "Lets you write a console run file with keys and scripted effects. It replaces the text of meiou.txt with the finished code, so keep a copy of what you wrote.",
+   "run": "Write your code in src/meiou.txt, then in src: python apply_scripts_run.py. In the game console: run meiou.txt. The file is linked into build, so no new build is needed.",
+   "reads": [
+    "meiou.txt",
+    "common/scripted_effects/*.txt",
+    "common/scripted_triggers/*.txt"
+   ],
+   "writes": [
+    "meiou.txt"
+   ],
+   "makes": "Plain engine code in one file",
+   "state": "in use"
+  },
+  {
+   "id": "meiou_pdxparse",
+   "file": "MEIOUandTaxes1/src/meiou_pdxparse.py",
+   "name": "Short notation for run files",
+   "group": "build",
+   "text": "Reads meiou.pdx, a short way to write script with indents instead of braces and with {maths} worked out by Python, and writes it as normal script to meiou.txt.",
+   "run": "in src: python meiou_pdxparse.py, then apply_scripts_run.py",
+   "reads": [
+    "meiou.pdx"
+   ],
+   "writes": [
+    "meiou.txt"
+   ],
+   "makes": "Normal script in one file",
+   "state": "by hand once"
+  },
+  {
+   "id": "keys_2_createeffects",
+   "file": "MEIOUandTaxes1/src/keys_2_createeffects.py",
+   "name": "Key generator",
+   "group": "keys",
+   "text": "Makes the whole key system out of the list of keys: gives every key its short variable name, and writes the effects, triggers and number formats that make set_key, check_key and [GV_<key>] work.",
+   "run": "in src: python keys_2_createeffects.py, after every change of vars.txt or event_targets.txt (2 seconds). Then build. Commit all seven files.",
+   "reads": [
+    "vars.txt",
+    "event_targets.txt"
+   ],
+   "writes": [
+    "keys.txt",
+    "common/scripted_effects/00-scripts.txt",
+    "common/scripted_effects/00-scripts_core.txt",
+    "common/scripted_triggers/00-triggers.txt",
+    "common/scripted_triggers/00-triggers_core.txt",
+    "localisation/00-locs_l_english.yml",
+    "customizable_localization/00-locs.txt"
+   ],
+   "makes": "Per key: 16 effects, 6 triggers, the name of the variable as a text and the number formats. Per scope word and event target: 5 effects and 2 triggers. See the families.",
+   "state": "in use"
+  },
+  {
+   "id": "keys_1_findeventtargets",
+   "file": "MEIOUandTaxes1/src/keys_1_findeventtargets.py",
+   "name": "Search for event targets",
+   "group": "keys",
+   "text": "Searches all files for event_target:<name> and adds the names to event_targets.txt.",
+   "run": "Do not run it. Add a new event target to event_targets.txt by hand, then run keys_2_createeffects.py",
+   "reads": [
+    "**/*.txt"
+   ],
+   "writes": [
+    "event_targets.txt"
+   ],
+   "makes": "Lines in event_targets.txt",
+   "state": "broken",
+   "why": "It also reads the two generated core files: a test run added 356 lines, 209 of them are pieces of code and not names"
+  },
+  {
+   "id": "keys_3_convertcode",
+   "file": "MEIOUandTaxes1/src/keys_3_convertcode.py",
+   "name": "Old switch from variables to keys",
+   "group": "old",
+   "text": "Rewrote the whole mod once: set_variable became set_key, and Root.<key>.GetValue became GV_<key>. That move is done.",
+   "run": "Never. It rewrites every .txt and .yml in src in place",
+   "reads": [
+    "keys.txt",
+    "**/*.txt",
+    "**/*.yml"
+   ],
+   "writes": [
+    "**/*.txt",
+    "**/*.yml"
+   ],
+   "makes": "Nothing new",
+   "state": "stale",
+   "why": "The move is done. Today it would also turn the set_variable inside 000-meta-effects.txt into set_key, so set_key would call itself forever"
+  },
+  {
+   "id": "keys_4_readlogfiles",
+   "file": "MEIOUandTaxes1/src/keys_4_readlogfiles.py",
+   "name": "Key names in log files",
+   "group": "keys",
+   "text": "Takes the log lines of the mod out of error.log and game.log and writes the key names in place of the short variable names.",
+   "run": "python keys_4_readlogfiles.py. It looks for the logs folder three folders above src: that fits only if MEIOUandTaxes1 itself lies in the mod folder of the game",
+   "reads": [
+    "keys.txt",
+    "error.log",
+    "game.log"
+   ],
+   "writes": [
+    "CONV_error.log",
+    "CONV_game.log"
+   ],
+   "makes": "Two readable log files next to the logs",
+   "state": "in use"
+  },
+  {
+   "id": "keys_5_findusedkeys",
+   "file": "MEIOUandTaxes1/src/keys_5_findusedkeys.py",
+   "name": "Search for used keys",
+   "group": "keys",
+   "text": "Wrote a list of the keys that are used somewhere. It searches for the short variable names, which only finished code contains.",
+   "run": "Do not use it",
+   "reads": [
+    "keys.txt",
+    "**/*.txt"
+   ],
+   "writes": [
+    "newVars.txt"
+   ],
+   "makes": "List of key names",
+   "state": "stale",
+   "why": "Made for the time before src and build were separated: src has the key names, not the short names. 104 names in newVars.txt are no keys any more"
+  },
+  {
+   "id": "keys_6_adjust_for_deleted_keys",
+   "file": "MEIOUandTaxes1/src/keys_6_adjust_for_deleted_keys.py",
+   "name": "Repair of short names after keys moved",
+   "group": "keys",
+   "text": "Two files use the short variable names directly. If keys were deleted or inserted in the middle of vars.txt, all later short names move, and this script puts the new ones into the two files.",
+   "run": "Only if short names moved: in src: python keys_6_adjust_for_deleted_keys.py after keys_2_createeffects.py. Needs the package pyahocorasick. Not needed if you add keys at the end and rename unused ones in place",
+   "reads": [
+    "keys_old.txt",
+    "keys.txt",
+    "customizable_localization/SYS-LocPlague.txt",
+    "customizable_localization/SYS-Modifiers.txt"
+   ],
+   "writes": [
+    "customizable_localization/SYS-LocPlague.txt",
+    "customizable_localization/SYS-Modifiers.txt",
+    "keys_old.txt"
+   ],
+   "makes": "Nothing new. It does not repair the POP_Init files and the log lines in events",
+   "state": "in use"
+  },
+  {
+   "id": "constants",
+   "file": "MEIOUandTaxes1/src/constants.py",
+   "name": "Constants",
+   "group": "keys",
+   "text": "Writes the numbers of constants.txt into the lines of code that carry the name of a constant in a comment. Careful: a number changed directly in the code is set back. SYS-Growth.txt has 0.825 on two lines, constants.txt says 0.85.",
+   "run": "in src: python constants.py, after a change of constants.txt. Then build",
+   "reads": [
+    "constants.txt",
+    "**/*.txt"
+   ],
+   "writes": [
+    "every .txt file in a folder of src that has such a comment"
+   ],
+   "makes": "No new names: only numbers on marked lines (`NAME~field`)",
+   "state": "in use"
+  },
+  {
+   "id": "find_dbz",
+   "file": "MEIOUandTaxes1/src/find_dbz.py",
+   "name": "Divisions by zero",
+   "group": "analysis",
+   "text": "Counts the lines about a division by zero in a log and says which keys they come from.",
+   "run": "Copy the log to src/dbz.log, then in src: python find_dbz.py",
+   "reads": [
+    "dbz.log",
+    "keys.txt"
+   ],
+   "writes": [
+    "dbz.txt"
+   ],
+   "makes": "List: key and number of errors",
+   "state": "in use"
+  },
+  {
+   "id": "conv3",
+   "file": "MEIOUandTaxes1/src/conv3.py",
+   "name": "Old switch to GV_ texts",
+   "group": "old",
+   "text": "Replaced direct variable texts in one localisation file by the matching GV_ name.",
+   "run": "Never",
+   "reads": [
+    "localisation/00-locs_l_english.yml",
+    "one file you name"
+   ],
+   "writes": [
+    "the file you name"
+   ],
+   "makes": "Nothing new",
+   "state": "broken",
+   "why": "Stops with an error: it cannot read the comment lines at the top of 00-locs_l_english.yml"
+  },
+  {
+   "id": "prod_sort_createeffects",
+   "file": "MEIOUandTaxes1/src/prod_sort_createeffects.py",
+   "name": "Order of the industry slots",
+   "group": "generator",
+   "text": "Writes the effects that keep the 16 industry slots of a province sorted. The order of the industries is the list ORDER in the script. The effects copy every Prod_S<n> key and flag, so a new slot key is copied too after a rerun.",
+   "run": "in src: python prod_sort_createeffects.py, after a change of ORDER or of the Prod_S0... keys in vars.txt. Then build",
+   "reads": [
+    "vars.txt"
+   ],
+   "writes": [
+    "common/scripted_effects/SYS-ProdSort.txt"
+   ],
+   "makes": "Prod_SortIndex, Prod_SortIndexNew<industry>, Prod_SortMove<a>to<b>, Prod_SortClear<n>",
+   "state": "in use"
+  },
+  {
+   "id": "Rightswriter",
+   "file": "MEIOUandTaxes1/src/Rightswriter.py",
+   "name": "Steps of the rights",
+   "group": "generator",
+   "text": "Writes the effects and triggers for one step up or down of a right: which level comes next, what it costs, how the estates react when stability is low. Careful: for a step down the script skips a cost if the step up has none there, so Rights_BGCom4Lower and Rights_BGCom8Lower cost less than the table says.",
+   "run": "in src: python Rightswriter.py (needs pandas), after a change of the three tables. Then build",
+   "reads": [
+    "RightsRaise.csv",
+    "RightsLower.csv",
+    "RightsCrownlandButtonUI.csv"
+   ],
+   "writes": [
+    "common/scripted_effects/SYS-RightsSteps.txt",
+    "common/scripted_triggers/SYS-RightsSteps.txt"
+   ],
+   "makes": "<right>RaiseStep, <right>LowerStep and <right>...StepAllowed for 13 rights",
+   "state": "in use"
+  },
+  {
+   "id": "ReformAIWriter",
+   "file": "MEIOUandTaxes1/src/ReformAIWriter.py",
+   "name": "AI wish for reforms",
+   "group": "generator",
+   "text": "Wrote how much the AI wants each right to go up or down at each level, and the effect with which it makes the reform. The numbers come from a table. The file was changed by hand since then.",
+   "run": "Do not run it: it would undo the changes made by hand",
+   "reads": [
+    "ReformDesire.csv"
+   ],
+   "writes": [
+    "common/scripted_effects/SYS-AI_Reform_Misc.txt"
+   ],
+   "makes": "AI_ReformDesire<right>, AI_ReformDo<right>",
+   "state": "stale",
+   "why": "A test run changes 247 lines. It also writes a wrong line: the bonus for Down is added to Up (ReformAIWriter.py, template of ReformDesireEffect)"
+  },
+  {
+   "id": "AdvisorWriter",
+   "file": "MEIOUandTaxes1/src/AdvisorWriter.py",
+   "name": "Advisors",
+   "group": "generator",
+   "text": "Wrote the advisors of every estate with their bonuses and chances out of a table, with their names. The advisor files were changed by hand since then.",
+   "run": "Do not run it as it is",
+   "reads": [
+    "advisors.csv",
+    "localisation/replace/text_l_english.yml"
+   ],
+   "writes": [
+    "common/advisortypes/00_BG_advisors.txt",
+    "common/advisortypes/00_NO_advisors.txt",
+    "common/advisortypes/00_CL_advisors.txt",
+    "common/advisortypes/00_BU_advisors.txt",
+    "common/advisortypes/00_TR_advisors.txt",
+    "localisation/SYS-Advisors_l_english.yml",
+    "common/scripted_triggers/SYS-Advisors_Misc.txt",
+    "AdvisorsScriptedEffect.txt"
+   ],
+   "makes": "<advisor>_<estate> (for example cardinal_CL), and a trigger <advisor> = { Level = n } for all estates together",
+   "state": "broken",
+   "why": "Uses pd.np, which new pandas versions do not have, so it stops at once. If that is repaired, the output still loses the hand-made AI weights (ai_will_do) in all five advisor files"
+  },
+  {
+   "id": "MercenaryCompanyScaledWriter",
+   "file": "MEIOUandTaxes1/src/MercenaryCompanyScaledWriter.py",
+   "name": "Mercenary companies by country size",
+   "group": "generator",
+   "text": "Writes three mercenary companies (small, medium, large) for each range of development, with sizes from a table.",
+   "run": "in src: python MercenaryCompanyScaledWriter.py (needs pandas), after a change of the table. Repair pd.np first",
+   "reads": [
+    "MercenaryScaling.csv"
+   ],
+   "writes": [
+    "common/mercenary_companies/01_ScaledMercenaryCompanies.txt",
+    "localisation/MEC-military_mercenary_companies_l_english.yml"
+   ],
+   "makes": "merc_dev_<from>_<to>_small, _med, _large, with names",
+   "state": "broken",
+   "why": "Uses pd.np, which new pandas versions do not have. With that one word repaired the output is the same as the files in src"
+  },
+  {
+   "id": "MEC-Expeditions_Writer",
+   "file": "MEIOUandTaxes1/src/MEC-Expeditions_Writer.py",
+   "name": "Expeditions",
+   "group": "generator",
+   "text": "Writes all files of the colonial expeditions: events, decisions, effects, triggers, modifiers and texts. All data is in the script itself: expeditions, technology needed per trade node, AI goals.",
+   "run": "in src: python MEC-Expeditions_Writer.py, after a change in the script. Never edit the output files. Then build",
+   "reads": [],
+   "writes": [
+    "common/event_modifiers/MEC-Expeditions_modifiers.txt",
+    "decisions/MEC-Expeditions_decisions.txt",
+    "common/scripted_effects/MEC-Expeditions_effects.txt",
+    "common/scripted_triggers/MEC-Expeditions_triggers.txt",
+    "customizable_localization/MEC-Expeditions_customloc.txt",
+    "events/MEC-Expeditions.txt",
+    "localisation/MEC-Expeditions_l_english.yml"
+   ],
+   "makes": "Events MEC_Expeditions.<n>, decisions, modifiers and triggers per expedition, AI goals",
+   "state": "in use"
+  },
+  {
+   "id": "Privswriter",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Coding/Privswriter/Privswriter.py",
+   "name": "Privileges",
+   "group": "generator",
+   "text": "Writes a first version of all effects, triggers and texts of the privileges out of two tables: what it costs and how the estates react. The output has placeholders like *NOGame1Title* and is pasted into the real files by hand.",
+   "run": "in src: python \"Tools for Modding/Coding/Privswriter/Privswriter.py\" (needs pandas). For new privileges: add a row to both tables, run it, copy only the new blocks",
+   "reads": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "writes": [
+    "privs_se.txt",
+    "privs_seT.txt",
+    "privs_seCL.txt",
+    "privs_seL.yml",
+    "privs_sePL.txt"
+   ],
+   "makes": "Privilege_<name>Raise, Privilege_<name><level>Raise, ...Apply, ...CanRaise and the texts for them",
+   "state": "by hand once"
+  },
+  {
+   "id": "mil_modifiers",
+   "file": "MEIOUandTaxes1/src/mil_modifiers.py",
+   "name": "Penalties for bad supply",
+   "group": "generator",
+   "text": "Writes 32 steps each of the morale, discipline and knowledge penalty for armies without enough supply, and the names of the knowledge steps.",
+   "run": "in src: python mil_modifiers.py, then copy from output.txt by hand",
+   "reads": [],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "morale_penalty_<n>, discipline_penalty_<n>, knowledge_penalty_<n>, n = 5, 8, ... 98",
+   "state": "by hand once"
+  },
+  {
+   "id": "binary_tree",
+   "file": "MEIOUandTaxes1/src/binary_tree.py",
+   "name": "Search tree, general",
+   "group": "generator",
+   "text": "Script has no lists, so finding one of many numbers needs a long row of checks. This tool writes them as a tree of if and else that halves the range each time: 12 checks for 4000 numbers. You type the range, the check and the content.",
+   "run": "in src: python binary_tree.py, answer the questions, copy from output.txt by hand",
+   "reads": [],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "A tree of if / else blocks",
+   "state": "in use"
+  },
+  {
+   "id": "binary_prov",
+   "file": "MEIOUandTaxes1/src/binary_prov.py",
+   "name": "Search tree: province by number",
+   "group": "generator",
+   "text": "Writes the tree that finds a province by its number and saves it as an event target. Only land provinces that can be owned.",
+   "run": "After land provinces were added or removed: in src: python binary_prov.py, then copy output.txt into SYS-GetProv.txt",
+   "reads": [
+    "map/default.map",
+    "map/climate.txt"
+   ],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "Body of POP_GetProvMain",
+   "state": "in use"
+  },
+  {
+   "id": "binary_pin",
+   "file": "MEIOUandTaxes1/src/binary_pin.py",
+   "name": "Search tree: map pins",
+   "group": "generator",
+   "text": "Writes the tree that shows or hides the map pin of a province.",
+   "run": "After land provinces were added or removed: in src: python binary_pin.py, then copy output.txt into SYS-Pin.txt",
+   "reads": [
+    "map/default.map",
+    "map/climate.txt"
+   ],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "Body of POP_ChangePin",
+   "state": "in use"
+  },
+  {
+   "id": "binarycountry",
+   "file": "MEIOUandTaxes1/src/binarycountry.py",
+   "name": "Search tree: country by number",
+   "group": "generator",
+   "text": "Gives every country tag a number and writes the tree that finds the country again. Not run since the tags LNC and YOR were added: they have no number yet.",
+   "run": "After tags were added: in src: python binarycountry.py (paths work on Windows only), then copy both outputs by hand. All later numbers move, so a new sim is needed too",
+   "reads": [
+    "common/country_tags/*.txt"
+   ],
+   "writes": [
+    "output.txt",
+    "outputt.txt"
+   ],
+   "makes": "Bodies of POP_GetTag (output.txt) and POP_SetIDTag (outputt.txt)",
+   "state": "in use"
+  },
+  {
+   "id": "binaryland",
+   "file": "MEIOUandTaxes1/src/binaryland.py",
+   "name": "Search tree: test",
+   "group": "old",
+   "text": "A test version of the tree script with 7 fixed numbers.",
+   "run": "Never",
+   "reads": [],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "Nothing that is used",
+   "state": "stale",
+   "why": "Its body text is only \"%s+1\"; no effect in src has such a tree"
+  },
+  {
+   "id": "religion",
+   "file": "MEIOUandTaxes1/src/religion.py",
+   "name": "Search tree: religion by number",
+   "group": "generator",
+   "text": "Wrote the tree that finds the tolerance for a religion by its number.",
+   "run": "Do not run it",
+   "reads": [
+    "common/religions/00_religion.txt"
+   ],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "Body of POP_GetTlrnc in SYS-misc.txt",
+   "state": "broken",
+   "why": "It reads only 00_religion.txt, but the religions are now in 12 other files: a test run finds 0 religions and writes an empty file"
+  },
+  {
+   "id": "gen_disp_est",
+   "file": "MEIOUandTaxes1/src/gen_disp_est.py",
+   "name": "Colours for a map display",
+   "group": "old",
+   "text": "Wrote 100 dummy estates that were only used to colour provinces on the map.",
+   "run": "Never",
+   "reads": [],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "disp_ss_<n>",
+   "state": "stale",
+   "why": "No file in src has a disp_ss_ name, and common/estates does not exist"
+  },
+  {
+   "id": "extensor",
+   "file": "MEIOUandTaxes1/src/extensor.py",
+   "name": "Repeated text lines",
+   "group": "old",
+   "text": "Prints one line of text 79 times with a counter.",
+   "run": "Never",
+   "reads": [],
+   "writes": [],
+   "makes": "Text on the screen",
+   "state": "stale",
+   "why": "Its text Disp_Trade0_B is in no file any more"
+  },
+  {
+   "id": "Prov_ID_Loc",
+   "file": "MEIOUandTaxes1/src/Prov_ID_Loc.py",
+   "name": "Province names by number, old",
+   "group": "old",
+   "text": "Wrote the names Prov<number> and a defined text that shows the name of the province whose number is in a key.",
+   "run": "Do not run it: the names were corrected by hand since then",
+   "reads": [
+    "prov_id.txt",
+    "prov_names.txt"
+   ],
+   "writes": [
+    "localisation/DISP-Prov_ID_Loc_l_english.yml",
+    "customizable_localization/DISP-Prov_ID_Loc<key>.txt"
+   ],
+   "makes": "Texts Prov<number>, defined text Prov_ID_Loc_<key>",
+   "state": "stale",
+   "why": "A test run changes about a third of the names in DISP-Prov_ID_Loc_l_english.yml back to older ones"
+  },
+  {
+   "id": "Prov_ID_Loc_2",
+   "file": "MEIOUandTaxes1/src/Prov_ID_Loc_2.py",
+   "name": "Trade node names by number, old",
+   "group": "old",
+   "text": "The same for trade nodes.",
+   "run": "Never",
+   "reads": [
+    "tn_id_index.txt",
+    "tn_id.txt"
+   ],
+   "writes": [
+    "localisation/DISP-Node_ID_Loc_l_english.yml",
+    "customizable_localization/DISP-Node_ID_Loc<key>.txt"
+   ],
+   "makes": "Texts Node<number>",
+   "state": "broken",
+   "why": "Stops with IndexError: 84 numbers but only 79 names. Its output files are not in src any more (the map has 123 trade nodes)"
+  },
+  {
+   "id": "texticon_gfx",
+   "file": "MEIOUandTaxes1/src/gfx/texticons/decisions/TextIcon GFX script.py",
+   "name": "Sprites for text icons",
+   "group": "generator",
+   "text": "Writes a sprite definition GFX_<file name> for every picture in its own folder, so that the picture can be used as an icon in texts.",
+   "run": "Copy it into the folder with the pictures, python \"TextIcon GFX script.py\", type the folder name, copy output.txt into a .gfx file by hand",
+   "reads": [
+    "the .dds and .png files next to it"
+   ],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "spriteType GFX_<file name>",
+   "state": "by hand once"
+  },
+  {
+   "id": "texticon_gfx_formable",
+   "file": "MEIOUandTaxes1/src/gfx/texticons/decisions/formable/TextIcon GFX script.py",
+   "name": "Sprites for text icons (formable)",
+   "group": "generator",
+   "text": "Older copy of the same script, reads only .dds files.",
+   "run": "As above",
+   "reads": [
+    "the .dds files next to it"
+   ],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "spriteType GFX_<file name>",
+   "state": "by hand once"
+  },
+  {
+   "id": "government_name",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Coding/government_name.py",
+   "name": "Titles of rulers",
+   "group": "generator",
+   "text": "Writes the government names with ruler, consort and heir titles for 11 cultures whose words are in the script.",
+   "run": "python government_name.py, copy from government_names_output.txt by hand",
+   "reads": [],
+   "writes": [
+    "government_names_output.txt"
+   ],
+   "makes": "<culture>_monarchy_title_<rank>",
+   "state": "by hand once"
+  },
+  {
+   "id": "rights_localisation",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Coding/rights_localisation.py",
+   "name": "Texts of the rights",
+   "group": "old",
+   "text": "Built the descriptions \"Transition from ... to ...\" for all levels of the rights once and wrote a defined text for each part.",
+   "run": "Never. It changes its copy of SYS-Rights_l_english.yml in place",
+   "reads": [
+    "SYS-Rights_l_english.yml"
+   ],
+   "writes": [
+    "SYS-Rights_l_english.yml",
+    "custom_loc.txt",
+    "loc.txt"
+   ],
+   "makes": "Rights_<name><level>Raise_desc and ..Lower_desc",
+   "state": "broken",
+   "why": "Calls yaml.load without a loader: new versions of the yaml package stop there"
+  },
+  {
+   "id": "outside_tools",
+   "file": "",
+   "name": "Interface tools outside the repository",
+   "group": "generator",
+   "text": "A few interface files were written by scripts that are not in the repository of the mod. MTUI-FactionLive.txt, mtui_budget.txt and DISP-CE_RunnerOrigin.txt say so in the first line. The two big name lists look the same way, but do not say it.",
+   "run": "Not possible from the repository. Ask the interface team before you edit such a file",
+   "reads": [],
+   "writes": [
+    "events/MTUI-FactionLive.txt",
+    "customizable_localization/mtui_budget.txt",
+    "customizable_localization/mtui_atlas_trade_names.txt",
+    "customizable_localization/mtui_trade_tab_names.txt",
+    "customizable_localization/DISP-CE_RunnerOrigin.txt"
+   ],
+   "makes": "Search trees and lists of province names for the interface",
+   "state": "by hand once"
+  },
+  {
+   "id": "saveparse4",
+   "file": "MEIOUandTaxes1/src/saveparse4.py",
+   "name": "Start values out of a sim (POP_Init)",
+   "group": "map and data",
+   "text": "Takes the newest savegame and writes every variable, flag and modifier of all provinces and countries into events. A new game loads these events, so it starts with the state of a finished sim.",
+   "run": "After a new sim, with an uncompressed save as the newest file in the save folder: in src: python saveparse4.py. Needed again when short variable names move. If it writes more than three files, add them to on_actions, SYS-StartUp.txt and apply_scripts.py",
+   "reads": [
+    "newest savegame",
+    "map/default.map",
+    "map/climate.txt",
+    "history/provinces/*.txt",
+    "history/countries/*.txt"
+   ],
+   "writes": [
+    "events/00-POP_Init-0.txt",
+    "events/00-POP_Init-1.txt",
+    "events/00-POP_Init-2.txt"
+   ],
+   "makes": "Events POP_Init.001 to POP_Init.003 with lines like _v={v=aac n=1.000}",
+   "state": "in use"
+  },
+  {
+   "id": "saveparse3",
+   "file": "MEIOUandTaxes1/src/saveparse3.py",
+   "name": "Start values, older version",
+   "group": "old",
+   "text": "Older version of saveparse4.py that writes one single file.",
+   "run": "Never",
+   "reads": [
+    "newest savegame",
+    "history/provinces/*.txt",
+    "history/countries/*.txt"
+   ],
+   "writes": [
+    "events/00-POP_Init.txt"
+   ],
+   "makes": "Event POP_Init.001 in one file",
+   "state": "stale",
+   "why": "src has three POP_Init files, made by saveparse4.py; the build does not know a file 00-POP_Init.txt"
+  },
+  {
+   "id": "saveparse_linux",
+   "file": "MEIOUandTaxes1/src/saveparse_linux.py",
+   "name": "Start values, older version for Linux",
+   "group": "old",
+   "text": "Copy of saveparse3.py with Linux paths. It also writes zeros.",
+   "run": "Never",
+   "reads": [
+    "newest savegame",
+    "history/provinces/*.txt",
+    "history/countries/*.txt"
+   ],
+   "writes": [
+    "events/00-POP_Init.txt"
+   ],
+   "makes": "Event POP_Init.001 in one file",
+   "state": "stale",
+   "why": "saveparse4.py works on Linux too since 2026-06"
+  },
+  {
+   "id": "provsize",
+   "file": "MEIOUandTaxes1/src/provsize.py",
+   "name": "Data of every province from the map",
+   "group": "map and data",
+   "text": "Reads the map pictures and works out for every province: number, size, position, port, soil, temperature, rain, floods. It also writes the lower part of provincegroup.txt.",
+   "run": "After every change of the map: in src: python provsize.py (needs pillow and numpy, Windows only because of the beep; a few minutes)",
+   "reads": [
+    "map/provinces.bmp",
+    "map/definition.csv",
+    "map/default.map",
+    "map/positions.txt",
+    "map/climate.txt",
+    "map/region.txt",
+    "map/area.txt",
+    "map/superregion.txt",
+    "map/continent.txt",
+    "map/provincegroup.txt",
+    "soil.png",
+    "AvgTemp.png",
+    "AverageRange.png",
+    "DailyTemp.png",
+    "DailyRange.png",
+    "SeasonalTemp.png",
+    "SeasonalRange.png",
+    "Rainfall_simple.png",
+    "RainfallScale_simple.png",
+    "inundation.png"
+   ],
+   "writes": [
+    "events/00-Province_Setup.txt",
+    "map/provincegroup.txt"
+   ],
+   "makes": "Events distance_calc.<n> with 500 provinces each; province groups portgroup, regiongroup, srgroup, contgroup, sr_<n>, cont_<n>, cont_<n>_region",
+   "state": "in use"
+  },
+  {
+   "id": "MAP-Tradenode_Province_Groups",
+   "file": "MEIOUandTaxes1/src/MAP-Tradenode_Province_Groups.py",
+   "name": "Province groups of the trade nodes",
+   "group": "map and data",
+   "text": "Writes for every trade node one group with its land provinces, one group with the provinces of all connected nodes, and one group with the node centres.",
+   "run": "After a change of the trade nodes: in src: python MAP-Tradenode_Province_Groups.py, then copy output.txt into map/provincegroup.txt. If numbers or names of nodes changed, also change trade_nodes in MEC-Expeditions_Writer.py",
+   "reads": [
+    "common/tradenodes/00_tradenodes.txt",
+    "map/default.map"
+   ],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "tradenode_<n>, tradenode_mult_<n>, tradenode_centers",
+   "state": "in use"
+  },
+  {
+   "id": "MAP-Generate_Pins",
+   "file": "MEIOUandTaxes1/src/MAP-Generate_Pins.py",
+   "name": "Map pins",
+   "group": "map and data",
+   "text": "Writes one hidden pin object per province, at the place of the city.",
+   "run": "After provinces were added or moved: in src: python MAP-Generate_Pins.py (Windows paths), then copy map/pinpos.txt into map/ambient_object.txt",
+   "reads": [
+    "map/positions.txt",
+    "map/default.map",
+    "map/climate.txt"
+   ],
+   "writes": [
+    "map/pinpos.txt"
+   ],
+   "makes": "Objects pin_<province>",
+   "state": "in use"
+  },
+  {
+   "id": "rugged",
+   "file": "MEIOUandTaxes1/src/rugged.py",
+   "name": "How rugged the land is",
+   "group": "map and data",
+   "text": "Works out from the height map how steep every province is.",
+   "run": "After a change of the height map or the provinces: in src: python rugged.py (needs pillow, numpy, scipy), then copy out.txt into SYS-Rugged.txt",
+   "reads": [
+    "map/provinces.bmp",
+    "heightmap.bmp",
+    "sea.bmp",
+    "map/definition.csv",
+    "map/default.map",
+    "map/climate.txt"
+   ],
+   "writes": [
+    "out.txt",
+    "out.bmp",
+    "sea.bmp"
+   ],
+   "makes": "One line with Land_Rugged per province, the body of SYS_SetRugged",
+   "state": "in use"
+  },
+  {
+   "id": "soil",
+   "file": "MEIOUandTaxes1/src/soil.py",
+   "name": "Soil quality, old",
+   "group": "old",
+   "text": "Worked out the soil of every province from a picture and wrote events that set it.",
+   "run": "Never: provsize.py does this now",
+   "reads": [
+    "soil.png",
+    "map/provinces.bmp",
+    "map/definition.csv",
+    "map/default.map"
+   ],
+   "writes": [
+    "events/POP_Soil.txt"
+   ],
+   "makes": "Events POP_Soil.<n>",
+   "state": "stale",
+   "why": "events/POP_Soil.txt does not exist; Land_Soil is set by provsize.py"
+  },
+  {
+   "id": "population_script",
+   "file": "MEIOUandTaxes1/src/population_script.py",
+   "name": "Historical population",
+   "group": "map and data",
+   "text": "Put the historical rural and urban population of the years 1300 to 1850 from a spreadsheet into the province history.",
+   "run": "Not possible at the moment",
+   "reads": [
+    "Population_Data.xlsx",
+    "history/provinces/*.txt"
+   ],
+   "writes": [
+    "history/provinces/*.txt"
+   ],
+   "makes": "A block 100.1.1 with starting_rural_pop_<year> and starting_urban_pop_<year>",
+   "state": "broken",
+   "why": "Population_Data.xlsx is not in the repository"
+  },
+  {
+   "id": "CultureProvName_toSpreadsheet",
+   "file": "MEIOUandTaxes1/src/CultureProvName_toSpreadsheet.py",
+   "name": "Province names per culture: to a table",
+   "group": "map and data",
+   "text": "Collects the province names of all cultures in one table, so that they can be edited in a spreadsheet program. Careful: it cuts the letters t and x at the end of a culture name (buryat, yakut).",
+   "run": "in src: python CultureProvName_toSpreadsheet.py",
+   "reads": [
+    "common/province_names/*.txt",
+    "map/definition.csv"
+   ],
+   "writes": [
+    "ProvinceCultureNames.txt"
+   ],
+   "makes": "One table: a row per culture, a column per province",
+   "state": "by hand once"
+  },
+  {
+   "id": "CultureProvName_toFiles",
+   "file": "MEIOUandTaxes1/src/CultureProvName_toFiles.py",
+   "name": "Province names per culture: back to files",
+   "group": "map and data",
+   "text": "Writes the edited table back into one file per culture. Comments in the old files are lost.",
+   "run": "in src: python CultureProvName_toFiles.py",
+   "reads": [
+    "ProvinceCultureNames.txt"
+   ],
+   "writes": [
+    "common/province_names/*.txt"
+   ],
+   "makes": "Lines <province> = \"<name>\"",
+   "state": "by hand once"
+  },
+  {
+   "id": "Update_Province_Definition_Unused",
+   "file": "MEIOUandTaxes1/src/Update_Province_Definition_Unused.py",
+   "name": "Provinces of random maps",
+   "group": "map and data",
+   "text": "Was meant to put an x into definition.csv for every province that is not kept for the Random New World.",
+   "run": "Do not run it",
+   "reads": [
+    "map/definition.csv",
+    "map/RNW_ProvinceID_List.csv"
+   ],
+   "writes": [
+    "map/definition.csv"
+   ],
+   "makes": "The last column of definition.csv",
+   "state": "broken",
+   "why": "Read as utf-8, but definition.csv is not utf-8. The x is also written into a copy of the row, so it would not be saved"
+  },
+  {
+   "id": "prov_setup_scraper",
+   "file": "MEIOUandTaxes1/src/prov_setup_scraper.py",
+   "name": "Province data as a table",
+   "group": "analysis",
+   "text": "Turns the events of provsize.py into a table that a spreadsheet program can open.",
+   "run": "in src: python prov_setup_scraper.py",
+   "reads": [
+    "events/00-Province_Setup.txt"
+   ],
+   "writes": [
+    "provs_setup.csv"
+   ],
+   "makes": "One row per province. The copy in src is from an older map: run it before you read it",
+   "state": "in use"
+  },
+  {
+   "id": "clean",
+   "file": "MEIOUandTaxes1/src/clean.py",
+   "name": "Remove old buildings from the history",
+   "group": "old",
+   "text": "Put a # in front of old buildings in the province history.",
+   "run": "Never",
+   "reads": [
+    "common/buildings/04_legacy_buildings.txt",
+    "history/provinces/*.txt"
+   ],
+   "writes": [
+    "history/provinces/*.txt"
+   ],
+   "makes": "Nothing new",
+   "state": "broken",
+   "why": "common/buildings/04_legacy_buildings.txt does not exist any more"
+  },
+  {
+   "id": "historycomment",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Coding/historycomment.py",
+   "name": "History after 1356",
+   "group": "map and data",
+   "text": "Puts a # in front of everything in the history that happens after the start date of the mod.",
+   "run": "python historycomment.py in src (Windows paths)",
+   "reads": [
+    "history/countries/*.txt",
+    "history/provinces/*.txt",
+    "history/diplomacy/*.txt"
+   ],
+   "writes": [
+    "history/countries/*.txt",
+    "history/provinces/*.txt",
+    "history/diplomacy/*.txt"
+   ],
+   "makes": "Nothing new",
+   "state": "by hand once"
+  },
+  {
+   "id": "fix_encodings",
+   "file": "MEIOUandTaxes1/src/fix_encodings.py",
+   "name": "Check of the encodings",
+   "group": "map and data",
+   "text": "Reads every .txt as latin-1 and every .yml as utf-8 with BOM and writes it again. It stops at a .yml file with a wrong encoding.",
+   "run": "in src: python fix_encodings.py",
+   "reads": [
+    "**/*.txt",
+    "**/*.yml"
+   ],
+   "writes": [
+    "**/*.txt",
+    "**/*.yml"
+   ],
+   "makes": "Nothing new",
+   "state": "by hand once"
+  },
+  {
+   "id": "entkerner",
+   "file": "MEIOUandTaxes1/src/entkerner.py",
+   "name": "Texts of the same width",
+   "group": "map and data",
+   "text": "Makes a range of localisation lines equally wide by adding empty space (£..px£) at the end. It knows the width of every letter of the font.",
+   "run": "in src: python entkerner.py, type font, file and line numbers",
+   "reads": [
+    "gfx/fonts/<font>.fnt",
+    "localisation/<file>.yml"
+   ],
+   "writes": [
+    "localisation/<file>.yml"
+   ],
+   "makes": "£<n>px£ at the end of lines",
+   "state": "by hand once"
+  },
+  {
+   "id": "makeloadscreen",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Loading Screen Generator/makeloadscreen.sh",
+   "name": "Loading screens",
+   "group": "map and data",
+   "text": "Cuts a picture to the size of a loading screen and puts the border around it.",
+   "run": "makeloadscreen.sh picture.png output.dds (Linux or Mac, needs ImageMagick)",
+   "reads": [
+    "your picture",
+    "Tools for Modding/Loading Screen Generator/load_border.png"
+   ],
+   "writes": [
+    "the output file you name"
+   ],
+   "makes": "One picture",
+   "state": "in use"
+  },
+  {
+   "id": "population_analysis",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Population Analysis/population_analysis.py",
+   "name": "Population compared with history",
+   "group": "analysis",
+   "text": "Adds up the population of a savegame by continent, region and province and compares it with historical numbers.",
+   "run": "python population_analysis.py (newest save) or with the name of a save",
+   "reads": [
+    "savegame",
+    "keys.txt",
+    "map/*.txt",
+    "Tools for Modding/Population Analysis/historical_groups.csv",
+    "Tools for Modding/Population Analysis/hyde_population.csv"
+   ],
+   "writes": [
+    "Tools for Modding/Population Analysis/output/<save>/"
+   ],
+   "makes": "A web page report.html and tables",
+   "state": "in use"
+  },
+  {
+   "id": "MT_grapher",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Simming graphs/MT_grapher.py",
+   "name": "Graphs of the economy",
+   "group": "analysis",
+   "text": "Draws the numbers that the census writes into game.log: prices, wealth, trade and more. The graphs are functions in all_graphs.py, the buttons are in graph_pages.csv.",
+   "run": "Copy MT_grapher.py, all_graphs.py and graph_pages.csv into the logs folder of the game, switch on logging with the global flag LogGraphing, play, start MT_grapher.py (needs matplotlib)",
+   "reads": [
+    "game.log",
+    "all_graphs.py",
+    "graph_pages.csv"
+   ],
+   "writes": [
+    "copies of game.log"
+   ],
+   "makes": "Graphs on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "all_graphs",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Simming graphs/all_graphs.py",
+   "name": "List of all graphs",
+   "group": "analysis",
+   "text": "One function per graph for MT_grapher.py. To add a graph, log the number in the mod and add a function whose name starts with graph.",
+   "run": "Not started alone",
+   "reads": [],
+   "writes": [],
+   "makes": "Functions graph<Name>",
+   "state": "in use"
+  },
+  {
+   "id": "Correlation_Prices",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Simming graphs/Correlation_Prices.py",
+   "name": "Prices that move together",
+   "group": "analysis",
+   "text": "Shows which prices rise and fall together. Reads the same log as MT_grapher.py.",
+   "run": "In the logs folder of the game: python Correlation_Prices.py (needs matplotlib)",
+   "reads": [
+    "game.log"
+   ],
+   "writes": [],
+   "makes": "Graph on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "Correlation_PricesLeaks",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Simming graphs/Correlation_PricesLeaks.py",
+   "name": "Prices and leaks that move together",
+   "group": "analysis",
+   "text": "Same with the leaks of the trade system. Reads the same log as MT_grapher.py.",
+   "run": "In the logs folder of the game: python Correlation_PricesLeaks.py (needs matplotlib)",
+   "reads": [
+    "game.log"
+   ],
+   "writes": [],
+   "makes": "Graph on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "Graph_Prices_leaks_Overlayed",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Simming graphs/Graph_Prices_leaks_Overlayed.py",
+   "name": "Prices and leaks in one graph",
+   "group": "analysis",
+   "text": "Draws prices and leaks over each other. Reads the same log as MT_grapher.py.",
+   "run": "In the logs folder of the game: python Graph_Prices_leaks_Overlayed.py (needs matplotlib)",
+   "reads": [
+    "game.log"
+   ],
+   "writes": [],
+   "makes": "Graph on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "Wealth_Change_Overlayed",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Simming graphs/Wealth_Change_Overlayed.py",
+   "name": "Change of wealth",
+   "group": "analysis",
+   "text": "Draws how the wealth of the classes changes, one line per class. Reads the same log as MT_grapher.py.",
+   "run": "In the logs folder of the game: python Wealth_Change_Overlayed.py (needs matplotlib)",
+   "reads": [
+    "game.log"
+   ],
+   "writes": [],
+   "makes": "Graph on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "Wealth_Overlayed",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Simming graphs/Wealth_Overlayed.py",
+   "name": "Wealth",
+   "group": "analysis",
+   "text": "Draws the wealth of the classes in one graph. Reads the same log as MT_grapher.py.",
+   "run": "In the logs folder of the game: python Wealth_Overlayed.py (needs matplotlib)",
+   "reads": [
+    "game.log"
+   ],
+   "writes": [],
+   "makes": "Graph on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "SaveGameVariableExtractor",
+   "file": "MEIOUandTaxes1/src/SaveGameVariableExtractor.py",
+   "name": "Variables of a save as a list",
+   "group": "analysis",
+   "text": "Writes all variables of all provinces of the newest save into one long list for VariablePlottingScript.py. Takes 4 to 20 minutes.",
+   "run": "in src: python SaveGameVariableExtractor.py (Windows paths)",
+   "reads": [
+    "newest savegame",
+    "history/provinces/*.txt"
+   ],
+   "writes": [
+    "VariablesPerIDP.py"
+   ],
+   "makes": "Lines <short name>[<province>]=<value>",
+   "state": "by hand once"
+  },
+  {
+   "id": "VariablePlottingScript",
+   "file": "MEIOUandTaxes1/src/VariablePlottingScript.py",
+   "name": "Graph of single variables",
+   "group": "analysis",
+   "text": "Draws variables of all provinces from the list of SaveGameVariableExtractor.py. You write the short names into the script.",
+   "run": "in src: python VariablePlottingScript.py (needs matplotlib, pandas)",
+   "reads": [
+    "VariablesPerIDP.py"
+   ],
+   "writes": [],
+   "makes": "Graph on the screen",
+   "state": "stale",
+   "why": "The short names in the example are old: alp is MP_DoChangeClass today. Look them up in keys.txt"
+  },
+  {
+   "id": "savefile_cleaner",
+   "file": "MEIOUandTaxes1/src/savefile_cleaner.py",
+   "name": "Smaller savegames",
+   "group": "analysis",
+   "text": "Makes an uncompressed savegame smaller by removing blanks and variables that are 0. It is linked into build, so players have it too. Careful: Enter for \"the latest save\" takes the oldest one.",
+   "run": "python savefile_cleaner.py from the mod folder, choose a save, it keeps a backup",
+   "reads": [
+    "a savegame"
+   ],
+   "writes": [
+    "the savegame",
+    "<save>_backup.eu4"
+   ],
+   "makes": "A smaller savegame",
+   "state": "in use"
+  },
+  {
+   "id": "errorlogclean",
+   "file": "MEIOUandTaxes1/src/errorlogclean.py",
+   "name": "Shorter error.log",
+   "group": "analysis",
+   "text": "Removes lines that mean nothing for modders from error.log.",
+   "run": "Copy error.log next to it, python errorlogclean.py",
+   "reads": [
+    "error.log"
+   ],
+   "writes": [
+    "error.log"
+   ],
+   "makes": "A shorter error.log",
+   "state": "in use"
+  },
+  {
+   "id": "search",
+   "file": "MEIOUandTaxes1/src/search.py",
+   "name": "Search in all files",
+   "group": "analysis",
+   "text": "Asks for a text and lists the files that contain it.",
+   "run": "in src: python search.py (Windows only)",
+   "reads": [
+    "**/*.txt",
+    "**/*.yml",
+    "**/*.gui",
+    "**/*.gfx"
+   ],
+   "writes": [],
+   "makes": "List on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "pi2",
+   "file": "MEIOUandTaxes1/src/pi2.py",
+   "name": "Events without a trigger",
+   "group": "analysis",
+   "text": "Lists events that have neither mean_time_to_happen nor is_triggered_only, and events whose time is not given in years.",
+   "run": "in src: python pi2.py",
+   "reads": [
+    "events/*.txt"
+   ],
+   "writes": [],
+   "makes": "List on the screen",
+   "state": "broken",
+   "why": "Stops with a TypeError at the first event with months or days (adds a text to a number)"
+  },
+  {
+   "id": "stray_pixel_finder",
+   "file": "MEIOUandTaxes1/src/stray_pixel_finder.py",
+   "name": "Wrong pixels on the map",
+   "group": "analysis",
+   "text": "Lists pixels of provinces.bmp whose colour belongs to no province.",
+   "run": "After a change of the map: in src: python stray_pixel_finder.py (needs pillow, Windows only)",
+   "reads": [
+    "map/provinces.bmp",
+    "map/definition.csv"
+   ],
+   "writes": [],
+   "makes": "List of places on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "locate_provinces_by_color",
+   "file": "MEIOUandTaxes1/src/locate_provinces_by_color.py",
+   "name": "Provinces under a colour",
+   "group": "analysis",
+   "text": "You give a picture of the world and a colour, it lists the provinces that have this colour there.",
+   "run": "in src: python locate_provinces_by_color.py (needs pillow)",
+   "reads": [
+    "your picture",
+    "map/provinces.bmp",
+    "map/definition.csv"
+   ],
+   "writes": [],
+   "makes": "List on the screen",
+   "state": "in use"
+  },
+  {
+   "id": "LoggingAddHere",
+   "file": "MEIOUandTaxes1/src/LoggingAddHere.py",
+   "name": "Log lines in: add",
+   "group": "analysis",
+   "text": "Adds a log line to every event, decision and mission, so that game.log shows what happened. Only for tests: never commit the result.",
+   "run": "Copy of the mod, python LoggingAddHere.py next to the folders (Windows paths)",
+   "reads": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "writes": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "makes": "Log lines \"[date]: [country]: event <id>\"",
+   "state": "broken",
+   "why": "Events and decisions get their lines, then it stops with an IndexError at the missions, with a mission file left empty or half written"
+  },
+  {
+   "id": "LoggingRemoveHere",
+   "file": "MEIOUandTaxes1/src/LoggingRemoveHere.py",
+   "name": "Log lines in: remove",
+   "group": "analysis",
+   "text": "Removes the lines of LoggingAddHere.py again. It also deletes any other line that starts a log in the same way.",
+   "run": "python LoggingRemoveHere.py next to the folders (Windows paths)",
+   "reads": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "writes": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "makes": "Nothing new",
+   "state": "by hand once"
+  },
+  {
+   "id": "tools_LoggingAdd",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Coding/LoggingAdd.py",
+   "name": "Log lines in: add, with a path",
+   "group": "analysis",
+   "text": "Same as LoggingAddHere.py, but you give the folder of the mod as argument.",
+   "run": "python LoggingAdd.py <folder>",
+   "reads": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "writes": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "makes": "As LoggingAddHere.py",
+   "state": "broken",
+   "why": "Same code, same error at the missions"
+  },
+  {
+   "id": "tools_LoggingRemove",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Coding/LoggingRemove.py",
+   "name": "Log lines in: remove, with a path",
+   "group": "analysis",
+   "text": "Same as LoggingRemoveHere.py, but you give the folder of the mod as argument.",
+   "run": "python LoggingRemove.py <folder>",
+   "reads": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "writes": [
+    "events/*.txt",
+    "decisions/*.txt",
+    "missions/*.txt"
+   ],
+   "makes": "Nothing new",
+   "state": "by hand once"
+  },
+  {
+   "id": "add_data_logging_UNFINISHED",
+   "file": "MEIOUandTaxes1/src/add_data_logging_UNFINISHED.py",
+   "name": "Log data of keys (not finished)",
+   "group": "old",
+   "text": "Start of a tool that should log chosen keys. It only looks up three names and writes nothing.",
+   "run": "Never",
+   "reads": [
+    "keys.txt"
+   ],
+   "writes": [],
+   "makes": "Nothing",
+   "state": "broken",
+   "why": "Not finished: it prints that it added the logging, but writes no file"
+  },
+  {
+   "id": "remove_unused_modifiers_UNFINISHED",
+   "file": "MEIOUandTaxes1/src/remove_unused_modifiers_UNFINISHED.py",
+   "name": "Remove unused modifiers (not finished)",
+   "group": "old",
+   "text": "Start of a tool that should delete modifiers nobody uses. Dangerous: it writes into the modifier files.",
+   "run": "Never",
+   "reads": [
+    "events/FE-BRB.txt",
+    "common/event_modifiers/*.txt"
+   ],
+   "writes": [
+    "common/event_modifiers/*.txt"
+   ],
+   "makes": "Nothing new",
+   "state": "broken",
+   "why": "It looks for uses in one single event file. In a test run every file of common/event_modifiers was empty afterwards"
+  },
+  {
+   "id": "old_conv",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/conv.py",
+   "name": "Fewer colours in a picture",
+   "group": "old",
+   "text": "Reduced the colours of a temperature map.",
+   "run": "Never",
+   "reads": [
+    "Global_average_temprature_per_year_meiou_new.png"
+   ],
+   "writes": [
+    "Global_average_temprature_per_year_meiou_simple.png"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "Its input picture is not in the repository"
+  },
+  {
+   "id": "old_conv2",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/conv2.py",
+   "name": "GV_ names back to variables",
+   "group": "old",
+   "text": "The other way round of conv3.py.",
+   "run": "Never",
+   "reads": [
+    "localisation/00-locs_l_english.yml"
+   ],
+   "writes": [
+    "the file you name"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "broken",
+   "why": "Stops with an error at the comment lines of 00-locs_l_english.yml"
+  },
+  {
+   "id": "old_heirbirth",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/heirbirth.py",
+   "name": "Birthdays of the heirs",
+   "group": "old",
+   "text": "Collected the birthdays of the heirs from the country history in a table.",
+   "run": "Never",
+   "reads": [
+    "history/countries/*.txt"
+   ],
+   "writes": [
+    "heirs.csv"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "One-time study; heirs.csv is not used anywhere"
+  },
+  {
+   "id": "old_keys_1_findvars",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/keys_1_findvars.py",
+   "name": "First list of keys",
+   "group": "old",
+   "text": "Searched the whole mod for variables and wrote the very first vars.txt.",
+   "run": "Never",
+   "reads": [
+    "common/scripted_effects/*.txt",
+    "events/*.txt"
+   ],
+   "writes": [
+    "vars.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "vars.txt is kept by hand since then. This script would replace it and lose all formats and the order"
+  },
+  {
+   "id": "old_pi",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/pi.py",
+   "name": "Events without a trigger, first version",
+   "group": "old",
+   "text": "Older version of pi2.py.",
+   "run": "Never",
+   "reads": [
+    "events/*.txt"
+   ],
+   "writes": [],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "Replaced by pi2.py"
+  },
+  {
+   "id": "old_saveparse",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/saveparse.py",
+   "name": "Start values, first version",
+   "group": "old",
+   "text": "Wrote the values of a save into the history files.",
+   "run": "Never",
+   "reads": [
+    "inp.eu4"
+   ],
+   "writes": [
+    "history/provinces/*.txt",
+    "history/countries/*.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "Replaced by saveparse4.py: start values are in events now"
+  },
+  {
+   "id": "old_saveparse2",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/saveparse2.py",
+   "name": "Start values, second version",
+   "group": "old",
+   "text": "Wrote the values of a save into one event file.",
+   "run": "Never",
+   "reads": [
+    "inp.eu4"
+   ],
+   "writes": [
+    "events/00-POP_Init.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "Replaced by saveparse4.py"
+  },
+  {
+   "id": "old_t",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/t.py",
+   "name": "POP_Init as plain code",
+   "group": "old",
+   "text": "Turned the short lines of the old POP_Init file into plain engine code.",
+   "run": "Never",
+   "reads": [
+    "events/00-POP_Init.txt"
+   ],
+   "writes": [
+    "test.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "events/00-POP_Init.txt does not exist any more"
+  },
+  {
+   "id": "old_tmp",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/tmp.py",
+   "name": "Rename in the province history",
+   "group": "old",
+   "text": "Replaced one word in the province history.",
+   "run": "Never",
+   "reads": [
+    "history/provinces/*.txt"
+   ],
+   "writes": [
+    "history/provinces/*.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "One-time replacement, done"
+  },
+  {
+   "id": "old_tmptmp",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/tmptmp.py",
+   "name": "Rename idea groups",
+   "group": "old",
+   "text": "Replaced names of idea groups in the country files.",
+   "run": "Never",
+   "reads": [
+    "common/countries/*.txt"
+   ],
+   "writes": [
+    "common/countries/*.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "One-time replacement, done"
+  },
+  {
+   "id": "old_tmptmptmp",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/tmptmptmp.py",
+   "name": "One line per key",
+   "group": "old",
+   "text": "Wrote a set_variable line for every key.",
+   "run": "Never",
+   "reads": [
+    "keys.txt"
+   ],
+   "writes": [
+    "out.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "One-time test. out.txt now holds the output of rugged.py"
+  },
+  {
+   "id": "old_tradenode",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Old Python Scripts/tradenode.py",
+   "name": "Province groups of the trade nodes, first version",
+   "group": "old",
+   "text": "Older version of MAP-Tradenode_Province_Groups.py, also wrote the links between nodes.",
+   "run": "Never",
+   "reads": [
+    "common/tradenodes/00_tradenodes.txt",
+    "map/default.map"
+   ],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "Replaced by MAP-Tradenode_Province_Groups.py"
+  },
+  {
+   "id": "tools_binaryland",
+   "file": "MEIOUandTaxes1/src/Tools for Modding/Coding/binaryland.py",
+   "name": "Search tree: old copy",
+   "group": "old",
+   "text": "Older copy of binaryland.py that wrote a list of 12 factors.",
+   "run": "Never",
+   "reads": [],
+   "writes": [
+    "output.txt"
+   ],
+   "makes": "Nothing that is used today",
+   "state": "stale",
+   "why": "Writes set_variable code from before the key system"
+  }
+ ],
+ "steps": [
+  {
+   "n": 1,
+   "name": "Before the build: generators",
+   "text": "The build does not run the generators for keys, rights, sorting and so on. Run them yourself after you changed their input, and commit what they write. The build only sees the files in src.",
+   "script": "keys_2_createeffects",
+   "reads": [
+    "vars.txt",
+    "event_targets.txt"
+   ],
+   "writes": [
+    "keys.txt",
+    "common/scripted_effects/00-scripts.txt"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "Clear",
+   "text": "Deletes the folders build and build_workspace. If a later step fails, build stays incomplete: build again before you start the game.",
+   "script": "apply_scripts",
+   "reads": [],
+   "writes": [
+    "MEIOUandTaxes1/build/",
+    "MEIOUandTaxes1/build_workspace/"
+   ]
+  },
+  {
+   "n": 3,
+   "name": "Build scripts",
+   "text": "Runs every .py file in src/build_scripts. Their output goes to build_workspace. A file there that lies in a folder the game knows would be compiled like a file of src. Today none does.",
+   "script": "apply_scripts",
+   "reads": [
+    "build_scripts/*.py"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build_workspace/"
+   ]
+  },
+  {
+   "n": 4,
+   "name": "Sort the files",
+   "text": "Every file of src goes one of three ways. Compiled: .txt files in common, customizable_localization, decisions, dlc_metadata, events, hints, history, localisation, missions, music. Linked: gfx, interface, map, all .yml, and the .txt folders that hold only data, for example common/countries, common/event_modifiers, history/countries, and the scripted effects and triggers. Not in the build at all: gfx_unused, the .py, .csv and .png files and the lists at the top of src, for example vars.txt.",
+   "script": "apply_scripts",
+   "reads": [
+    "all of src"
+   ],
+   "writes": []
+  },
+  {
+   "n": 5,
+   "name": "Load all effects and triggers",
+   "text": "Reads every scripted effect, then every scripted trigger, then the .script files into one list by name. If a name exists twice, only one of them is used, without a warning. Which one is not defined, because the files are read in no fixed order. Today no name exists twice. A trigger with more than one line gets AND = { } around it, so that = no works as you expect.",
+   "script": "apply_scripts",
+   "reads": [
+    "common/scripted_effects/*.txt",
+    "common/scripted_triggers/*.txt",
+    "customizable_localization/*.script"
+   ],
+   "writes": []
+  },
+  {
+   "n": 6,
+   "name": "Read one file",
+   "text": "Cuts the file into words, names and blocks. Everything after # is dropped, also blank lines and layout. The text is read as latin-1. Nothing is checked: a missing } at the end gives no error, one } too many stops the build with the name of the file.",
+   "script": "apply_scripts",
+   "reads": [],
+   "writes": []
+  },
+  {
+   "n": 7,
+   "name": "Paste effects and triggers",
+   "text": "Every line whose name is in the list is replaced by the body of that effect or trigger. name = no becomes NOT = { body }. This is repeated until nothing changes any more, so effects can call effects. An effect that calls itself never ends. In decisions only the inside of each decision is treated.",
+   "script": "apply_scripts",
+   "reads": [],
+   "writes": []
+  },
+  {
+   "n": 8,
+   "name": "Fill in the arguments",
+   "text": "In a call name = { a = 5 } every $a$ in the body becomes 5, also inside names and quotes. A block [[a] ... ] stays only if a is given. A forgotten argument is not reported: $a$ stays in the finished code.",
+   "script": "apply_scripts",
+   "reads": [],
+   "writes": []
+  },
+  {
+   "n": 9,
+   "name": "Keys become variables",
+   "text": "No extra step: set_key and check_key are normal effects and triggers, made by keys_2_createeffects.py. After 4 to 6 rounds of pasting, set_key = { lhs = SF_Total value = 5 } is set_variable = { which = aaq value = 5 }. A key that is not in vars.txt leaves a name like set_key_value_<key> that the game does not know.",
+   "script": "keys_2_createeffects",
+   "reads": [
+    "common/scripted_effects/00-scripts_core.txt",
+    "common/scripted_effects/00-scripts.txt",
+    "common/scripted_effects/000-meta-effects.txt"
+   ],
+   "writes": []
+  },
+  {
+   "n": 10,
+   "name": "Write the compiled file",
+   "text": "Writes the result with the same path into build: one statement per line, or everything on one line in the compressed builds. Line numbers in error.log belong to this file, not to src.",
+   "script": "apply_scripts",
+   "reads": [],
+   "writes": [
+    "MEIOUandTaxes1/build/<same path>"
+   ]
+  },
+  {
+   "n": 11,
+   "name": "Files that are not pasted",
+   "text": "SYS-ProdSort.txt is on the list noinline: its effects are too big to be pasted. The file is compiled alone and its effects stay real effects. Calls to them stay calls.",
+   "script": "apply_scripts",
+   "reads": [
+    "common/scripted_effects/SYS-ProdSort.txt"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/common/scripted_effects/SYS-ProdSort.txt"
+   ]
+  },
+  {
+   "n": 12,
+   "name": "Link the rest",
+   "text": "All other files get a hard link: the same file on the disk under a second name, so nothing is copied and a change in src is at once in build. Some editors and git replace a file instead of changing it, then the link is broken until the next build. The scripted effects and triggers are linked too, because linked files (POP_Init, SYS-CensusDisplay.txt, history/countries) call them in the game.",
+   "script": "apply_scripts",
+   "reads": [],
+   "writes": [
+    "MEIOUandTaxes1/build/"
+   ]
+  },
+  {
+   "n": 13,
+   "name": "Order the texts",
+   "text": "Puts the defined texts of the interface into 00-0_first.txt, which the game finds first, and leaves out number formats that are not used. Only in build.",
+   "script": "order_texts",
+   "reads": [
+    "MEIOUandTaxes1/build/customizable_localization/*.txt",
+    "MEIOUandTaxes1/build/interface/*.gui"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/customizable_localization/00-0_first.txt"
+   ]
+  },
+  {
+   "n": 14,
+   "name": "POP_Init",
+   "text": "With apply_scripts_noinit.py the three POP_Init files are linked instead of compiled. They hold short lines like _v={v=aac n=1.000}, which the game resolves with the effects in 000-meta-effects.txt.",
+   "script": "apply_scripts_noinit",
+   "reads": [
+    "events/00-POP_Init-0.txt",
+    "events/00-POP_Init-1.txt",
+    "events/00-POP_Init-2.txt"
+   ],
+   "writes": [
+    "MEIOUandTaxes1/build/events/00-POP_Init-0.txt"
+   ]
+  }
+ ],
+ "generated": [
+  {
+   "file": "keys.txt",
+   "by": "keys_2_createeffects",
+   "from": [
+    "vars.txt"
+   ],
+   "edit": "vars.txt, then run keys_2_createeffects.py"
+  },
+  {
+   "file": "common/scripted_effects/00-scripts.txt",
+   "by": "keys_2_createeffects",
+   "from": [
+    "vars.txt"
+   ],
+   "edit": "vars.txt, then run keys_2_createeffects.py"
+  },
+  {
+   "file": "common/scripted_effects/00-scripts_core.txt",
+   "by": "keys_2_createeffects",
+   "from": [
+    "vars.txt",
+    "event_targets.txt"
+   ],
+   "edit": "vars.txt (event_targets.txt for event targets, the script itself for the wrappers), then run keys_2_createeffects.py"
+  },
+  {
+   "file": "common/scripted_triggers/00-triggers.txt",
+   "by": "keys_2_createeffects",
+   "from": [
+    "vars.txt"
+   ],
+   "edit": "vars.txt, then run keys_2_createeffects.py"
+  },
+  {
+   "file": "common/scripted_triggers/00-triggers_core.txt",
+   "by": "keys_2_createeffects",
+   "from": [
+    "vars.txt",
+    "event_targets.txt"
+   ],
+   "edit": "vars.txt (event_targets.txt for event targets, the script itself for the wrappers), then run keys_2_createeffects.py"
+  },
+  {
+   "file": "localisation/00-locs_l_english.yml",
+   "by": "keys_2_createeffects",
+   "from": [
+    "vars.txt"
+   ],
+   "edit": "vars.txt, then run keys_2_createeffects.py"
+  },
+  {
+   "file": "customizable_localization/00-locs.txt",
+   "by": "keys_2_createeffects",
+   "from": [
+    "vars.txt"
+   ],
+   "edit": "vars.txt, then run keys_2_createeffects.py"
+  },
+  {
+   "file": "common/scripted_effects/SYS-ProdSort.txt",
+   "by": "prod_sort_createeffects",
+   "from": [
+    "vars.txt",
+    "prod_sort_createeffects.py"
+   ],
+   "edit": "the list ORDER in prod_sort_createeffects.py, or the Prod_S0... keys in vars.txt"
+  },
+  {
+   "file": "common/scripted_effects/SYS-RightsSteps.txt",
+   "by": "Rightswriter",
+   "from": [
+    "RightsRaise.csv",
+    "RightsLower.csv",
+    "RightsCrownlandButtonUI.csv"
+   ],
+   "edit": "RightsRaise.csv and RightsLower.csv, then run Rightswriter.py"
+  },
+  {
+   "file": "common/scripted_triggers/SYS-RightsSteps.txt",
+   "by": "Rightswriter",
+   "from": [
+    "RightsRaise.csv",
+    "RightsLower.csv",
+    "RightsCrownlandButtonUI.csv"
+   ],
+   "edit": "RightsRaise.csv and RightsLower.csv, then run Rightswriter.py"
+  },
+  {
+   "file": "common/event_modifiers/MEC-Expeditions_modifiers.txt",
+   "by": "MEC-Expeditions_Writer",
+   "from": [
+    "MEC-Expeditions_Writer.py"
+   ],
+   "edit": "MEC-Expeditions_Writer.py, then run it"
+  },
+  {
+   "file": "decisions/MEC-Expeditions_decisions.txt",
+   "by": "MEC-Expeditions_Writer",
+   "from": [
+    "MEC-Expeditions_Writer.py"
+   ],
+   "edit": "MEC-Expeditions_Writer.py, then run it"
+  },
+  {
+   "file": "common/scripted_effects/MEC-Expeditions_effects.txt",
+   "by": "MEC-Expeditions_Writer",
+   "from": [
+    "MEC-Expeditions_Writer.py"
+   ],
+   "edit": "MEC-Expeditions_Writer.py, then run it"
+  },
+  {
+   "file": "common/scripted_triggers/MEC-Expeditions_triggers.txt",
+   "by": "MEC-Expeditions_Writer",
+   "from": [
+    "MEC-Expeditions_Writer.py"
+   ],
+   "edit": "MEC-Expeditions_Writer.py, then run it"
+  },
+  {
+   "file": "customizable_localization/MEC-Expeditions_customloc.txt",
+   "by": "MEC-Expeditions_Writer",
+   "from": [
+    "MEC-Expeditions_Writer.py"
+   ],
+   "edit": "MEC-Expeditions_Writer.py, then run it"
+  },
+  {
+   "file": "events/MEC-Expeditions.txt",
+   "by": "MEC-Expeditions_Writer",
+   "from": [
+    "MEC-Expeditions_Writer.py"
+   ],
+   "edit": "MEC-Expeditions_Writer.py, then run it"
+  },
+  {
+   "file": "localisation/MEC-Expeditions_l_english.yml",
+   "by": "MEC-Expeditions_Writer",
+   "from": [
+    "MEC-Expeditions_Writer.py"
+   ],
+   "edit": "MEC-Expeditions_Writer.py, then run it"
+  },
+  {
+   "file": "common/mercenary_companies/01_ScaledMercenaryCompanies.txt",
+   "by": "MercenaryCompanyScaledWriter",
+   "from": [
+    "MercenaryScaling.csv"
+   ],
+   "edit": "MercenaryScaling.csv, or the file itself while the script is broken"
+  },
+  {
+   "file": "localisation/MEC-military_mercenary_companies_l_english.yml",
+   "by": "MercenaryCompanyScaledWriter",
+   "from": [
+    "MercenaryScaling.csv"
+   ],
+   "edit": "MercenaryCompanyScaledWriter.py, or the file itself while the script is broken"
+  },
+  {
+   "file": "common/advisortypes/00_BG_advisors.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran. Keep advisors.csv the same",
+   "part": "first version only"
+  },
+  {
+   "file": "common/advisortypes/00_NO_advisors.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran. Keep advisors.csv the same",
+   "part": "first version only"
+  },
+  {
+   "file": "common/advisortypes/00_CL_advisors.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran. Keep advisors.csv the same",
+   "part": "first version only"
+  },
+  {
+   "file": "common/advisortypes/00_BU_advisors.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran. Keep advisors.csv the same",
+   "part": "first version only"
+  },
+  {
+   "file": "common/advisortypes/00_TR_advisors.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran. Keep advisors.csv the same",
+   "part": "first version only"
+  },
+  {
+   "file": "localisation/SYS-Advisors_l_english.yml",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv",
+    "localisation/replace/text_l_english.yml"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "first version only"
+  },
+  {
+   "file": "common/scripted_triggers/SYS-Advisors_Misc.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "the file itself while the script is broken. It still equals the output of the script"
+  },
+  {
+   "file": "common/scripted_effects/SYS-Advisor.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "the blocks <advisor>_<estate> inside trigger_switch, pasted from AdvisorsScriptedEffect.txt"
+  },
+  {
+   "file": "AdvisorsScriptedEffect.txt",
+   "by": "AdvisorWriter",
+   "from": [
+    "advisors.csv"
+   ],
+   "edit": "nothing: only a stage before SYS-Advisor.txt, not in the build"
+  },
+  {
+   "file": "common/scripted_effects/SYS-AI_Reform_Misc.txt",
+   "by": "ReformAIWriter",
+   "from": [
+    "ReformDesire.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "first version only"
+  },
+  {
+   "file": "privs_se.txt",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the two tables of Privswriter.py. The file is only a stage before the real ones, not in the build"
+  },
+  {
+   "file": "privs_seT.txt",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the two tables of Privswriter.py. The file is only a stage before the real ones, not in the build"
+  },
+  {
+   "file": "privs_seCL.txt",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the two tables of Privswriter.py. The file is only a stage before the real ones, not in the build"
+  },
+  {
+   "file": "privs_seL.yml",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the two tables of Privswriter.py. The file is only a stage before the real ones, not in the build"
+  },
+  {
+   "file": "privs_sePL.txt",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the two tables of Privswriter.py. The file is only a stage before the real ones, not in the build"
+  },
+  {
+   "file": "common/scripted_effects/SYS-PrivilegesNew.txt",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "the blocks per privilege and level (pasted, then changed by hand)"
+  },
+  {
+   "file": "common/scripted_triggers/SYS-PrivilegesNew.txt",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "Privilege_<name><level>CanRaise and ..CanLower (pasted, then changed by hand)"
+  },
+  {
+   "file": "customizable_localization/SYS-PrivilegeNew.txt",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "the titles per level (pasted, then changed by hand)"
+  },
+  {
+   "file": "localisation/SYS-Privileges_l_english.yml",
+   "by": "Privswriter",
+   "from": [
+    "Tools for Modding/Coding/Privswriter/PrivAdd.csv",
+    "Tools for Modding/Coding/Privswriter/PrivRevoke.csv"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "the names of the texts, not their content (pasted, then changed by hand)"
+  },
+  {
+   "file": "common/event_modifiers/mil_modifiers.txt",
+   "by": "mil_modifiers",
+   "from": [
+    "mil_modifiers.py"
+   ],
+   "edit": "mil_modifiers.py, then paste, or the file itself"
+  },
+  {
+   "file": "localisation/SYS-Disp_Mil_l_english.yml",
+   "by": "mil_modifiers",
+   "from": [
+    "mil_modifiers.py"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "the names knowledge_penalty_<n>"
+  },
+  {
+   "file": "common/scripted_effects/SYS-GetProv.txt",
+   "by": "binary_prov",
+   "from": [
+    "map/default.map",
+    "map/climate.txt"
+   ],
+   "edit": "nothing by hand: run binary_prov.py and paste",
+   "part": "POP_GetProvMain"
+  },
+  {
+   "file": "common/scripted_effects/SYS-Pin.txt",
+   "by": "binary_pin",
+   "from": [
+    "map/default.map",
+    "map/climate.txt"
+   ],
+   "edit": "nothing by hand: run binary_pin.py and paste"
+  },
+  {
+   "file": "common/scripted_effects/SYS-GetTag.txt",
+   "by": "binarycountry",
+   "from": [
+    "common/country_tags/*.txt"
+   ],
+   "edit": "nothing by hand: run binarycountry.py and paste"
+  },
+  {
+   "file": "common/scripted_effects/SYS-SetTagID.txt",
+   "by": "binarycountry",
+   "from": [
+    "common/country_tags/*.txt"
+   ],
+   "edit": "nothing by hand: run binarycountry.py and paste"
+  },
+  {
+   "file": "common/scripted_effects/SYS-GetTagName.txt",
+   "by": "binarycountry",
+   "from": [
+    "common/country_tags/*.txt"
+   ],
+   "edit": "binarycountry.py with another body line (set_saved_name), then paste. The numbers must be the same as in SYS-GetTag.txt"
+  },
+  {
+   "file": "common/scripted_effects/SYS-CentersScopes.txt",
+   "by": "binary_tree",
+   "from": [],
+   "edit": "binary_tree.py with the new number range, then paste",
+   "part": "sr_effect, cont_effect and TN_effect (look like output of this script)"
+  },
+  {
+   "file": "common/scripted_effects/SYS-MP.txt",
+   "by": "mil_modifiers",
+   "from": [
+    "mil_modifiers.py"
+   ],
+   "edit": "the file itself",
+   "part": "the tree in Set_Penalties (from an older version of the script)"
+  },
+  {
+   "file": "common/scripted_effects/SYS-misc.txt",
+   "by": "religion",
+   "from": [
+    "common/religions/00_religion.txt"
+   ],
+   "edit": "the file itself while the script is broken",
+   "part": "the tree in POP_GetTlrnc"
+  },
+  {
+   "file": "common/scripted_effects/SYS-Rugged.txt",
+   "by": "rugged",
+   "from": [
+    "heightmap.bmp",
+    "map/provinces.bmp"
+   ],
+   "edit": "out.txt from rugged.py. 2741 and 2745 have other values in the real file"
+  },
+  {
+   "file": "events/00-POP_Init-0.txt",
+   "by": "saveparse4",
+   "from": [
+    "newest savegame"
+   ],
+   "edit": "nothing by hand: run a new sim and saveparse4.py"
+  },
+  {
+   "file": "events/00-POP_Init-1.txt",
+   "by": "saveparse4",
+   "from": [
+    "newest savegame"
+   ],
+   "edit": "nothing by hand: run a new sim and saveparse4.py"
+  },
+  {
+   "file": "events/00-POP_Init-2.txt",
+   "by": "saveparse4",
+   "from": [
+    "newest savegame"
+   ],
+   "edit": "nothing by hand: run a new sim and saveparse4.py"
+  },
+  {
+   "file": "events/00-Province_Setup.txt",
+   "by": "provsize",
+   "from": [
+    "map/provinces.bmp",
+    "soil.png",
+    "map/positions.txt"
+   ],
+   "edit": "the map or the climate pictures, then run provsize.py"
+  },
+  {
+   "file": "map/provincegroup.txt",
+   "by": "provsize",
+   "from": [
+    "map/region.txt",
+    "map/area.txt",
+    "map/superregion.txt",
+    "map/continent.txt",
+    "map/default.map"
+   ],
+   "edit": "nothing by hand below portgroup: the script writes this part new every time. Put your own groups above it",
+   "part": "everything from portgroup to the end"
+  },
+  {
+   "file": "map/provincegroup.txt",
+   "by": "MAP-Tradenode_Province_Groups",
+   "from": [
+    "common/tradenodes/00_tradenodes.txt"
+   ],
+   "edit": "the trade nodes, then run the script and paste",
+   "part": "tradenode_<n>, tradenode_mult_<n>, tradenode_centers"
+  },
+  {
+   "file": "map/ambient_object.txt",
+   "by": "MAP-Generate_Pins",
+   "from": [
+    "map/positions.txt"
+   ],
+   "edit": "map/positions.txt, then run MAP-Generate_Pins.py and paste",
+   "part": "the objects pin_<province>"
+  },
+  {
+   "file": "history/provinces/*.txt",
+   "by": "population_script",
+   "from": [
+    "Population_Data.xlsx"
+   ],
+   "edit": "the file itself",
+   "part": "the block 100.1.1 with starting_rural_pop_<year> and starting_urban_pop_<year>"
+  },
+  {
+   "file": "localisation/DISP-Prov_ID_Loc_l_english.yml",
+   "by": "Prov_ID_Loc",
+   "from": [
+    "prov_id.txt",
+    "prov_names.txt"
+   ],
+   "edit": "the file itself: it was changed by hand since the script ran",
+   "part": "first version only"
+  },
+  {
+   "file": "common/government_names/80_culture_type_government_names.txt",
+   "by": "government_name",
+   "from": [
+    "Tools for Modding/Coding/government_name.py"
+   ],
+   "edit": "the file itself",
+   "part": "the blocks of the 11 cultures in the script, for example lithuanian"
+  },
+  {
+   "file": "events/MTUI-FactionLive.txt",
+   "by": "outside_tools",
+   "from": [],
+   "edit": "the script is not in the repository: ask the interface team first"
+  },
+  {
+   "file": "customizable_localization/mtui_budget.txt",
+   "by": "outside_tools",
+   "from": [],
+   "edit": "the script is not in the repository: ask the interface team first"
+  },
+  {
+   "file": "customizable_localization/mtui_atlas_trade_names.txt",
+   "by": "outside_tools",
+   "from": [],
+   "edit": "the script is not in the repository: ask the interface team first"
+  },
+  {
+   "file": "customizable_localization/mtui_trade_tab_names.txt",
+   "by": "outside_tools",
+   "from": [],
+   "edit": "the script is not in the repository: ask the interface team first"
+  },
+  {
+   "file": "customizable_localization/DISP-CE_RunnerOrigin.txt",
+   "by": "outside_tools",
+   "from": [],
+   "edit": "the script is not in the repository: ask the interface team first"
+  },
+  {
+   "file": "meiou.txt",
+   "by": "apply_scripts_run",
+   "from": [
+    "meiou.txt"
+   ],
+   "edit": "the file itself: write your run code into it, then run apply_scripts_run.py"
+  },
+  {
+   "file": "provs_setup.csv",
+   "by": "prov_setup_scraper",
+   "from": [
+    "events/00-Province_Setup.txt"
+   ],
+   "edit": "nothing: only to look at, not in the build"
+  },
+  {
+   "file": "newVars.txt",
+   "by": "keys_5_findusedkeys",
+   "from": [
+    "keys.txt"
+   ],
+   "edit": "nothing: old output, not in the build"
+  },
+  {
+   "file": "keys_old.txt",
+   "by": "keys_6_adjust_for_deleted_keys",
+   "from": [
+    "keys.txt"
+   ],
+   "edit": "nothing: copy of keys.txt from the last run"
+  },
+  {
+   "file": "out.txt",
+   "by": "rugged",
+   "from": [
+    "heightmap.bmp"
+   ],
+   "edit": "nothing: stage before SYS-Rugged.txt, not in the build"
+  },
+  {
+   "file": "out.bmp",
+   "by": "rugged",
+   "from": [
+    "heightmap.bmp"
+   ],
+   "edit": "nothing: picture to look at, not in the build"
+  },
+  {
+   "file": "sea.bmp",
+   "by": "rugged",
+   "from": [
+    "map/provinces.bmp"
+   ],
+   "edit": "nothing: delete it after a change of the map. The script then makes a new one, but this part has an error"
+  },
+  {
+   "file": "output.txt",
+   "by": "MAP-Tradenode_Province_Groups",
+   "from": [
+    "common/tradenodes/00_tradenodes.txt"
+   ],
+   "edit": "nothing: many scripts write here, it holds the output of the last one"
+  },
+  {
+   "file": "build_scripts/out/",
+   "by": "build_province_industry_gui",
+   "from": [
+    "build_scripts/build_province_industry_gui/provinceview.gui.template"
+   ],
+   "edit": "nothing: old output, not used"
+  },
+  {
+   "file": "MEIOUandTaxes1/build/customizable_localization/00-0_first.txt",
+   "by": "order_texts",
+   "from": [
+    "customizable_localization/*.txt",
+    "interface/*.gui"
+   ],
+   "edit": "the defined text in its own file in src/customizable_localization"
+  },
+  {
+   "file": "MEIOUandTaxes1/build/",
+   "by": "apply_scripts",
+   "from": [
+    "all of src"
+   ],
+   "edit": "the file in src with the same path"
+  }
+ ],
+ "families": [
+  {
+   "pattern": "<key> : <code>",
+   "text": "The variable behind a key. The place of the key in vars.txt gives its short name: the first key is aaa, the next aab, and so on. So never insert or delete a key in the middle.",
+   "by": "keys_2_createeffects",
+   "example": "SF_Total : aaq (keys.txt)"
+  },
+  {
+   "pattern": "set_key, change_key, subtract_key, multiply_key, divide_key",
+   "text": "What you write in the mod. lhs is the key that changes; give value for a number or which for another key, or a scope to read the same key there. The call goes on to one of the effects below.",
+   "by": "keys_2_createeffects",
+   "example": "set_key = { lhs = SF_Total value = 5 }"
+  },
+  {
+   "pattern": "check_key, is_key_equal",
+   "text": "The same as triggers: key is at least the value, key is exactly the value.",
+   "by": "keys_2_createeffects",
+   "example": "check_key = { lhs = SF_Total value = 5 }"
+  },
+  {
+   "pattern": "export_to_key",
+   "text": "Puts a number of the game into a key, for example trigger_value:adm_power.",
+   "by": "keys_2_createeffects",
+   "example": "export_to_key = { lhs = Tmp_0 value = trigger_value:adm_power }"
+  },
+  {
+   "pattern": "set_var_from_key, set_key_from_var, change_var_by_key, check_var_by_key ...",
+   "text": "Bridges between a key and a plain variable that is not in vars.txt.",
+   "by": "keys_2_createeffects",
+   "example": "set_var_from_key = { var = manpower_cost key = Tmp_0 }"
+  },
+  {
+   "pattern": "<op>_key_value_<key>",
+   "text": "Called when you give value. op is set, change, subtract, multiply or divide.",
+   "by": "keys_2_createeffects",
+   "example": "set_key_value_SF_Total = { value = 5 }"
+  },
+  {
+   "pattern": "<op>_key_lhs_<key>",
+   "text": "Called when you give which. It only passes the call on to the key on the right side.",
+   "by": "keys_2_createeffects",
+   "example": "set_key_lhs_SF_Total = { which = NM_Total }"
+  },
+  {
+   "pattern": "<op>_key_rhs_<key>",
+   "text": "The right side: writes the short name of this key behind the short name of the left one. Now the line is plain engine code.",
+   "by": "keys_2_createeffects",
+   "example": "set_key_rhs_NM_Total = { lhs = aaq }"
+  },
+  {
+   "pattern": "set_key_which_<key>",
+   "text": "Sets a key from a plain variable. Used by set_key_from_var and export_to_key.",
+   "by": "keys_2_createeffects",
+   "example": "set_key_which_Tmp_0 = { which = export }"
+  },
+  {
+   "pattern": "check_key_value_<key>, check_key_lhs_<key>, check_key_rhs_<key>, is_key_equal_value_<key>, is_key_equal_lhs_<key>, is_key_equal_rhs_<key>",
+   "text": "The same three forms for the two triggers.",
+   "by": "keys_2_createeffects",
+   "example": "check_key_value_SF_Total = { value = 5 }"
+  },
+  {
+   "pattern": "<op>_key_rhs_<scope>, check_key_rhs_<scope>, is_key_equal_rhs_<scope>",
+   "text": "Lets you write a scope after which: the same key is read there. Exists for ROOT FROM THIS PREV emperor EMPEROR owner OWNER capital CAPITAL AAA and for every name in event_targets.txt. Any other scope stays unresolved in the build.",
+   "by": "keys_2_createeffects",
+   "example": "set_key = { lhs = SF_Total which = PREV }"
+  },
+  {
+   "pattern": "<code>: \"<Key name>\"",
+   "text": "The name of the variable as a text, so that tooltips of plain variable checks show something readable.",
+   "by": "keys_2_createeffects",
+   "example": "aaq: \"SF Total\""
+  },
+  {
+   "pattern": "GV_<key>",
+   "text": "Shows the number of a key in a text, for the province or country the text is about. Exists for every key. Without a format in vars.txt it is the plain number; with a format like 4:3 the number gets blanks in front for up to 4 digits, zeros at the end for 3 decimals, and a blank where a minus would be, so that columns stay in line. 0 is shown with its own fixed text.",
+   "by": "keys_2_createeffects",
+   "example": "SF_Wealth 4:3 -> [GV_SF_Wealth]"
+  },
+  {
+   "pattern": "GVN_<key>, GVL_<key>, GVR_<key>",
+   "text": "The parts of a format: N the blank for the minus sign (missing with + or -), L the blanks for missing digits on the left, R the missing zeros on the right. GV_<key> puts them around the number.",
+   "by": "keys_2_createeffects",
+   "example": "GV_SF_Wealth: \"[GVN_SF_Wealth][GVL_SF_Wealth][This.aaj.GetValue][GVR_SF_Wealth]\""
+  },
+  {
+   "pattern": "GV<digits><decimals>_<key>",
+   "text": "A second format for the same key, for a column of another width. Write it behind the first format in vars.txt. If the key needs no first format, write - there.",
+   "by": "keys_2_createeffects",
+   "example": "SF_Total 4:2 4:2:3 4:3 -> [GV43_SF_Total]"
+  },
+  {
+   "pattern": "GVP<digits><decimals>_<key>",
+   "text": "A second format with + in front: no blanks, made for a number inside a sentence.",
+   "by": "keys_2_createeffects",
+   "example": "NO_Wealth 4:3 +1:3 -> [GVP13_NO_Wealth]"
+  },
+  {
+   "pattern": "GV<digits><decimals><width>_<key>",
+   "text": "A second format with three numbers: 4:2:3 shows 2 decimals but keeps room for 3, so it stays in line with longer numbers.",
+   "by": "keys_2_createeffects",
+   "example": "SF_Total 4:2:3 -> [GV423_SF_Total]"
+  },
+  {
+   "pattern": "GVL<digits>_<key>, GVR<decimals>_<key>, GVD<decimals><width>_<key>",
+   "text": "Parts made only for second formats, when the parts of the first format do not fit. D is the blank room for decimals that are not shown.",
+   "by": "keys_2_createeffects",
+   "example": "GVR3_SF_Total"
+  },
+  {
+   "pattern": "GV_0, GV_N, GVL_<n>, GVR_<nn>, GV0_<nn>, GVN_<nn>, GVB_<px>, GVZ_<format>",
+   "text": "Fixed small texts that all formats share: blanks of a certain width, missing zeros, and how 0 looks.",
+   "by": "keys_2_createeffects",
+   "example": "GVN_33: \"£26px£0.000\""
+  },
+  {
+   "pattern": "_a ... _p, _q ... _w",
+   "text": "The last stage: one engine line each. Written by hand in 000-meta-effects.txt and 000-meta-triggers.txt, called only by the generated effects.",
+   "by": "keys_2_createeffects",
+   "example": "_c={d=aaq v=5}"
+  },
+  {
+   "pattern": "_v, _pf, _cf, _pm, _pmh, _ppm, _ppmh, _cm, _cmh",
+   "text": "Short names for set variable, set flag and add modifier (p province, c country, pp permanent, h hidden). They keep the POP_Init files small. The effects are in 000-meta-effects.txt, the lines come from the script.",
+   "by": "saveparse4",
+   "example": "_v={v=aac n=1.000}"
+  },
+  {
+   "pattern": "POP_Init.00<n>",
+   "text": "Events with the start values of all provinces and countries, out of a finished sim.",
+   "by": "saveparse4",
+   "example": "POP_Init.001"
+  },
+  {
+   "pattern": "Prod_SortIndex, Prod_SortIndexNew<industry>",
+   "text": "Turn the number of an industry into its place in the display order.",
+   "by": "prod_sort_createeffects",
+   "example": "Prod_SortIndexNew31"
+  },
+  {
+   "pattern": "Prod_SortMove<a>to<b>",
+   "text": "Copies all keys and flags of one industry slot into the slot next to it.",
+   "by": "prod_sort_createeffects",
+   "example": "Prod_SortMove3to4"
+  },
+  {
+   "pattern": "Prod_SortClear<n>",
+   "text": "Sets all keys of one industry slot to 0 and clears its flags.",
+   "by": "prod_sort_createeffects",
+   "example": "Prod_SortClear15"
+  },
+  {
+   "pattern": "<right>RaiseStep, <right>LowerStep",
+   "text": "One step up or down of a right: finds the current level, makes the change, takes the monarch power, makes the estates angry when stability is low.",
+   "by": "Rightswriter",
+   "example": "Rights_BUTaxRaiseStep = yes"
+  },
+  {
+   "pattern": "<right>RaiseStepAllowed, <right>LowerStepAllowed",
+   "text": "Whether this step is possible now, with its costs.",
+   "by": "Rightswriter",
+   "example": "Rights_BUTaxRaiseStepAllowed = yes"
+  },
+  {
+   "pattern": "AI_ReformDesire<right>, AI_ReformDo<right>",
+   "text": "How much the AI wants to raise or lower a right (keys <right>_Ref_Des_Up and _Down), and the effect that does it.",
+   "by": "ReformAIWriter",
+   "example": "AI_ReformDesireBUTax"
+  },
+  {
+   "pattern": "Privilege_<name>Raise, Privilege_<name>Lower",
+   "text": "One step up or down of a privilege: finds the level and calls the effect of that level.",
+   "by": "Privswriter",
+   "example": "Privilege_NOProcessingRaise"
+  },
+  {
+   "pattern": "Privilege_<name><level>Apply, ..Raise, ..Lower, ..RaiseReqs, ..LowerReqs",
+   "text": "Per level: set the level; do it with costs and loyalty; show what is needed.",
+   "by": "Privswriter",
+   "example": "Privilege_NOProcessing1Raise"
+  },
+  {
+   "pattern": "Privilege_<name><level>CanRaise, ..CanLower",
+   "text": "Per level: enough monarch power and influence of the estate.",
+   "by": "Privswriter",
+   "example": "Privilege_NOProcessing1CanRaise"
+  },
+  {
+   "pattern": "# `NAME~field`",
+   "text": "A constant. The comment stands at the end of a line with code. constants.py looks NAME up in constants.txt and writes its number behind field on the same line. Several: `A~x~~B~y`. The line needs a { before the comment, or it is skipped.",
+   "by": "constants",
+   "example": "set_key = { lhs = Diplo_Tmp0 value = 100 } # `DEFINE_BASE_DIPLOMATIC_RANGE~value`"
+  },
+  {
+   "pattern": "POP_GetProvMain, POP_GetTag, POP_GetTagName, sr_effect, cont_effect, TN_effect",
+   "text": "Search trees: find a province, a country, a region or a trade node by its number.",
+   "by": "binary_tree",
+   "example": "POP_GetTag = { var = ID_Tag return = TagScope }"
+  },
+  {
+   "pattern": "<advisor>_<estate>",
+   "text": "Advisor types: one per kind of advisor and estate (BU, NO, BG, CL, TR).",
+   "by": "AdvisorWriter",
+   "example": "cardinal_CL"
+  },
+  {
+   "pattern": "<advisor>",
+   "text": "Trigger: the country has this advisor, from any estate, with at least the given level.",
+   "by": "AdvisorWriter",
+   "example": "philosopher = { Level = 1 }"
+  },
+  {
+   "pattern": "merc_dev_<from>_<to>_<size>",
+   "text": "Mercenary companies for countries with this much development.",
+   "by": "MercenaryCompanyScaledWriter",
+   "example": "merc_dev_0_49_small"
+  },
+  {
+   "pattern": "morale_penalty_<n>, discipline_penalty_<n>, knowledge_penalty_<n>",
+   "text": "Penalties for armies without enough supply, n is the lack in percent.",
+   "by": "mil_modifiers",
+   "example": "morale_penalty_50"
+  },
+  {
+   "pattern": "MEC_Expeditions_available_<expedition>_trigger, MEC_Expeditions_goal_<goal>_done_trigger, .._valid_trigger",
+   "text": "When an expedition can be sent, and when a goal of the AI is reached or worth trying.",
+   "by": "MEC-Expeditions_Writer",
+   "example": "MEC_Expeditions_available_british_isles_trigger"
+  },
+  {
+   "pattern": "MEC_Modifier_Expedition_<expedition>, MEC_Modifier_Expedition_Failed_<expedition>",
+   "text": "Empty modifiers that remember a running or a failed expedition.",
+   "by": "MEC-Expeditions_Writer",
+   "example": "MEC_Modifier_Expedition_british_isles"
+  },
+  {
+   "pattern": "MEC_Expeditions.<n>",
+   "text": "Events: 1xx arrival, 2xx landing, 3xx success, 4xx to 7xx the kinds of failure, 8xx information about each expedition.",
+   "by": "MEC-Expeditions_Writer",
+   "example": "MEC_Expeditions.100"
+  },
+  {
+   "pattern": "distance_calc.<n>",
+   "text": "Events that set number, place, size, soil and climate of 500 provinces each. They run when a game starts.",
+   "by": "provsize",
+   "example": "distance_calc.1"
+  },
+  {
+   "pattern": "sr_<n>, cont_<n>, cont_<n>_region, regiongroup, srgroup, contgroup, portgroup",
+   "text": "Province groups: all provinces of a superregion or a continent, a list with the first province of each, and all sea provinces.",
+   "by": "provsize",
+   "example": "province_group = sr_4"
+  },
+  {
+   "pattern": "tradenode_<n>, tradenode_mult_<n>, tradenode_centers",
+   "text": "Province groups: land provinces of a trade node, of all connected nodes, and the centres of the nodes.",
+   "by": "MAP-Tradenode_Province_Groups",
+   "example": "province_group = tradenode_1"
+  },
+  {
+   "pattern": "pin_<province>",
+   "text": "Map object of a province, shown and hidden with POP_ChangePin.",
+   "by": "MAP-Generate_Pins",
+   "example": "pin_231"
+  }
+ ]
+}

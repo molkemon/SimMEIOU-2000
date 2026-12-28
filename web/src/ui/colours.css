@@ -1,0 +1,26 @@
+/* Palettes: the list in the legend of the map and the dialog "Colours". */
+.pallist { display: grid; gap: 7px; } .pallist h3 { padding: 2px 7px 2px; font-size: 12.5px; }
+.palrow { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 26px; padding: 3px 7px; border: 0; border-radius: 4px; background: none; text-align: left; }
+.palrow:hover { background: var(--hover); } .palrow.on { background: var(--brass-wash); box-shadow: inset 2px 0 var(--brass); }
+.palrow > i { height: 12px; border-radius: 2px; } .palrow > b { display: flex; height: 12px; border-radius: 2px; overflow: hidden; } .palrow > b i { flex: 1; }
+.palend { position: sticky; bottom: -6px; margin-bottom: -6px; padding-bottom: 6px; background: var(--panel); }
+.eye { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .eye.all { color: var(--ink); font-weight: 500; } .eye.none { font-style: italic; }
+.palfoot { display: flex; gap: 8px; padding: 9px 7px 6px; } .palmore { display: grid; gap: 5px; padding: 8px 7px 4px; border-top: 1px solid var(--line); font-size: 13px; } .palmore > .lnk { display: flex; align-items: center; gap: 7px; }
+.guest { margin-top: 5px; }
+
+.colours { width: min(940px, calc(100vw - 24px)); } .colours[open] { gap: 14px; } .colours header h2 { display: flex; align-items: center; gap: 6px; }
+.coleye { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 6px 14px; } .coleye > span { font-weight: 600; } .coleye .seg button { padding: 0 13px; }
+.colcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; min-height: 0; overflow: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.colpick, .colside { display: grid; gap: 16px; align-content: start; } .colside { position: sticky; top: 0; } .editing .colmine { order: -1; }
+.colours section > h3, .colours section > .row > h3 { font-size: 14px; color: var(--ink); } .colours section > .row { justify-content: space-between; min-height: 26px; margin-bottom: 3px; } .colpick section > h3 { margin-bottom: 5px; } .colpick .pallist h3 { font-weight: 500; }
+.colshow > svg { position: absolute; } .colshow .sel { max-width: 300px; } .colshow .sel select { height: 26px; font-size: 13px; }
+.colbox { display: grid; gap: 11px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.colscale { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 0; font-size: 12.5px; color: var(--ink2); } .colscale i { flex: 0 0 100%; height: 11px; border-radius: 2px; } .collines { display: block; width: 100%; }
+.colbox .ka, .colbox .kb { margin-right: 4px; } .colshow > .hintline { margin-top: 7px; }
+.colmine ul { display: grid; margin: 5px 0 9px; } .colmine li { display: flex; align-items: center; gap: 4px; min-height: 30px; } .colmine li i { width: 74px; height: 12px; border-radius: 2px; flex: none; margin-right: 6px; } .colmine li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.colmine > .row { justify-content: flex-start !important; margin-top: 6px; } .colpaste { display: flex; align-items: center; gap: 8px; margin-top: 9px; } .colpaste input { flex: 1; height: 28px; font-size: 13px; }
+.coledit { display: grid; gap: 10px; margin-top: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunk); } .colname { display: flex; align-items: center; gap: 10px; } .colname input { flex: 1; }
+.colfields { display: flex; flex-wrap: wrap; gap: 8px 18px; } .colfield { display: grid; grid-template-columns: 34px 82px; gap: 3px 6px; } .colfield > span { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink2); }
+.colfield input[type='color'] { width: 34px; height: 28px; padding: 2px; border: 1px solid var(--line2); border-radius: 4px; background: var(--panel); cursor: pointer; } .colfield input[type='text'] { height: 28px; font: 400 12.5px var(--mono); padding: 0 7px; } .colfield .bad { border-color: var(--bad); }
+.colbars { display: grid; grid-template-columns: 1fr 1fr; border-radius: 4px; overflow: hidden; } .colbars span { display: grid; gap: 3px; padding: 7px 9px 5px; font-size: 12px; } .colbars i { height: 12px; border-radius: 2px; } .coledit .hard { color: var(--warn); }
+@media (max-width: 760px) { .colcols { grid-template-columns: minmax(0, 1fr); } .colside { position: static; } .coleye { grid-template-columns: minmax(0, 1fr); } }

@@ -9,7 +9,7 @@ import { go } from '../state/router'
 import { fail, toast, ui } from '../state/store'
 import { Badge, Btn, Busy, cx, download, Empty, Sel } from '../ui/base'
 import { NoRun } from '../ui/Blank'
-import { markBeside, markOf, newlyWrong } from '../lib/checks'
+import { knownSince, longDay, markBeside, markOf, newlyWrong } from '../lib/checks'
 import { Early, MARK, tally, Tally, useChecks } from '../ui/Checks'
 import { HelpLink } from '../ui/HelpLink'
 import { KeyInput } from '../ui/KeyInput'
@@ -18,6 +18,8 @@ import { useSides } from '../ui/Slots'
 import { refName } from '../ui/SourcePicker'
 import { useAgainst, VersionHead, VersionList, VersionPatch } from '../ui/Versions'
 import { filesOf } from '../state/versions'
+import { titleOf } from './MapView'
+import './pages.css'
 
 /** Ranges and values in one style of numbers. */
 const show = (v: unknown): string => (typeof v === 'number' ? fmt(v, 4) : v == null ? '–' : Array.isArray(v) ? (v[0] == null ? `up to ${show(v[1])}` : v[1] == null ? `from ${show(v[0])}` : `${show(v[0])} to ${show(v[1])}`) : String(v))
@@ -34,7 +36,7 @@ function Causes({ c, r, b }: { c: Check; r: Run; b: string }) {
   return (
     <p className="row causes">
       {key && <Btn small icon={<MapIcon size={14} />} onClick={() => go('map', '', { v: key, f: c.where?.filter ?? null, m: b ? 'diff' : null, g: null, dom: null, br: null, it: null })}>{c.where ? 'Where: these provinces' : 'Where'}</Btn>}
-      {c.log && <Btn small icon={<ChartLine size={14} />} onClick={() => go('charts', 'own', { cx: c.log!.slice(0, 4).map(x => `{${x}}`).join(' ; '), cs: null, ci: null, ct: null })}>Since when: its course</Btn>}
+      {c.log && <Btn small icon={<ChartLine size={14} />} onClick={() => go('charts', 'own', { cx: c.log!.slice(0, 4).map(x => `{${x}}`).join(' ; '), cs: null, ci: null, ct: null })}>Since when: over time</Btn>}
       {movers.length > 0 && <span>Knobs that move it: {movers.map((k, i) => <Fragment key={k.id}>{i > 0 && ', '}<button type="button" className="lnk" onClick={() => go('build', '', { kq: k.label, bt: null, kg: null })}>{k.label}</button></Fragment>)}</span>}
     </p>
   )
@@ -47,24 +49,27 @@ function Checks({ a, b }: { a: Run; b?: Run }) {
   if (a.state !== 'done') return <Empty title="This run is not finished">Its checks come with its last iteration.</Empty>
   if (error) return <Empty title="The checks could not be run">{error.message}</Empty>
   if (!data) return <Busy>Checking</Busy>
-  const groups = [...new Set(data.map(c => c.group ?? ''))], worst = (c: Check) => Math.min(MARK[markOf(c)].rank, ...(other?.filter(o => o.id === c.id).map(o => MARK[markOf(o)].rank) ?? []))
+  const worst = (c: Check) => Math.min(MARK[markOf(c)].rank, ...(other?.filter(o => o.id === c.id).map(o => MARK[markOf(o)].rank) ?? []))
   if (!data.length) return <Empty title="No checks">There are none for this source.</Empty>
   const early = [a, b].find((r, i) => r && tally(i ? other : data, 'early') > 0), alike = a.iters === b?.iters, newly = other ? newlyWrong(other, data, alike) : []
+  // what is wrong comes first, wherever it belongs
+  const isNew = (c: Check) => newly.some(x => x.id === c.id), old = (c: Check) => { const o = other?.find(x => x.id === c.id), k = knownSince(c); return k && !isNew(c) && (!o || o.status !== 'bad' || markOf(o) === 'early' || knownSince(o)) ? k : (o && markOf(c) !== 'bad' && !isNew(c) && knownSince(o)) || null }
+  const known = data.filter(old), look = data.filter(c => !known.includes(c) && (worst(c) <= 1 || isNew(c))), fine = data.filter(c => !look.includes(c) && !known.includes(c)), sections = [...(look.length ? [{ id: 'look', title: 'Look at these', l: look }] : []), ...(known.length ? [{ id: 'known', title: `Wrong in every sim since ${longDay(old(known[0])!.date)}`, l: known }] : []), ...[...new Set(fine.map(c => c.group ?? ''))].map(g => ({ id: g, title: g, l: fine.filter(c => (c.group ?? '') === g) }))]
   return (
     <>
       <p className="lead">{b && <i className="ka" />}<Tally l={data} />.</p>
       {b && other && <p className="lead"><i className="kb" /><Tally l={other} />.{newly.length > 0 ? <> Newly wrong against A: <b>{newly.map(c => c.label).join('; ')}</b>.</> : ' Nothing is newly wrong against A.'}</p>}
       {early && <Early r={early} />}
-      <p className="hintline">Click a line to see why it matters and where it comes from. Only land that belongs to a country counts here, as in MEIOU’s own log.</p>
+      <p className="hintline">Click a line to see why it matters. Only land of a country counts here, as in MEIOU’s own log.</p>
       <div className={cx('checkhead', b && 'two')}><span /><span>Run A</span>{b && <span>Run B</span>}<span>Expected</span></div>
-      {groups.map(g => (
-        <section key={g}>{g && <h3>{g}</h3>}
-          <ul className="checks">{data.filter(c => (c.group ?? '') === g).sort((x, y) => worst(x) - worst(y)).map(c => {
+      {sections.map(g => (
+        <section key={g.id}>{g.title && <h3>{g.title}</h3>}{g.id === 'known' && <p className="hintline">This is how MEIOU itself is since then. Your changes did not cause it.</p>}
+          <ul className="checks">{g.l.sort((x, y) => worst(x) - worst(y)).map(c => {
             const o = other?.find(x => x.id === c.id), m = markBeside(c, o, alike), n = o && markBeside(o, c, alike), text = [c.detail, c.why ?? 'No explanation yet.'].filter(Boolean).join('. ')
             return (
-              <li key={c.id} className={cx(m, newly.some(x => x.id === c.id) && 'newly')}>
-                <button type="button" className={cx(b && 'two')} aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}><b>{c.label}{c.unit && c.unit !== 'x' && <small title={/¤/.test(c.unit) ? '¤ is the ducat of the simulation. “x100”: counted in hundreds, as in MEIOU’s own log' : undefined}> {c.unit}</small>}</b><span className="v" title={MARK[m].word}>{MARK[m].icon}{show(c.value)}</span>{b && <span className="v" title={n && MARK[n].word}>{o && <>{MARK[n!].icon}{show(o.value)}</>}</span>}<small className="x">{c.expected != null && show(c.expected)}</small></button>
-                {open === c.id && <div className="why"><p>{(m === 'early' || n === 'early') && <b>{MARK.early.word}. </b>}{newly.some(x => x.id === c.id) && o?.early && <b>Early, but run A of the same length is inside the range. </b>}<Said text={text} /></p><Causes c={c} r={a} b={b?.id ?? ''} /></div>}
+              <li key={c.id} className={cx(m, isNew(c) && 'newly', g.id === 'known' && 'known')}>
+                <button type="button" className={cx(b && 'two')} aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}><b>{(g.id === 'look' || g.id === 'known') && c.group && <small>{c.group} · </small>}{c.label}{c.unit && c.unit !== 'x' && <small title={/¤/.test(c.unit) ? '¤ is the ducat of the simulation. “×100”: counted in hundreds, as in MEIOU’s own log' : undefined}> {c.unit.replace(/\bx(?=\d)/, '×')}</small>}{g.id === 'known' && open !== c.id && <small className="because">{c.why}</small>}</b><span className="v" title={MARK[m].word}>{m !== 'ok' && MARK[m].icon}{show(c.value)}</span>{b && <span className="v" title={n && MARK[n].word}>{o && <>{n !== 'ok' && MARK[n!].icon}{show(o.value)}</>}</span>}<small className="x">{c.expected != null && show(c.expected)}</small></button>
+                {open === c.id && <div className="why"><p>{(m === 'early' || n === 'early') && <b>{MARK.early.word}. </b>}{isNew(c) && o?.early && <b>Early, but run A of the same length is inside the range. </b>}<Said text={text} /></p><Causes c={c} r={a} b={b?.id ?? ''} /></div>}
               </li>
             )
           })}</ul>
@@ -92,12 +97,12 @@ export default function OutputView() {
       download(name, await x.blob()); toast(`${name} saved`, 'ok')
     } catch (e) { fail(e) } finally { setBusy('') }
   }
-  const fixes = (r.patches ?? patches?.filter(p => p.default).map(p => p.id) ?? []).map(id => patches?.find(p => p.id === id)?.title).filter(Boolean), own = ownChanges(r), base = `simmeiou-${r.id}`, done = r.state === 'done', many = isEnsemble(r), add = (v: string) => { if (!v) return; if (!plain.some(k => k.key === v)) toast('Only plain keys can be exported here. For formulas use the CSV button in Tables.'); else if (!cols.includes(v)) setCols([...cols, v]) }
+  const fixes = (r.patches ?? patches?.filter(p => p.default).map(p => p.id) ?? []).map(id => patches?.find(p => p.id === id)?.title).filter(Boolean), own = ownChanges(r), base = `simmeiou-${r.id}`, done = r.state === 'done', many = isEnsemble(r), add = (v: string) => { if (!v) return; if (!plain.some(k => k.key === v)) toast('Only plain keys can be exported here. For formulas use “Save as CSV” in Tables.'); else if (!cols.includes(v)) setCols([...cols, v]) }
   return (
     <main className="output">
-      <div className="scroll"><h2>Checks: {r.name} <HelpLink page="Health-checks" what="health checks" /></h2><Checks a={r} b={rb?.ingame ? undefined : rb} /></div>
+      <div className="scroll"><div className="row"><h2>Checks: {r.name}</h2><HelpLink page="Health-checks" what="health checks" /></div><Checks a={r} b={rb?.ingame ? undefined : rb} /></div>
       <div className="scroll">
-        <h2>Export{rb && ` of run A, “${r.name}”`} <HelpLink page="Export-and-Save-to-src" what="export and Save to src" /></h2>
+        <div className="row"><h2>Export{rb && ` of run A, “${r.name}”`}</h2><HelpLink page="Export-and-Save-to-src" what="export and Save to src" /></div>
         <section>
           <h3><FileArchive size={16} />Sim files for the game</h3>
           <p>The files 00-POP_Init-0 to 2, ready for <code>src/events</code> of {refName(r)}. They hold the state of every province and country after the last iteration.</p>
@@ -113,13 +118,14 @@ export default function OutputView() {
         </section>
         <section>
           <h3><FileDiff size={16} />Numbers you changed in SimMEIOU</h3>
+          {!hasChanges(r) ? <p>This run changed no number, so there is nothing to save.</p> : <>
           <p>{here ? 'Writes them back into the MEIOU folder of this run, constants.txt included. You see every line before, and nothing is committed.' : 'The numbers of this run in the script files, constants.txt included: to look at, as a patch for '}{!here && <><code>git apply</code>, or as the changed files.</>}</p>
-          <div className="row"><SaveButton of={{ run: r }} kind={here && own ? 'primary' : 'plain'} disabled={!hasChanges(r)} label={() => (own ? (here ? 'Save to src' : 'Look at the changes') : hasChanges(r) ? 'Nothing of your own, look at the fix' : 'No number changed in SimMEIOU')} what={() => ({ run: r })} /></div>
+          <div className="row"><SaveButton of={{ run: r }} kind={here && own ? 'primary' : 'plain'} label={() => (own ? (here ? 'Save to src' : 'Look at the changes') : 'Nothing of your own, look at the fix')} what={() => ({ run: r })} /></div></>}
         </section>
         {done && <VersionExport key={r.id} r={r} b={rb} />}
         <section>
           <h3><Sheet size={16} />Values as CSV</h3>
-          <div className="row"><Sel label="Rows" value={scope} onChange={setScope} options={[{ id: 'province', label: 'Provinces' }, { id: 'country', label: 'Countries' }, { id: 'region', label: 'Regions' }, { id: 'area', label: 'Areas' }, { id: 'trade_node', label: 'Trade nodes' }]} />{cols.map(c => <Badge key={c}>{c}<button type="button" aria-label={`Remove ${c}`} onClick={() => setCols(cols.filter(x => x !== c))}>×</button></Badge>)}</div>
+          <div className="row"><Sel label="Rows" value={scope} onChange={setScope} options={[{ id: 'province', label: 'Provinces' }, { id: 'country', label: 'Countries' }, { id: 'region', label: 'Regions' }, { id: 'area', label: 'Areas' }, { id: 'trade_node', label: 'Trade nodes' }]} />{cols.map(c => <Badge key={c} title={c}>{plain.find(k => k.key === c)?.label ?? titleOf(c)}<button type="button" aria-label={`Remove ${c}`} onClick={() => setCols(cols.filter(x => x !== c))}>×</button></Badge>)}</div>
           <KeyInput label="Add a key" placeholder="Add a key" keys={plain} value="" onCommit={add} />
           <Btn disabled={!cols.length || !!busy || r.iter === 0} onClick={() => void get('csv', `${base}-${scope}.csv`, { scope, keys: cols.join(',') })}>Download the CSV</Btn>
         </section>

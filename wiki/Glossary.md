@@ -11,6 +11,7 @@
 | **Knob** | an important number of the script with a name and an explanation |
 | **Key** | the name of a value in MEIOU's script, such as `TN_ProvPrc1` |
 | **Fix** | a repair of the script that is not in MEIOU yet. On by default, and never written into your files unless you say so |
+| **Function** | a named piece of the script that calculates something. [The Code page](The-code-page.md) tells it in words |
 | **Patch** | a text file with changed lines |
 | **Sweep** | one run for each of several values of a knob |
 | **Finalise** | the last step of the sim: births, deaths, tidying up |
@@ -65,7 +66,7 @@ Price is `TN_ProvPrc` and the number, supply `TN_ProvSply`, demand `TN_ProvDmnd`
 
 **The number of people does not change during the sim.** Only burghers come and go; births and deaths happen once, at the very end. If you want to know whether a class would grow, look at `..._FillLifeC`.
 
-There are about 12,500 names. `Ctrl K` searches them with their explanation.
+There are about 12,500 names. `Ctrl K` searches them with their explanation, and [the Code page](The-code-page.md) shows who writes and reads each one.
 
 ## What do the numbers mean?
 - **¤** is the ducat of the simulation. It has no exchange rate to real money.

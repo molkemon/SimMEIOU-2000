@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 namespace simlab {
 
@@ -40,6 +41,7 @@ Compiler::Compiler(Library& lib, Symbols& sym, World& w, WorldOps& ops, Program&
 
 int32_t Compiler::emit(Op op, Site s, int32_t a, int32_t b, int32_t c, uint16_t x) {
     if (o_->fixedSite) s = *o_->fixedSite;
+    if (s.in < 0) s.in = in_;
     Ins i;
     i.op = op; i.x = x; i.a = a; i.b = b; i.c = c;
     o_->code.push_back(i);
@@ -66,8 +68,30 @@ int32_t Compiler::fileId(const pdx::File* f) {
 }
 
 Site Compiler::site(const Stm& s) {
-    if (s.def) return {fileId(s.def->file), s.n->line};
-    return {o_ ? o_->sites.empty() ? -1 : o_->sites[0].file : -1, s.n->line};
+    if (s.def) return {fileId(s.def->file), s.n->line, in_};
+    return {o_ ? o_->sites.empty() ? -1 : o_->sites[0].file : -1, s.n->line, in_};
+}
+
+int32_t Compiler::place(std::string_view def, bool function) {
+    if (!opt_.profile) return -1;
+    if (def.substr(0, 6) == "event:") def = def.substr(0, def.find(':', 6));     // options and `after` belong to their event
+    const int32_t up = function ? -1 : in_;
+    const auto [it, fresh] = placeIds_.emplace(std::to_string(up) + " " + std::string(def), static_cast<int32_t>(p_.places.size()));
+    if (fresh) {
+        auto n = static_cast<int32_t>(std::find(p_.placeNames.begin(), p_.placeNames.end(), def) - p_.placeNames.begin());
+        if (n == static_cast<int32_t>(p_.placeNames.size())) p_.placeNames.emplace_back(def);
+        p_.places.push_back({n, up});
+    }
+    return it->second;
+}
+
+// statements of a call that is pasted into the statements around it
+void Compiler::pasted(const Def& d, const Stm& call, Stms& in) {
+    if (!opt_.profile || in.empty()) return;
+    const Inside inside(in_, call.in >= 0 ? call.in : level_);
+    const int32_t at = place(d.name, false);
+    for (Stm& s : in) s.in = at;
+    in[0].first = true;
 }
 
 // ---------------------------------------------------------------------------------------------------- source statements
@@ -232,7 +256,9 @@ bool Compiler::findList(std::string_view name, int32_t& index) {
 
 void Compiler::effects(Stms v) {
     if (++depth_ > MAX_DEPTH) throw Fatal("the script is nested too deeply");
+    const int32_t level = std::exchange(level_, in_);
     for (size_t i = 0; i < v.size(); ++i) effect(v[i], v, i);
+    level_ = level;
     --depth_;
 }
 
@@ -266,6 +292,7 @@ void Compiler::call(Def& d, const Stm& s) {
         std::string args;
         for (const Arg& a : env) args += (args.empty() ? "" : " ") + lib_.strings.name(a.name) + "=" + lib_.strings.name(a.value);
         const Env& e = keep(std::move(env));
+        const Inside inside(in_, place(d.name, true));
         Out out;
         out.where = d.name;
         out.def = &d;
@@ -290,7 +317,7 @@ void Compiler::call(Def& d, const Stm& s) {
     if (f.size == 0) return;
     for (const Id v : f.wrote) noteWrite(v);         // what a key wrapper writes is written by its caller
     const Site here = site(s);
-    if (opt_.inlineSmall && f.size <= INLINE_LIMIT && p_.code[static_cast<size_t>(f.entry)].op != Op::TraceIn) {
+    if (opt_.inlineSmall && (d.core || !opt_.profile) && f.size <= INLINE_LIMIT && p_.code[static_cast<size_t>(f.entry)].op != Op::TraceIn) {
         const bool core = d.core && !(s.def && s.def->core);
         for (int32_t i = 0; i < f.size; ++i) {
             const Ins ins = p_.code[static_cast<size_t>(f.entry + i)];
@@ -303,6 +330,8 @@ void Compiler::call(Def& d, const Stm& s) {
 void Compiler::effect(const Stm& s, Stms& v, size_t& i) {
     const std::string_view k = s.key;
     if (k.empty()) { unsupported(s, "bare word"); return; }
+    const Inside inside(in_, s.in);
+    if (s.first && k != "if") emit(Op::Nop, site(s), 0, 0, 0, 1);
 
     if (Def* d = lib_.def(k)) {
         if (s.text == "no") { unsupported(s, "NOT in an effect"); return; }
@@ -315,6 +344,7 @@ void Compiler::effect(const Stm& s, Stms& v, size_t& i) {
                 Stms in;
                 const Env& e = keep(lib_.args(*s.n, *s.env));
                 collect(d->body, e, d, in);
+                pasted(*d, s, in);
                 v.erase(v.begin() + static_cast<std::ptrdiff_t>(i));
                 v.insert(v.begin() + static_cast<std::ptrdiff_t>(i), in.begin(), in.end());
                 --i;
@@ -652,6 +682,8 @@ void Compiler::ifChain(Stms& v, size_t& i) {
     bool last = false;
     for (;;) {
         const Stm s = v[i];
+        const Inside inside(in_, s.in);
+        if (s.first) emit(Op::Nop, site(s), 0, 0, 0, 1);
         Stms in = kids(s);
         if (s.key == "else" && std::any_of(in.begin(), in.end(), [](const Stm& x) { return x.key == "limit"; }))
             d_.add(Level::Info, "else with a limit is taken as else_if (assumed)", s.def ? s.def->file->path : "", s.n->line);
@@ -672,6 +704,7 @@ void Compiler::ifChain(Stms& v, size_t& i) {
             Stms sub;
             const Env& e = keep(lib_.args(*n.n, *n.env));
             collect(d->body, e, d, sub);
+            pasted(*d, n, sub);
             v.erase(v.begin() + static_cast<std::ptrdiff_t>(i) + 1);
             v.insert(v.begin() + static_cast<std::ptrdiff_t>(i) + 1, sub.begin(), sub.end());
         }
@@ -834,7 +867,7 @@ void Compiler::loop(List list, int32_t arg, const Stm& s, bool pre, bool pick) {
     if (c.type == Cond::Const && !c.val) return;
     std::vector<int32_t> skip;
     if (pre) {
-        const int32_t l = emit(Op::Loop, st, arg, takeFlag(c) << 1, 0, static_cast<uint16_t>(list));
+        const int32_t l = emit(Op::Loop, st, arg, opt_.profile ? 0 : takeFlag(c) << 1, 0, static_cast<uint16_t>(list));
         const int32_t top = at();
         branch(c, false, skip);
         emit(Op::Collect, st);
@@ -849,7 +882,7 @@ void Compiler::loop(List list, int32_t arg, const Stm& s, bool pre, bool pick) {
         return;
     }
     // a limit (or its first part) that only depends on the map or on political state becomes a ready-made list
-    const bool base = list == List::Provinces || list == List::Countries || list == List::Fixed;
+    const bool base = !opt_.profile && (list == List::Provinces || list == List::Countries || list == List::Fixed);
     int32_t set = -1;
     if (base) {
         if (c.type == Cond::Set) { set = setIndex(c.set); c = constant(true); }
@@ -859,7 +892,7 @@ void Compiler::loop(List list, int32_t arg, const Stm& s, bool pre, bool pick) {
             c = simplify(std::move(c));
         }
     }
-    const int32_t only = takeFlag(c) << 1;           // the loop itself skips members without this flag
+    const int32_t only = opt_.profile ? 0 : takeFlag(c) << 1;                     // the loop itself skips members without this flag
     int32_t l;
     if (set >= 0) {
         SetRec copy = p_.sets[static_cast<size_t>(set)];                    // a list belongs to one base list
@@ -938,11 +971,19 @@ Compiler::Cond Compiler::cond(const Stms& v, size_t& i) {
         lib_.body(*d);
         if (d->uses++ == 0) usedDefs_.push_back(std::string(d->name));
         const Env& e = keep(lib_.args(*s.n, *s.env));
+        const Inside inside(in_, d->core ? -1 : place(d->name, false));
         Stms in;
         collect(d->body, e, d, in);
         if (depth_ > MAX_DEPTH - 5) throw Fatal("recursive scripted trigger: " + std::string(d->name));
         // several statements belong together: the build wraps them in AND
         Cond c = condList(in, Cond::And);
+        if (opt_.profile && !d->core && c.type != Cond::Const) {
+            Cond n;
+            n.type = Cond::Called;
+            n.site = site(s);
+            n.kids.push_back(std::move(c));
+            c = std::move(n);
+        }
         if (s.text != "no") return c;
         Cond n;
         n.type = Cond::Not;
@@ -1099,7 +1140,7 @@ bool Compiler::pure(const Cond& c) { return c.type == Cond::Set; }
 Compiler::Cond Compiler::simplify(Cond c) {
     switch (c.type) {
         case Cond::Const: case Cond::Leaf: case Cond::Set: return c;
-        case Cond::Scoped: return c;
+        case Cond::Scoped: case Cond::Called: return c;
         case Cond::Any:
             if (c.kids[0].type == Cond::Const && !c.kids[0].val) return constant(false);
             return c;
@@ -1138,7 +1179,7 @@ Compiler::Cond Compiler::simplify(Cond c) {
             if (k.val == isAnd) continue;
             return constant(!isAnd);
         }
-        if (k.type == Cond::Set) {                   // no side effects: the ready-made sets may be asked first
+        if (k.type == Cond::Set && !opt_.profile) {  // no side effects: the ready-made sets may be asked first
             if (setAt < 0) { setAt = 0; sets.site = k.site; }
             if (k.set.type == sets.set.type) for (SetNode& g : k.set.kids) sets.set.kids.push_back(std::move(g));
             else sets.set.kids.push_back(std::move(k.set));
@@ -1196,6 +1237,10 @@ void Compiler::branch(const Cond& c, bool when, std::vector<int32_t>& jumps) {
             return;
         }
         case Cond::Not: branch(c.kids[0], !when, jumps); return;
+        case Cond::Called:
+            emit(Op::Nop, c.site, 0, 0, 0, 1);
+            branch(c.kids[0], when, jumps);
+            return;
         case Cond::And: case Cond::Or: {
             const bool isAnd = c.type == Cond::And;
             if (when == !isAnd) {                    // one deciding child is enough to jump
@@ -1231,7 +1276,7 @@ void Compiler::branch(const Cond& c, bool when, std::vector<int32_t>& jumps) {
         case Cond::Any: case Cond::All: {            // all = not any(not)
             const bool any = c.type == Cond::Any;
             Cond body = c.kids[0];
-            const int32_t only = any ? takeFlag(body) << 1 : 0;
+            const int32_t only = any && !opt_.profile ? takeFlag(body) << 1 : 0;
             const int32_t l = emit(Op::Loop, c.site, c.arg, only, 0, static_cast<uint16_t>(c.list));
             const int32_t top = at();
             std::vector<int32_t> found;
@@ -1305,6 +1350,7 @@ int32_t Compiler::compileEvent(int32_t index) {
     if (p_.events[static_cast<size_t>(index)].entry >= 0) return p_.events[static_cast<size_t>(index)].entry;
     const Event* ev = p_.events[static_cast<size_t>(index)].ev;
     const std::string name = "event:" + std::string(ev->id);
+    const Inside inside(in_, place(name, true));
     Out out;
     out.where = name;
     Out* outer = o_;
@@ -1359,6 +1405,7 @@ int32_t Compiler::compileEvent(int32_t index) {
 
 // ai_chance = { factor = 30 modifier = { factor = 0.5 conditions } }
 int32_t Compiler::compileWeights(const std::vector<const pdx::Node*>& options, const std::string& name, pdx::File* file, std::vector<int32_t>& vars) {
+    const Inside inside(in_, place(name, true));
     Out out;
     out.where = name;
     Out* outer = o_;
@@ -1401,6 +1448,7 @@ int32_t Compiler::compileWeights(const std::vector<const pdx::Node*>& options, c
 }
 
 int32_t Compiler::compileBlock(const pdx::Node& node, const std::string& name, pdx::File* file) {
+    const Inside inside(in_, place(name, true));
     Out out;
     out.where = name;
     Out* outer = o_;

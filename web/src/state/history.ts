@@ -20,8 +20,6 @@ export function useHistoryPlaces(ref: string): HistoryPlace[] {
   const on = !!useHistoryMetrics()?.length
   return useQuery({ queryKey: ['history', 'places', ref], queryFn: () => whenRead(ref, () => api.historyPlaces(ref)), staleTime: Infinity, enabled: on && !!ref }).data ?? NONE
 }
-/** Colours of the verdicts for the map, dark and light. The same as --h-... in styles.css: neither those of run A and B nor those of a warning. */
-export const VERDICT_RGB: Record<Verdict, [[number, number, number], [number, number, number]]> = { inside: [[47, 179, 160], [18, 133, 122]], near: [[120, 164, 155], [112, 172, 163]], low: [[176, 112, 232], [142, 85, 196]], high: [[235, 200, 70], [196, 146, 0]], not_comparable: [[118, 130, 135], [150, 162, 166]] }
 export const useRunHistory = (run: Run | undefined, metric?: string) => useQuery({ queryKey: ['history', run?.id, run?.state, metric], queryFn: () => api.runHistory(run!.id, { metric }), enabled: run?.state === 'done', staleTime: Infinity, placeholderData: p => p })
 
 export const VERDICT: Record<Verdict, { word: string; hint: string; color: string }> = {

@@ -329,6 +329,47 @@ void trace() {
     }
 }
 
+// profiling: the same results, work counted as written and by definition
+void work() {
+    CompileOptions co;
+    co.profile = true;
+    const std::string effects = "outer = {\n every_province = { limit = { small = yes } add_one = yes }\n if = { limit = { small = yes } set_variable = { which = c value = 1 } }\n tail = yes\n}\n"
+                                "add_one = { change_variable = { which = a value = 1 } add_province_modifier = { name = m duration = -1 } }\n"
+                                "tail = { else = { set_variable = { which = d value = 7 } } }\n";
+    const std::string body = "outer = yes outer = yes country_event = { id = t.2 }", events = "country_event = {\n\tid = t.2\n\timmediate = { export_to_variable = { which = b value = prestige } }\n}\n";
+    Lab plain(body, effects, "small = { NOT = { province_id = 3 } is_city = yes }", events), l(body, effects, "small = { NOT = { province_id = 3 } is_city = yes }", events, co);
+    l.m->profile = true;
+    plain.run(), l.run();
+    for (const char* v : {"a", "b", "c", "d"}) for (Ent e = 1; e < 17; ++e) EQUAL(l.get(e, v), plain.get(e, v));
+    EQUAL(l.aaa("d"), 7000);
+
+    const auto id = [&](const char* n) { return static_cast<int32_t>(std::find(l.p.placeNames.begin(), l.p.placeNames.end(), n) - l.p.placeNames.begin()); };
+    std::map<std::pair<int32_t, int>, uint64_t> own;
+    std::map<int32_t, uint64_t> entered;
+    for (size_t i = 0; i < l.m->hits.size(); ++i) {
+        const int32_t def = l.p.places[static_cast<size_t>(l.p.sites[i].in)].def;
+        if (l.m->work.kinds[i] != Work::None) own[{def, l.m->work.kinds[i]}] += l.m->hits[i];
+        own[{def, Work::Modifier}] += l.m->work.changed[i];
+        own[{def, Work::Idle}] -= l.m->work.changed[i];
+        if (l.p.code[i].op == Op::Nop && l.p.code[i].x == 1) entered[def] += l.m->hits[i];
+    }
+    std::map<int32_t, const Work::Func*> funcs;
+    for (const auto& [place, f] : l.m->work.funcs) funcs[l.p.places[static_cast<size_t>(place)].def] = &f;
+    EQUAL(funcs[id("outer")]->entered, uint64_t{2});
+    EQUAL(funcs[id("add_one")]->entered, uint64_t{8});                       // 4 cities, twice
+    EQUAL((own[{id("add_one"), Work::Arith}]), uint64_t{8});
+    EQUAL((own[{id("add_one"), Work::Modifier}]), uint64_t{4});               // the second time it is there already
+    EQUAL((own[{id("add_one"), Work::Idle}]), uint64_t{4});
+    EQUAL((own[{id("outer"), Work::Scope}]), uint64_t{16});                   // the loop and its 7 provinces, those that fail the limit too
+    EQUAL(entered[id("small")], uint64_t{16});                                // 7 provinces and the `if`, twice
+    EQUAL((own[{id("small"), Work::Check}]), uint64_t{30});                   // province 3 ends at the first condition
+    EQUAL(entered[id("tail")], uint64_t{2});
+    EQUAL((own[{id("tail"), Work::Arith}]), uint64_t{2});                     // an `else` that came through a call
+    EQUAL((own[{id("event:t.2"), Work::Export}]), uint64_t{1});
+    EQUAL(funcs[id("event:t.1")]->all, l.m->work.total);
+    EQUAL(l.m->work.open.size(), size_t{0});
+}
+
 }  // namespace
 
 // what countries know, reach and hold together
@@ -521,6 +562,7 @@ int main() {
     eventsAndDice();
     failuresAreLoud();
     trace();
+    work();
     places();
     subjectsAndAnswers();
     opinionsRemoved();

@@ -7,7 +7,7 @@ import { analyse } from '../src/lib/geo'
 import { cssAt, DIVERGING, palette, PALETTES, SEQUENTIAL } from '../src/lib/palettes'
 import { decodePng } from '../src/lib/png'
 import { autoDomain, guessScale, histogram, linearTicks, logTicks, makeScale, quantile, sortedFinite } from '../src/lib/scales'
-import { formatHash, json, list, numbers, parseHash } from '../src/lib/url'
+import { formatHash, json, list, modern, numbers, parseHash } from '../src/lib/url'
 
 const data: Record<string, number[] | string[]> = {
   pop: [10, 20, 30, 0], area: [2, 0, 3, 4], region: ['France', 'France', 'Iberia', 'Iberia'], owner: ['FRA', 'ENG', 'CAS', 'CAS'],
@@ -101,6 +101,11 @@ describe('address', () => {
   it('survives a round trip', () => {
     const l = { view: 'map', arg: '', params: { a: 'r-12', v: '100 * Class_Urban / sum(Class_Total, region) & "x=#ü%"', cam: '2800.5,600,3.2', sel: '1,2' } }
     const h = formatHash(l); expect(parseHash(h)).toEqual(l); expect(h).toContain('cam=2800.5,600,3.2'); expect(h).not.toMatch(/\s/)
+  })
+  it('reads what is open on the page Code from an old address, and leaves the selection of the map alone', () => {
+    const at = (h: string) => modern(parseHash(h)).params
+    expect(at('#/code?sel=f:effect:POP_SetMod&tab=year')).toEqual({ see: 'f:effect:POP_SetMod', tab: 'year' }); expect(at('#/code?see=k:x&sel=231')).toEqual({ see: 'k:x', sel: '231' })
+    expect(at('#/map?sel=231,country:FRA')).toEqual({ sel: '231,country:FRA' }); expect(at('#/map?sel=trade_node:x')).toEqual({ sel: 'trade_node:x' })
   })
   it('drops empty values and tolerates rubbish', () => { expect(formatHash({ view: 'runs', arg: 'a/b', params: { x: '' } })).toBe('#/runs/a/b'); expect(parseHash('')).toEqual({ view: '', arg: '', params: {} }); expect(parseHash('#/map?v=%E0%A4').params.v).toBe('%E0%A4') })
   it('codecs', () => { expect(list.read(list.write(['a,b', 'c']))).toEqual(['a,b', 'c']); expect(numbers.read('1,x')).toBeUndefined(); expect(json<{ a: number }>().read('{"a":1}')).toEqual({ a: 1 }); expect(json().read('{')).toBeUndefined() })

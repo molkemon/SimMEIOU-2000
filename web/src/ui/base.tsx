@@ -1,4 +1,4 @@
-import { Check, ChevronDown, LoaderCircle, Search, X } from 'lucide-react'
+import { Check, ChevronDown, LoaderCircle, Minus, Search, X } from 'lucide-react'
 import { type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { lit, steady } from '../lib/format'
@@ -61,11 +61,12 @@ export function Slider({ value, def, pos, inv, onChange, label, step, disabled }
     </span>
   )
 }
-export function SearchBox({ value, onChange, placeholder, inputRef, autoFocus, ...p }: { value: string; onChange: (v: string) => void; inputRef?: RefObject<HTMLInputElement | null> } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+/** Esc leaves the field, so that the keys of the app work again. */
+export function SearchBox({ value, onChange, placeholder, inputRef, autoFocus, onKeyDown, ...p }: { value: string; onChange: (v: string) => void; inputRef?: RefObject<HTMLInputElement | null> } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   return (
     <label className="search">
       <Search size={15} aria-hidden />
-      <input ref={inputRef} type="text" value={value} placeholder={placeholder} aria-label={placeholder} autoFocus={autoFocus} data-first={autoFocus || undefined} spellCheck={false} autoComplete="off" onChange={e => onChange(e.target.value)} {...p} />
+      <input ref={inputRef} type="text" value={value} placeholder={placeholder} aria-label={placeholder} autoFocus={autoFocus} data-first={autoFocus || undefined} spellCheck={false} autoComplete="off" onChange={e => onChange(e.target.value)} onKeyDown={e => { onKeyDown?.(e); if (e.key === 'Escape' && !e.defaultPrevented) e.currentTarget.blur() }} {...p} />
       {value && <button type="button" aria-label="Clear" onClick={() => onChange('')}><X size={14} /></button>}
     </label>
   )
@@ -76,8 +77,8 @@ export const Busy = ({ children }: { children?: ReactNode }) => <span className=
 export function Empty({ title, children, icon }: { title: string; children?: ReactNode; icon?: ReactNode }) {
   return <div className="empty">{icon}<b>{title}</b>{children && <div>{children}</div>}</div>
 }
-export function Tick({ checked, onChange, children, title }: { checked: boolean; onChange: (v: boolean) => void; children?: ReactNode; title?: string }) {
-  return <label className="tick" title={title}><input type="checkbox" checked={checked} aria-label={children ? undefined : title} onChange={e => onChange(e.target.checked)} /><span className="box"><Check size={12} strokeWidth={3} aria-hidden /></span>{children && <span>{children}</span>}</label>
+export function Tick({ checked, part, onChange, children, title }: { checked: boolean; /** Only some of what it stands for. */ part?: boolean; onChange: (v: boolean) => void; children?: ReactNode; title?: string }) {
+  return <label className="tick" title={title}><input type="checkbox" checked={checked} aria-label={children ? undefined : title} aria-checked={part ? 'mixed' : checked} onChange={e => onChange(e.target.checked)} /><span className={cx('box', part && 'part')}>{part ? <Minus size={12} strokeWidth={3} aria-hidden /> : <Check size={12} strokeWidth={3} aria-hidden />}</span>{children && <span>{children}</span>}</label>
 }
 export const Bar = ({ value, busy }: { value: number; busy?: boolean }) => <span className={cx('bar', busy && 'live')} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, value))})` }} /></span>
 
@@ -117,12 +118,13 @@ export function Pop({ anchor, onClose, children, width, className, align = 'star
   useDismiss(ref, onClose, true, anchor)
   return createPortal(<div ref={ref} className={cx('pop', className)} style={{ ...at, width }}>{children}</div>, host)
 }
-export function Modal({ onClose, children, label, className }: { onClose: () => void; children: ReactNode; label: string; className?: string }) {
+/** A window. The cross stands at its top right, always at the same place. bare: a window that is only a field and a list. */
+export function Modal({ onClose, children, label, className, bare }: { onClose: () => void; children: ReactNode; label: string; className?: string; bare?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => { const d = ref.current!, from = document.activeElement as HTMLElement | null; if (!d.open) d.showModal(); d.querySelector<HTMLElement>('[data-first]')?.focus(); return () => { d.close(); if (from?.isConnected) from.focus?.() } }, [])
   return createPortal(
     <dialog ref={ref} className={cx('modal', className)} aria-label={label} onCancel={e => { e.preventDefault(); onClose() }} onPointerDown={e => { if (e.target === ref.current) onClose() }}>
-      {children}
+      {!bare && <Btn kind="ghost" className="modalx" aria-label="Close" title="Close (Esc)" icon={<X size={16} />} onClick={onClose} />}{children}
     </dialog>, document.body)
 }
 export function Toasts() {

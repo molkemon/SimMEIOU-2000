@@ -1,75 +1,85 @@
-import { Download, Filter, Layers, PanelLeftClose, PanelLeftOpen, Star } from 'lucide-react'
+import { Download, Layers, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GeoScope, Province } from '../api/types'
 import { fmt, scaled, signedPct } from '../lib/format'
-import { type Agg, AGGS, PRESETS, TEXT_FIELDS } from '../lib/keys'
+import { type Agg, VALUES } from '../lib/keys'
 import { WORLD_LINES } from '../lib/world'
-import { change } from '../lib/movers'
-import type { ScaleKind } from '../lib/scales'
+import { changeText } from '../lib/movers'
 import { dayOf } from '../lib/politics'
-import { flag, number, numbers, oneOf } from '../lib/url'
+import { number, numbers, oneOf } from '../lib/url'
 import { type Camera, FLAG, type MapEngine } from '../map/engine'
 import { useGeo } from '../map/geo'
 import { drawLabels, forgetWidths, type LabelStyle, type MapLabel } from '../map/labels'
 import { bordersFor, Stage } from '../map/Stage'
 import { categoryColors, FAINT, fillOf, isCategory, type Mode, usePaint, useView } from '../map/values'
-import { type Ctx, SCOPES, useAllKeys, usePairs, useSide, outcome } from '../state/data'
+import { type Ctx, useAllKeys, usePairs, useSide, outcome } from '../state/data'
 import { usePolitics, useRunWorld } from '../state/saves'
 import { useFilter } from '../state/filter'
 import { getLoc, go, setParams, useParam, useText } from '../state/router'
 import { useSignals } from '../state/ensemble'
+import { useLook } from '../state/looks'
 import { useSeries } from '../state/series'
 import { isDark, toast, ui } from '../state/store'
 import { tryParse } from '../lib/expr'
 import { NOISE } from '../lib/signal'
-import { Btn, Busy, covered, cx, Empty, Pop, Seg, Sel, Tick } from '../ui/base'
+import { Btn, Busy, covered, cx, Empty, Seg, Sel, Tick } from '../ui/base'
 import { NoRun } from '../ui/Blank'
 import { MapWait } from '../ui/MapWait'
 import { HelpLink } from '../ui/HelpLink'
 import { NoMatch } from '../ui/NoMatch'
 import { KeepCourse } from '../ui/Keep'
+import { FilterInput } from '../ui/FilterInput'
 import { KeyInput } from '../ui/KeyInput'
+import { LengthNote } from '../ui/Lengths'
+import { KeyNote, openKey, said } from '../ui/KeyNote'
+import { lengths } from '../lib/lengths'
 import { Mark, NoiseBar, useNoiseMode } from '../ui/Noise'
 import { useSides } from '../ui/Slots'
 import { Inspector, type Pick, resolvePick } from './map/Inspector'
 import { Legend } from './map/Legend'
 import { Timeline } from './map/Timeline'
+import { By, Quick, Values } from './map/Values'
 import { YearLine } from './map/YearLine'
 import { exportPng } from './map/exportPng'
+import { Menu, MenuHead, MenuItem } from './code/ui'
+import './map/map.css'
 
 const START = 'Class_Total * 1000 / km2'
-const modeC = oneOf<Mode>('a', 'b', 'diff', 'ratio', 'swipe'), scaleC = oneOf<ScaleKind | 'auto'>('auto', 'linear', 'log', 'quantile', 'diverging'), scopeC = oneOf<GeoScope>('province', 'area', 'region', 'superregion', 'continent', 'trade_node', 'country')
+const modeC = oneOf<Mode>('a', 'b', 'diff', 'ratio', 'swipe'), scopeC = oneOf<GeoScope>('province', 'area', 'region', 'superregion', 'continent', 'trade_node', 'country')
 const aggC = oneOf<Agg | 'auto'>('auto', 'sum', 'mean', 'weighted', 'median', 'max')
 const range = { read: (s: string) => { const [a, b] = s.split('..').map(x => (x === '' ? NaN : +x)); return s.includes('..') ? ([Number.isNaN(a) ? -Infinity : a, Number.isNaN(b) ? Infinity : b] as [number, number]) : undefined }, write: (r: [number, number] | null) => (r ? r.map(x => (Number.isFinite(x) ? Number(x.toPrecision(5)) : '')).join('..') : '') }
 const STYLE: Record<'dark' | 'light', LabelStyle> = { dark: { ink: '#f4f1e4', halo: 'rgba(8,14,17,.78)', sea: '#7fa3b1' }, light: { ink: '#1b2a30', halo: 'rgba(255,255,255,.82)', sea: '#4c7482' } }
-export const titleOf = (v: string, own: { label: string; expr: string }[] = []) => ([...PRESETS, ...own].find(p => p.expr === v) ?? WORLD_LINES.find(p => p.expr === v))?.label ?? (isCategory(v) ? v.replace('_', ' ').replace(/^./, c => c.toUpperCase()) : v)
-export const unitOf = (v: string) => (PRESETS.find(p => p.expr === v) ?? WORLD_LINES.find(p => p.expr === v))?.unit ?? ''
+export const titleOf = (v: string, own: { label: string; expr: string }[] = []) => ([...VALUES, ...own].find(p => p.expr === v) ?? WORLD_LINES.find(p => p.expr === v))?.label ?? (isCategory(v) ? v.replace('_', ' ').replace(/^./, c => c.toUpperCase()) : v)
+export const unitOf = (v: string) => (VALUES.find(p => p.expr === v) ?? WORLD_LINES.find(p => p.expr === v))?.unit ?? ''
 
 export default function MapView() {
   const dark = isDark(), opt = ui.use(), ids = useSides(), A = useSide(ids.a), B = useSide(ids.b), main = A ?? B, ref = main?.run.ref ?? ''
   const past = !!main?.run.save, [year, setYear] = useParam<number | null>('y', number as never, null), politics = usePolitics(main?.run), then = past && year != null && politics && dayOf(year) < politics.day && year < Math.floor(politics.day / 10000) ? year : null, day = then == null ? null : dayOf(then), { data: world, error: werr } = useRunWorld(main?.run, day), { data: geo, error: gerr } = useGeo(ref), list = useAllKeys(ref), keys = useMemo(() => new Map(list.map(k => [k.key, k])), [list])
   const [expr, setExpr] = useText('v', START), [scope] = useParam('g', scopeC, 'province'), [aggP, setAgg] = useParam('agg', aggC, 'auto'), [modeP, setMode] = useParam('m', modeC, 'a'), mode: Mode = B || modeP === 'a' ? modeP : 'a'
-  const [iter, setIter] = useParam<number | null>('it', number as never, null), [kind, setKind] = useParam('sc', scaleC, 'auto'), [pal, setPal] = useText('pal'), [rev, setRev] = useParam('rev', flag, false)
-  const [dom, setDom] = useParam<number[]>('dom', numbers, []), [brush, setBrush] = useParam<[number, number] | null>('br', range as never, null), [filter, setFilter] = useText('f'), [sel, setSel] = useText('sel'), fly = getLoc().params.fly
+  const [iter, setIter] = useParam<number | null>('it', number as never, null), used = useLook(expr, ids.b ? modeP : 'a'), { look, set: setLook } = used, kind = look.sc ?? 'auto', pal = look.pal ?? '', rev = !!look.rev
+  const [brush, setBrush] = useParam<[number, number] | null>('br', range as never, null), [filter, setFilter] = useText('f'), [sel, setSel] = useText('sel'), fly = getLoc().params.fly
   const agg = aggP === 'auto' ? null : aggP, sides = useMemo(() => ({ a: A, b: B }), [A, B]), base = useMemo(() => (world ? { world, agg, sides, iter, keys } : null), [world, agg, sides, iter, keys]), rows = world?.rows(scope)
   const ctx = useMemo<Ctx | null>(() => (base && rows && keys.size > 30 ? { ...base, rows } : null), [base, rows, keys])
-  const view = useView(world, expr, scope, agg, sides, iter, mode, keys), preset = PRESETS.find(p => p.expr === expr)
-  const paint = usePaint(view, mode, { kind, pal, rev, lo: dom[0] ?? null, hi: dom[1] ?? null, dark, guess: preset?.scale }), mask = useFilter(filter, rows, ctx)
-  const cat = isCategory(expr), cmp = !!B && !cat && (mode === 'diff' || mode === 'ratio'), judged = useSignals(cmp && tryParse(expr).node ? [expr] : [], cmp ? ctx : null), sig = judged.of[0] ?? null, [noise] = useNoiseMode(), title = titleOf(expr, opt.presets), unit = mode === 'ratio' ? '%' : unitOf(expr), world1 = cat || !tryParse(expr).node ? '' : expr
+  const view = useView(world, expr, scope, agg, sides, iter, mode, keys), preset = VALUES.find(p => p.expr === expr)
+  const paint = usePaint(view, mode, { kind, pal, rev, lo: look.dom?.[0] ?? null, hi: look.dom?.[1] ?? null, dark, guess: preset?.scale }), mask = useFilter(filter, rows, ctx)
+  const cat = isCategory(expr), cmp = !!B && !cat && (mode === 'diff' || mode === 'ratio'), judged = useSignals(cmp && tryParse(expr).node ? [expr] : [], cmp ? ctx : null), sig = judged.of[0] ?? null, [noise] = useNoiseMode(), info = keys.get(expr), title = [...VALUES, ...opt.presets].some(p => p.expr === expr) ? titleOf(expr, opt.presets) : info?.label ?? titleOf(expr), unit = mode === 'ratio' ? '%' : unitOf(expr), world1 = cat || !tryParse(expr).node ? '' : expr
   const [wa, wb] = useSeries([{ side: A, scope: 'world', ids: [], expr: world1 }, { side: B, scope: 'world', ids: [], expr: world1 }], keys, world)
 
   // a value without a course still has one for the world at the end
   const wctx = useMemo<Ctx | null>(() => (ctx && world && world1 && wa.error ? { ...ctx, rows: world.whole, iter: null } : null), [ctx, world, world1, wa.error]), wend = usePairs([world1 || '0'], wctx)[0], ends: [number | undefined, number | undefined] = wctx ? [wend.a.values?.[0], wend.b?.values?.[0]] : [undefined, undefined]
 
-  const [eng, setEng] = useState<{ e: MapEngine } | null>(null), [hover, setHover] = useState<{ id: number; x: number; y: number } | null>(null), [swipe, setSwipe] = useState(0.5), [more, setMore] = useState(false), [save, setSave] = useState(false)
-  const moreRef = useRef<HTMLButtonElement>(null), saveRef = useRef<HTMLButtonElement>(null)
+  const [eng, setEng] = useState<{ e: MapEngine } | null>(null), [hover, setHover] = useState<{ id: number; x: number; y: number } | null>(null), [swipe, setSwipe] = useState(0.5)
   const e = eng?.e.geo ? eng.e : null
   const picks = useMemo(() => (world && sel ? sel.split(',').map(t => resolvePick(world, t)).filter((p): p is Pick => !!p) : []), [world, sel])
   // the past of a save has countries, cultures and religions, but no numbers
   useEffect(() => { if (year != null && main && (!past || (politics && (then == null || !cat)))) setYear(null) }, [year, main, past, politics, then, cat]) // eslint-disable-line react-hooks/exhaustive-deps
   const one = picks.length === 1 ? picks[0] : null, lead = (one && (one.kind === 'country' ? String(one.id) : world?.byId.get(one.members[0])?.owner)) || (politics?.player ?? '')
+  /** The time line is as long as the longer run. */
+  const long = B && !B.run.save && (!main || B.run.iter > main.run.iter) ? B : main
+  /** Width of the selection at the right. Two runs need more room. */
+  const wide = B ? 390 : 340
   const rowOf = useMemo(() => { const m = new Int32Array((world?.max ?? 0) + 2).fill(-1); rows?.members.forEach((l, r) => { for (const p of l) m[p] = r }); return m }, [rows, world])
-  const pads = useMemo<[number, number, number, number]>(() => (innerWidth > 1000 ? [340, 10, picks.length ? 350 : 10, 70] : [10, 10, 10, 70]), [picks.length])
+  const pads = useMemo<[number, number, number, number]>(() => (innerWidth > 1000 ? [340, 10, picks.length ? wide + 10 : 10, 70] : [10, 10, 10, 70]), [picks.length, wide])
 
   // --- what the renderer needs. eng is a new object whenever the map itself was loaded anew (a run of another version): colours, groups and marks have to go there again
   useEffect(() => {
@@ -140,7 +150,7 @@ export default function MapView() {
     if (!fly || !e || !world) return
     const p = resolvePick(world, fly.startsWith('province:') ? fly.slice(9) : fly)
     setParams({ fly: null, sel: fly.startsWith('province:') ? fly.slice(9) : fly })
-    if (p) fitTo(p.members, innerWidth > 1000 ? [340, 10, 350, 70] : pads)
+    if (p) fitTo(p.members, innerWidth > 1000 ? [340, 10, wide + 10, 70] : pads)
   }, [fly, e, world]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- selection
@@ -170,50 +180,51 @@ export default function MapView() {
   const onNear = (its: number[]) => { const n = tryParse(expr).node; if (n && ctx) for (const S of ['A', 'B'] as const) for (const i of its) if ((S === 'A' ? A : B)?.iters.includes(i)) outcome(n, S, { ...ctx, iter: i }) }
 
   const hr = hover ? rowOf[hover.id] : -1, hv = hr >= 0 ? view : null, hu = scaled([hv?.a?.[hr], hv?.b?.[hr]], unitOf(expr)), hp = hover && world ? world.byId.get(hover.id) : null, rank = useMemo(() => { const v = view?.shown; return v ? Float64Array.from(v).sort().reverse() : null }, [view?.shown])
-  const seaName = hp && (hp.sea || hp.lake), presets = PRESETS.filter(p => p.needs.every(k => keys.has(k)))
-  const savePng = (whole: boolean) => { setSave(false); if (e) exportPng(e, whole, { title: title + (mode === 'diff' ? ', B − A' : mode === 'ratio' ? ', change from A to B' : ''), unit, sub: `${mode === 'b' ? B?.run.name : A?.run.name}${mode === 'diff' || mode === 'ratio' ? ` → ${B?.run.name}` : ''}${main?.run.save ? (then ? `, ${then}` : '') : `, iteration ${iter ?? main?.run.iter}`}`, paint: cat ? null : paint, labels: whole ? labels : e.cam.z > 5.2 ? near : labels, style: STYLE[dark ? 'dark' : 'light'], dark, file: `simmeiou-${title.toLowerCase().replace(/\W+/g, '-')}.png` }) }
-  const own = opt.presets.some(p => p.expr === expr)
+  const seaName = hp && (hp.sea || hp.lake)
+  /** Shows another value. */
+  const show = (v: string) => setParams({ v: v === START ? null : v || null, dom: null, br: null }, true)
+  const savePng = (whole: boolean) => { if (e) exportPng(e, whole, { title: title + (mode === 'diff' ? ', B − A' : mode === 'ratio' ? ', change from A to B' : ''), unit, sub: `${mode === 'b' ? B?.run.name : A?.run.name}${mode === 'diff' || mode === 'ratio' ? ` → ${B?.run.name}` : ''}${main?.run.save ? (then ? `, ${then}` : '') : `, iteration ${iter ?? main?.run.iter}`}`, paint: cat ? null : paint, labels: whole ? labels : e.cam.z > 5.2 ? near : labels, style: STYLE[dark ? 'dark' : 'light'], dark, file: `simmeiou-${title.toLowerCase().replace(/\W+/g, '-')}.png` }) }
   if (!ids.a && !ids.b) return <NoRun>The map shows what a run did to every province.</NoRun>
   // the values of the end exist only when a run is over: before that this is no mistake, only early
   const wait = view?.error && main && main.run.state === 'running' && / is only kept for the end /.test(view.error) ? main.run : null
   return (
     <main className="map">
       <h1 className="unseen">Map: {title}. Provinces, regions and countries are found with Ctrl K.</h1>
-      <Stage geo={geo} refId={ref} dark={dark} relief={opt.relief} mini={opt.minimap} insets={{ right: picks.length ? 340 : 0, bottom: 66 }} onReady={x => setEng(x ? { e: x } : null)} camera={camera} onCamera={onCamera} onPick={onPick} onBox={onBox}
+      <Stage geo={geo} refId={ref} dark={dark} relief={opt.relief} mini={opt.minimap} insets={{ right: picks.length ? wide : 0, bottom: 66 }} onReady={x => setEng(x ? { e: x } : null)} camera={camera} onCamera={onCamera} onPick={onPick} onBox={onBox}
         onHover={(id, x, y) => setHover(h => (id ? { id, x, y } : h ? null : h))} />
       {(!geo || !world) && <div className="center over">{werr || gerr ? <Empty title="The map could not be loaded">{(werr ?? gerr)!.message}</Empty> : <MapWait source={ref}>Reticulating splines</MapWait>}</div>}
       {!opt.side && <Btn className="sideopen" icon={<PanelLeftOpen size={16} />} title="Show the panel (P)" onClick={() => ui.set({ side: true })}>{title}</Btn>}
       {opt.side && <aside className="panel value" aria-label="Map value">
-        <section>
-          <KeyInput label="Map value" value={expr} keys={list} onCommit={v => setParams({ v: v === START ? null : v || null, dom: null, br: null }, true)} error={view?.error && !wait && !/^Choose a run/.test(view.error) ? view.error : undefined} />
+        <section className="what">
+          <Values expr={expr} title={title} keys={keys} onShow={show} />
+          <KeyInput label="Map value" value={expr} keys={list} onCommit={show} error={view?.error && !wait && !/^Choose a run/.test(view.error) ? view.error : undefined} />
           {wait && <p className="note"><Busy>{title} comes with the last iteration ({wait.iter} of {wait.iters} now). <button type="button" className="lnk" onClick={() => setParams({ v: 'TN_ProvPrc1' }, true)}>Prices are here already</button></Busy></p>}
           {view?.error && !wait && <KeepCourse expr={expr} side={main} />}
-          <div className="chips">{[...presets, ...opt.presets.map(p => ({ ...p, id: p.expr }))].map(p => <button type="button" key={p.id} className={cx(p.expr === expr && 'on')} title={p.expr} onClick={() => setParams({ v: p.expr === START ? null : p.expr, dom: null, br: null }, true)}>{p.label}</button>)}
-            <Sel label="Show a field" className="chipsel" value={cat ? expr : ''} onChange={v => v && setParams({ v, dom: null, br: null }, true)} options={[{ id: '', label: 'Political …' }, ...TEXT_FIELDS.filter(f => f !== 'name').map(f => ({ id: f, label: titleOf(f) }))]} />
-            {!preset && !cat && !view?.error && <Btn small kind="ghost" on={own} icon={<Star size={13} />} title={own ? 'Remove from your measures' : 'Keep as one of your measures'} aria-label="Keep this formula" onClick={() => { if (own) ui.set(s => ({ presets: s.presets.filter(p => p.expr !== expr) })); else { const label = prompt('Name of this measure', expr); if (label) ui.set(s => ({ presets: [...s.presets, { label, expr }] })) } }} />}</div>
+          <Quick expr={expr} keys={keys} star={!preset && !cat && !view?.error} onShow={show} />
         </section>
         <section className="two">
-          <label>By<Sel label="Group by" value={scope} onChange={v => setParams({ g: v === 'province' ? null : v, sel: null, br: null }, true)} options={SCOPES.map(s => ({ id: s.id, label: s.one }))} /></label>
-          {scope !== 'province' && !cat ? <label title={AGGS.find(a => a.id === aggP)?.hint ?? 'As the measure wants it: amounts are added up, a price is averaged by people, a fulfilment by the people it is about'}>As<Sel label="Combine provinces" value={aggP} onChange={setAgg} options={[{ id: 'auto', label: 'Automatic' }, ...AGGS.map(a => ({ id: a.id, label: a.label }))]} /></label>
-            : !cat && <label>Scale<Sel label="Scale" value={kind} onChange={v => setParams({ sc: v === 'auto' ? null : v, dom: null }, false)} options={[{ id: 'auto', label: `Auto (${paint?.kind ?? '…'})` }, { id: 'linear', label: 'Linear' }, { id: 'log', label: 'Log' }, { id: 'quantile', label: 'Quantile' }, { id: 'diverging', label: 'Diverging' }]} /></label>}
-          {scope !== 'province' && !cat && <label>Scale<Sel label="Scale" value={kind} onChange={v => { setKind(v); setDom(null) }} options={[{ id: 'auto', label: `Auto (${paint?.kind ?? '…'})` }, { id: 'linear', label: 'Linear' }, { id: 'log', label: 'Log' }, { id: 'quantile', label: 'Quantile' }, { id: 'diverging', label: 'Diverging' }]} /></label>}
+          <By scope={scope} agg={aggP} plain={cat} onScope={v => setParams({ g: v === 'province' ? null : v, sel: null, br: null }, true)} onAgg={setAgg} />
+          {!cat && <Sel label="Scale of the colours" value={kind} onChange={v => setLook({ sc: v === 'auto' ? undefined : v, dom: undefined })} options={[{ id: 'auto', label: `Auto: ${paint?.kind ?? '…'}` }, { id: 'linear', label: 'Linear scale' }, { id: 'log', label: 'Log scale' }, { id: 'quantile', label: 'Quantile scale' }, { id: 'diverging', label: 'Diverging scale' }]} />}
         </section>
-        {B && !cat && <section><Seg label="Comparison" value={mode} onChange={v => { setMode(v, true); setDom(null); setBrush(null) }} options={[{ id: 'a', label: 'A', title: A?.run.name }, { id: 'b', label: 'B', title: B.run.name }, { id: 'diff', label: 'B − A', title: 'Difference' }, { id: 'ratio', label: 'Change %', title: 'Change from A to B in percent' }, { id: 'swipe', label: 'Swipe', title: 'A on the left, B on the right' }]} /></section>}
-        {!cat && view && paint && view.shown && <section className={cx(view.loading && 'dim')}><Legend view={view} paint={paint} unit={unit} brush={brush} onBrush={b => setBrush(b)} custom={dom.length > 0} onDomain={(lo, hi) => setDom(lo == null || hi == null ? null : [lo, hi])} onPal={p => setPal(p)} rev={rev} onRev={setRev} hover={hv?.shown?.[hr] ?? null} faded={cmp && noise === 'fade' && !!sig?.some(s => s === NOISE)} /></section>}
-        {cmp && view?.shown && <section><NoiseBar judged={judged} sig={sig} /></section>}
+        {B && !cat && <section><Seg label="Comparison" value={mode} onChange={v => { setMode(v, true); setBrush(null) }} options={[{ id: 'a', label: 'A', title: A?.run.name }, { id: 'b', label: 'B', title: B.run.name }, { id: 'diff', label: 'B − A', title: 'Difference' }, { id: 'ratio', label: 'Change %', title: 'Change from A to B in percent' }, { id: 'swipe', label: 'Swipe', title: 'A on the left, B on the right' }]} /><LengthNote small a={A?.run} b={B.run} iter={iter} onIter={i => setIter(i, true)} /></section>}
+        {!cat && view && paint && view.shown && <section className={cx(view.loading && 'dim')}><Legend view={view} paint={paint} name={mode === 'diff' ? `${title}, B − A` : mode === 'ratio' ? `${title}, change` : title} unit={unit} brush={brush} onBrush={b => setBrush(b)} info={info && { text: said(info), open: () => openKey(info.key) }} used={used} hover={hv?.shown?.[hr] ?? null} faded={cmp && noise === 'fade' && !!sig?.some(s => s === NOISE)} /><div title={said(info)}><KeyNote info={info && { ...info, description: info.description?.split(/(?<=\.)\s/)[0] }} /></div></section>}
+        {cmp && view?.shown && judged.basis !== 'length' && <section><NoiseBar compact judged={judged} sig={sig} /></section>}
         {cat && world && view?.category && <CatLegend names={view.category} color={categoryColors(world, expr, dark)} label={n => (expr === 'owner' ? world.label('owner', n) : n)} />}
         {!view?.error && !cat && !view?.shown && <section><Busy>Loading values</Busy></section>}
         <section className="filter">
-          <div className="lead2"><Filter size={14} aria-hidden /><KeyInput filter label="Filter" placeholder="Filter: superregion = &quot;France&quot; and Land_Soil > 80" keys={list} value={filter} onCommit={v => setFilter(v || null)} error={mask.error} /></div>
+          <div className="lead2"><FilterInput placeholder="Filter: paris, or Land_Soil > 80" keys={list} world={world} value={filter} onCommit={v => setFilter(v || null)} error={mask.error} /></div>
           {mask.keep && <p className="hintline">{mask.count} of {rows?.n} match <button type="button" className="lnk" onClick={() => setFilter(null)}>Clear</button></p>}
           <NoMatch hint={mask.hint} onUse={v => setFilter(v)} />
         </section>
         <footer>
-          <Btn ref={moreRef} small icon={<Layers size={14} />} onClick={() => setMore(o => !o)}>Layers</Btn><Btn ref={saveRef} small icon={<Download size={14} />} onClick={() => setSave(o => !o)}>Image</Btn>
-          {more && <Pop anchor={moreRef} onClose={() => setMore(false)} width={200} className="menu">{(['labels', 'borders', 'relief', 'minimap'] as const).map(k => <Tick key={k} checked={opt[k]} onChange={v => { ui.set({ [k]: v }); if (k === 'relief') toast('Relief changes when the map is opened again') }}>{{ labels: 'Names', borders: 'Borders', relief: 'Relief', minimap: 'Overview map' }[k]}</Tick>)}</Pop>}
-          {save && <Pop anchor={saveRef} onClose={() => setSave(false)} width={230} className="menu"><button type="button" onClick={() => savePng(false)}>This view, double size</button><button type="button" onClick={() => savePng(true)}>Whole world, 5632 × 2304</button></Pop>}
-          <HelpLink page="Reading-the-map" what="reading the map" />
+          <Menu label="Layers and image" align="start" width={250} icon={<Layers size={14} />}>
+            <MenuHead>On the map</MenuHead>
+            {(['labels', 'borders', 'relief', 'minimap'] as const).map(k => <Tick key={k} checked={opt[k]} onChange={v => { ui.set({ [k]: v }); if (k === 'relief') toast('Relief changes when the map is opened again') }}>{{ labels: 'Names', borders: 'Borders', relief: 'Relief', minimap: 'Overview map' }[k]}</Tick>)}
+            <MenuHead>Save as an image</MenuHead>
+            <MenuItem icon={<Download size={14} />} onClick={() => savePng(false)}>This view, double size</MenuItem><MenuItem icon={<Download size={14} />} onClick={() => savePng(true)}>Whole world, 5632 × 2304</MenuItem>
+          </Menu>
           <Btn small kind="ghost" className="last" aria-label="Hide the panel" title="Hide the panel (P)" icon={<PanelLeftClose size={15} />} onClick={() => ui.set({ side: false })} />
+          <HelpLink page="Reading-the-map" what="reading the map" />
         </footer>
       </aside>}
       {picks.length > 0 && world && base && <Inspector world={world} picks={picks} view={view} expr={expr} title={title} unit={unitOf(expr)} sides={sides} iter={iter} ctx={base} keys={keys} onClear={() => setSel(null)} onDrop={p => setSel(sel.split(',').filter(t => t !== (p.kind === 'province' ? String(p.id) : `${p.kind}:${p.id}`)).join(',') || null)}
@@ -222,10 +233,10 @@ export default function MapView() {
       {hover && hp && seaName && <div className="maptip" style={{ left: Math.min(hover.x + 16, innerWidth - 270), top: hover.y + 18 }}><b>{hp.name}</b><small>{hp.lake ? 'Lake' : 'Sea'}</small></div>}
       {hover && hp && !seaName && <div className="maptip" style={{ left: Math.min(hover.x + 16, innerWidth - 270), top: hover.y + 18 }}>
         <b>{hr >= 0 ? rows!.names[hr] : hp.name}</b><small>{scope === 'province' ? [world!.label('owner', hp.owner), world!.label('region', hp.region)].filter(Boolean).join(', ') || 'Nobody' : `${hp.name}, ${world!.label('owner', hp.owner)}`}</small>
-        {hr >= 0 && hv?.category ? <p>{expr === 'owner' ? '' : hv.category[hr]}</p> : hr >= 0 && hv?.a ? <p><span>{title}</span><strong>{mode !== 'b' && <>{B && <i className="ka" />}{hu.f(hv.a[hr])}</>}{hv.b && mode !== 'a' && <><i className="kb" />{hu.f(hv.b[hr])}</>}{hu.unit && <em> {hu.unit}</em>}</strong>{hv.b && mode !== 'a' && mode !== 'b' && <em>{signedPct(change(hv.a[hr], hv.b[hr]))}{cmp && <> <Mark s={sig?.[hr]} /></>}</em>}{rank && hv.shown && !Number.isNaN(hv.shown[hr]) && <small>Rank {rank.indexOf(hv.shown[hr]) + 1 - countNaN(rank)} of {rows!.n}</small>}</p> : hr < 0 && <p>{hp.wasteland ? 'Wasteland' : 'Not simulated'}</p>}
+        {hr >= 0 && hv?.category ? <p>{expr === 'owner' ? '' : hv.category[hr]}</p> : hr >= 0 && hv?.a ? <p><span>{title}</span><strong>{mode !== 'b' && <>{B && <i className="ka" />}{hu.f(hv.a[hr])}</>}{hv.b && mode !== 'a' && <><i className="kb" />{hu.f(hv.b[hr])}</>}{hu.unit && <em> {hu.unit}</em>}</strong>{hv.b && mode !== 'a' && mode !== 'b' && <em>{changeText(hv.a[hr], hv.b[hr], unitOf(expr))}{cmp && <> <Mark s={sig?.[hr]} /></>}</em>}{rank && hv.shown && !Number.isNaN(hv.shown[hr]) && <small>Rank {rank.indexOf(hv.shown[hr]) + 1 - countNaN(rank)} of {rows!.n}</small>}</p> : hr < 0 && <p>{hp.wasteland ? 'Wasteland' : 'Not simulated'}</p>}
       </div>}
       {past ? <YearLine p={politics} year={then} tag={lead} name={politics && lead === politics.player ? politics.country || lead : world?.label('owner', lead) ?? lead} onYear={y => setParams({ y: y == null ? null : String(y), ...(y != null && !cat && { v: 'owner', dom: null, br: null }) })} />
-        : <Timeline side={main} iter={iter} onIter={i => setIter(i)} a={wa} b={wb} ends={ends} title={title} onNear={onNear} />}
+        : <Timeline side={long} iter={iter} onIter={i => setIter(i)} a={wa} b={wb} ends={ends} title={title} onNear={onNear} at={lengths(A?.run, B?.run, iter)} />}
     </main>
   )
 }

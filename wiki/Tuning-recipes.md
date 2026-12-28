@@ -5,7 +5,7 @@ Short ways to a decision. All of them start with a run of the unchanged version,
 ## "What does my change do to France?"
 1. Base run, changed run, both *Solid*. A = base, B = changed.
 2. **Compare**: is anything *clear* for the whole world?
-3. **Map**, value *Food price*, *By* superregion, *Change %*. Click France. On the right you see all its values before and after.
+3. **Map**, topic *Prices*, *Food*. Change *By province* to *Superregion*, and press *Change %*. Click France. On the right you see all its values before and after.
 4. *Hide it* for the noise. If France is gone now, you do not know yet. Run both with *Thorough*.
 
 ## "Which value is right?"

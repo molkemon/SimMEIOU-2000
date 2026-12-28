@@ -9,12 +9,14 @@ import type { Geo } from '../../lib/geo'
 import { SAVINGS } from '../../lib/keys'
 import { change } from '../../lib/movers'
 import { targetName } from '../../lib/number'
-import { hash, palette } from '../../lib/palettes'
+import { hash } from '../../lib/palettes'
+import { type Choice, tones, USUAL } from '../../lib/scheme'
 import { autoDomain, makeScale, sortedFinite } from '../../lib/scales'
 import { CLASSES, flat, logName } from '../../lib/world'
 import { still } from '../../map/MiniMap'
 import { fillOf } from '../../map/values'
 import { client, type Ctx, outcome, seedCount, type World } from '../../state/data'
+import { colours, diffPalette } from '../../state/colours'
 import { whenRead } from '../../state/ready'
 import { fail, toast } from '../../state/store'
 import { changesOf, filesOf, literalName, sameFiles } from '../../state/versions'
@@ -26,6 +28,8 @@ import type { WorldValues } from './World'
 
 /** Counts up when the picture looks different: old ones in the store are not used any more. */
 const LOOK = 1, STORE = 'simmeiou-infographic', MOST = 24
+/** The colours of the picture as text: with others it is another picture. */
+const paintOf = (c: Choice) => JSON.stringify([tones(c, true), c.diff, c.swap]), USUAL_PAINT = paintOf(USUAL)
 const mine = new Map<string, Blob>()
 /** Pictures that were made before, also in an earlier visit. */
 async function kept(key: string): Promise<Blob | undefined> {
@@ -46,7 +50,7 @@ async function values(expr: string, side: 'A' | 'B', c: Ctx): Promise<Float64Arr
 async function mapOf(expr: string, title: string, world: World, geo: Geo, refId: string, ctx: Ctx, w: number, h: number): Promise<MapPart | undefined> {
   const rows = world.rows('province'), c = { ...ctx, rows }, a = await values(expr, 'A', c), b = await values(expr, 'B', c)
   if (!a || !b) return
-  const shown = Float64Array.from(a, (x, i) => 100 * change(x, b[i])), sorted = sortedFinite(shown), [lo, hi] = autoDomain(sorted, 'diverging'), p = { kind: 'diverging' as const, domain: [lo, hi] as [number, number], palName: 'purplegreen', scale: makeScale('diverging', lo, hi, sorted), pal: palette('purplegreen', true) }
+  const shown = Float64Array.from(a, (x, i) => 100 * change(x, b[i])), sorted = sortedFinite(shown), [lo, hi] = autoDomain(sorted, 'diverging'), p = { kind: 'diverging' as const, domain: [lo, hi] as [number, number], palName: '', stamp: '', scale: makeScale('diverging', lo, hi, sorted), pal: diffPalette(true) }
   const canvas = await still(geo, world, refId, true, n => fillOf({ rows, a, b, shown, loading: false }, shown, p, n, world, expr, true), w, h, { x: 2950, y: 930 })
   return { title, canvas, lo: `${fmt(lo, 2)} %`, hi: `+${fmt(hi, 2)} %` }
 }
@@ -88,7 +92,7 @@ async function build({ a, b, v, iter, world, geo, ctx, refId }: Props): Promise<
     cards: heads.flatMap((f, i) => (f ? [{ ...f, ca: line(ca, LOGS[i]), cb: line(cb, LOGS[i]) }] : [])), wealth: classes('wealth'), income: classes('income'), needs: classes('needs'), people: classes('pop'),
     prices: some(['1', '5', '2', '4', '6', '10', '9', '21', '22', '23', '24', '25'].map(g => fact(`price.${g}`))),
     state: some([fact('ce'), fact('autonomy'), fact('state'), fact('military', 'State: military'), fact('corruption'), fact('size', 'Industries'), fact('profit', 'Industry profit'), fact('trade'), fact('infra', 'Infrastructure fund'), fact('urban')]),
-    others: v.others.slice(0, 8).map(o => ({ label: `${logName(o.key)}`, a: o.a!, b: o.b!, p: o.rel, s: SIGNAL_WORD.indexOf(o.signal) })), maps: maps.filter((m): m is MapPart => !!m), changes,
+    look: { ...tones(colours.get(), true), pal: diffPalette(true) }, others: v.others.slice(0, 8).map(o => ({ label: `${logName(o.key)}`, a: o.a!, b: o.b!, p: o.rel, s: SIGNAL_WORD.indexOf(o.signal) })), maps: maps.filter((m): m is MapPart => !!m), changes,
   }
 }
 
@@ -97,7 +101,8 @@ export function Infographic(p: Props) {
   const [wait, setWait] = useState(false), name = `simmeiou-${p.a.id}-${p.b.id}.png`, ready = !p.v.loading && !!p.world && !!p.geo && p.a.state === 'done' && p.b.state === 'done'
   const copy = () => {
     setWait(true)
-    const key = `/infographic/${p.a.id}/${p.b.id}/${p.iter ?? 'end'}/${LOOK}-${hash(JSON.stringify([p.a.name, p.b.name, p.a.source?.label, p.b.source?.label, p.v.judged.basis, p.v.judged.from?.id]))}`
+    const paint = paintOf(colours.get())
+    const key = `/infographic/${p.a.id}/${p.b.id}/${p.iter ?? 'end'}/${LOOK}-${hash(JSON.stringify([p.a.name, p.b.name, p.a.source?.label, p.b.source?.label, p.v.judged.basis, p.v.judged.from?.id]))}${paint === USUAL_PAINT ? '' : `-${hash(paint)}`}`
     const made = (async () => { const old = await kept(key); if (old) return old; const [{ render }, info] = await Promise.all([import('./infographic'), build(p)]), b = await render(info); void keep(key, b); return b })()
     const more = (b: Blob) => [{ label: 'Look at it', run: () => { const u = URL.createObjectURL(b); open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60_000) } }, { label: 'Save it', run: () => download(name, b) }]
     // the clipboard has to be asked for at once, while the click still counts: the picture follows as a promise

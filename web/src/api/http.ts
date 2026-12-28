@@ -57,6 +57,7 @@ export const http: Api = {
   pauseQueue: paused => write('POST', '/queue/pause', { paused }),
   sources: (s, kind) => get(`/sources${q({ q: s, kind })}`),
   resolveSource: input => write('POST', '/sources/resolve', { input }),
+  lookSource: id => get(`/sources/${e(id)}`),
   prepareSource: id => write('POST', `/sources/${e(id)}/prepare`),
   sourceEvents(id, on, end) {
     const es = new EventSource(`${BASE}/sources/${e(id)}/events`)
@@ -85,6 +86,9 @@ export const http: Api = {
   literalsById: async (ref, ids) => (await get<{ items: Literal[] }>(`/literals?ref=${e(ref)}${ids.slice(0, 60).map(i => `&id=${e(i)}`).join('')}`)).items,
   source: (ref, file, from, to) => get(`/source${q({ ref, file, from, to })}`),
   keys: ref => get(`/keys${q({ ref })}`),
+  code: ref => get(`/code${q({ ref })}`),
+  codeDiff: (ref, against, tip) => get(`/code/diff${q({ ref, against, since: tip ? 'tip' : undefined })}`),
+  explain: (ref, name, kind, args) => get(`/code/explain${q({ ref, name, kind, args: Object.entries(args ?? {}).map(([k, v]) => `${k}=${v}`).join(',') })}`),
   staticData: ref => get(`/static${q({ ref })}`),
   mapUrl: (ref, file) => `${BASE}/map/${file}${q({ ref })}`,
   runs: () => get('/runs'),

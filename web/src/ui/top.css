@@ -1,0 +1,19 @@
+/* The header: where you are, which runs, find. Everything else stands in the menu at its right end. */
+.top { font-size: 13.5px; } .top .brand b { font-size: 14px; } .top .slot small, .top .find kbd, .top .qchip b.bad { font-size: 12.5px; } .top .fake { font-size: 13.5px; }
+.tools > .more { display: inline-flex; } .qchip.idle { justify-content: center; min-width: 32px; padding: 0; border-color: transparent; }
+@media (min-width: 861px) { .slots { flex: 0 1 640px; min-width: 210px; justify-content: flex-end; gap: 4px; } .slots .slot { max-width: 320px; } .slots .slot.b.none { flex: 0 1 132px; } }
+.menu > button > kbd { margin-left: auto; } .menu > button svg { color: var(--ink3); flex: none; }
+/* find anything: the kind is named once, above its group */
+.palette button small.same { opacity: 0; } .palette button > kbd { margin-left: 2px; }
+.help dl div { grid-template-columns: 108px 1fr; } .help .cols { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 32px; } .help summary { cursor: pointer; color: var(--ink2); font-weight: 500; } .help details[open] summary { margin-bottom: 12px; }
+.drawer > .empty { margin: 0; justify-self: start; justify-items: start; text-align: left; padding: 8px 4px 16px; }
+/* the cross of a window */
+.modalx { position: sticky; top: 0; align-self: flex-end; flex: none; margin: -4px -8px -40px 0; z-index: 2; background: var(--panel) !important; } .modal:has(> .modalx) > header { padding-right: 36px; min-height: 28px; }
+/* one line for the first visit */
+.hello { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 10px 6px 14px; border-bottom: 1px solid var(--line); background: var(--raised); font-size: 13.5px; color: var(--ink2); } .hello b { font-weight: 500; color: var(--ink); } .hello span { margin-right: 8px; } .hello i { font-style: normal; } .hello .square { margin-left: auto; }
+/* no page may be wider than the window: what does not fit scrolls inside its own bar, and the menu at the bottom of a phone stays where it is */
+.app { overflow: clip; max-width: 100vw; } .app > main { min-width: 0; max-width: 100%; overflow-x: clip; }
+@media (max-width: 860px) { .bar2 { min-width: 0; overflow-x: auto; flex: none; } .hello i { display: none; } }
+/* a phone keeps the two runs readable: saves, swap and an empty queue are in the menus of the runs and in the search */
+@media (max-width: 560px) { .top .savegame, .top .slots > .btn, .top .qchip.idle { display: none; } .top .tools { gap: 0; } }
+.lately .badge { margin-left: 8px; }

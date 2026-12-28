@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { FileDiff } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { api } from '../api'
 import type { Run } from '../api/types'
+import type { Code } from '../lib/code'
 import { lit } from '../lib/format'
-import { useRun } from '../state/data'
+import { useKeys, useRun } from '../state/data'
+import { link } from '../state/router'
 import { fail, toast } from '../state/store'
 import { type Base, type KnobMove, literalName, useBases, useVersionChanges, type VersionChanges } from '../state/versions'
 import { Btn, Busy, download, Sel } from './base'
@@ -22,9 +24,14 @@ export const summary = (c: VersionChanges) => (!c.files.length ? 'the same scrip
 export const moved = (m: KnobMove) => (m.to != null ? <><s>{lit(m.from!)}</s> {lit(m.to)}</> : m.factor != null ? `×${lit(Number(m.factor.toPrecision(3)))}` : n(m.count, 'number'))
 
 const FEW = 8
-/** The numbers a version has changed against another one: first the knobs, then everything else. */
-export function VersionList({ id, against, onKnob }: { id: string; against: Base; onKnob?: (label: string) => void }) {
-  const { data: c, error, loading } = useVersionChanges(id, against.id), [all, setAll] = useState(false)
+/** What a number belongs to in plain words: its key, or else the function or event it stands in. */
+function useWords(id: string, code?: Code) {
+  const keys = useKeys(id).data, label = useMemo(() => new Map(keys?.map(k => [k.key, k.label])), [keys])
+  return (l: { key?: string | null; def?: string }) => { const f = l.def ? code?.fn.get(l.def)?.[0] : undefined; return { name: (l.key && label.get(l.key)) || f?.title || '', says: f?.text.split(/(?<=\.)\s/)[0] ?? '' } }
+}
+/** The numbers a version has changed against another one: first the knobs, then everything else. code: the code map of the version, when it is at hand. onLogic: where to see what else changed. */
+export function VersionList({ id, against, onKnob, code, onLogic }: { id: string; against: Base; onKnob?: (label: string) => void; code?: Code; onLogic?: () => void }) {
+  const { data: c, error, loading } = useVersionChanges(id, against.id), [all, setAll] = useState(!!code), words = useWords(id, code)
   if (error) return <p className="hintline">The difference to {against.label} is not known: {error.message}.</p>
   if (loading || !c) return <Busy>Comparing with {against.label}</Busy>
   if (!c.files.length) return <p className="hintline">The same script as {against.label}.</p>
@@ -32,9 +39,11 @@ export function VersionList({ id, against, onKnob }: { id: string; against: Base
   return <>
     <ul className="changes vers">
       {knobs.map(m => <li key={m.knob.id}><span>{onKnob ? <button type="button" className="lnk" onClick={() => onKnob(m.knob.label)}>{m.knob.label}</button> : m.knob.label}</span><b>{moved(m)}</b></li>)}
-      {rest.map(l => { const x = literalName(l); return <li key={l.id}><span title={l.stmt || l.id}>{x.name}<small>{x.place}</small></span><b><s>{lit(l.from!)}</s> {lit(l.to!)}</b></li> })}
+      {rest.map((l, i) => { const x = literalName(l), { name: w, says } = words(l); return <li key={l.id}><span title={l.stmt || l.id}>{w || x.name}<small>{w && `${x.name}, `}{x.place}</small>{says && l.def !== rest[i - 1]?.def && <small>{says}</small>}</span><b><s>{lit(l.from!)}</s> {lit(l.to!)}</b></li> })}
     </ul>
+    {!c.knobs.length && !c.rest.length && <p className="hintline">No number has another value.</p>}
     {hidden > 0 && !all ? <button type="button" className="lnk" onClick={() => setAll(true)}>Show {hidden > 200 ? 'more' : `${hidden} more`}</button> : hidden > 0 && <p className="hintline">{hidden.toLocaleString('en-US')} more numbers. All of them are in Compare and in the patch.</p>}
+    {c.script && <p className="hintline">The logic changed too: {onLogic ? <button type="button" className="lnk" onClick={onLogic}>see the functions</button> : <a className="lnk" href={link('code', '', { cref: id, tab: 'changes', va: against.id, see: null, vk: null, vs: null })}>see Code, Changes</a>}</p>}
   </>
 }
 /** Heading with the count and the choice of the other version. */
